@@ -12,7 +12,7 @@ def group(kind, unit, target, digits, **names):
 
 group("temperature", "°C", "degree_C", 1, outTemp="Air temperature", inTemp="Indoor temperature",
       appTemp="Feels like", dewpoint="Dew point", windchill="Wind chill", heatindex="Heat index",
-      wetBulb="Wet bulb", inDewpoint="Indoor dew point", humidex="Humidex")
+      outWetbulb="Wet bulb", inDewpoint="Indoor dew point", humidex="Humidex")
 group("humidity", "%", "percent", 0, outHumidity="Humidity", inHumidity="Indoor humidity")
 group("pressure", "hPa", "hPa", 1, barometer="Sea-level pressure", pressure="Station pressure",
       altimeter="Altimeter setting")

@@ -8,7 +8,7 @@
 <a class="skip" href="#content">Skip to observations</a>
 <header><div class="wrap bar">
 <a class="brand" href="#overview"><img width="36" height="36" alt="" src="./prism.svg">WeatherPrism</a>
-<nav><a href="#overview">Overview</a><a href="#observations">Observations</a><a href="#archive">Archive</a><a href="#station">Station</a></nav>
+<nav><a href="#overview">Overview</a><a href="#observations">Observations</a><a href="#archive">Archive</a><a id="skyLink" hidden href="#almanac">Almanac</a><a href="#station">Station</a></nav>
 <button id="settings" aria-haspopup="dialog">Preferences</button>
 </div></header>
 <main class="wrap" id="content" tabindex="-1">
@@ -22,6 +22,7 @@
 <time></time><button id="latest">Latest</button>
 </div>
 <div id="workspace"></div>
+<div id="sky" hidden></div>
 </main>
 <footer class="wrap">WeatherPrism · Neoground <a href="./data/current.json">Station data ↗</a></footer>
 <dialog aria-labelledby="prefs"><form method="dialog"><button class="close" aria-label="Close preferences">×</button><h2 id="prefs">Preferences</h2><div id="options"></div><button>Done</button></form></dialog>

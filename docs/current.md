@@ -1,4 +1,4 @@
-# Static data API · 0.3.0a1
+# Static data API · 0.4.0a1
 
 The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete [schema 2 document](schema-2.md). Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
 
@@ -14,3 +14,10 @@ Upload blocks before the manifest, avoid content rewriting, revalidate the manif
 ## Downloads
 
 The chart's CSV and JSON controls export the primary selected series for the whole plotted period, not the comparison overlay. Both include station, IANA timezone, demo flag, observation ID, canonical unit and interval end/duration in seconds. JSON adds a label and generation time. Missing values are null in JSON and empty in CSV. CSV metadata is quoted and formula-like prefixes receive a leading apostrophe. Negative numerical measurements remain numeric.
+
+## Optional sky fields
+
+With astronomy enabled, solarDays contains station-local calendar bounds (start, stop), UTC epoch seconds for rise, set, noon, dawn and dusk, and path elevations every 1,800 seconds from midnight plus the closing midnight. Absent crossings are null. Each block has a positions array aligned with times. Entries contain solar altitude, solar azimuth, lunar altitude in degrees, illuminated percentage and a waxing flag. The standalone document groups these as sky.days and sky.positions.
+
+PyEphem uses a zero-elevation observer with atmospheric refraction disabled. The solar center crossing at −0°50′ approximates standard sunrise/set. Civil twilight uses −6°. No terrain correction is included. The selected marker uses an independent calculation at the actual archive timestamp. Lunar shading shows the illuminated fraction in a schematic waxing-right orientation, not a reconstruction of sky rotation. Phase labels near new and full use 0.5% and 99.5% illumination thresholds.
+

@@ -3,7 +3,7 @@ export async function WeatherScene(host, { packageId, timestamp, conditions, mot
   if (mode === 'off' || packageId !== 'robins-retreat' || timestamp == null) return
   const image = new Image()
   image.alt = 'Robin in a cottage garden after a shower'
-  image.src = './concept.png'
+  image.src = document.querySelector('#concept')?.content || './concept.png'
   await image.decode()
   const caption = document.createElement('span')
   caption.textContent = 'Robin’s Retreat · Concept art'

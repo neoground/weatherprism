@@ -8,6 +8,7 @@ from weeutil.weeutil import option_as_list
 
 from .chunks import publish_recent
 from .history import history, WINDOW
+from .sky import almanac
 
 
 def convert(record, field, target):
@@ -25,6 +26,9 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
                            fields=option_as_list(options["publish"]), convert=convert)
         if stamp is not None and (not document["times"] or document["times"][-1] != stamp):
             raise LookupError("Archive interval unavailable, preserving previous report")
+        if str(options.get("almanac", "false")).lower() in {"true", "1", "yes"}:
+            document["sky"] = almanac(document["times"], document["timeZone"],
+                                      self.stn_info.latitude_f, self.stn_info.longitude_f)
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
         publish_recent(root, document)
 

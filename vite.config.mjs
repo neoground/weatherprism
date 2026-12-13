@@ -1,0 +1,12 @@
+import {defineConfig} from 'vite'
+
+export default defineConfig({
+  base: './',
+  esbuild: {jsx: 'automatic', jsxImportSource: 'preact'},
+  build: {
+    outDir: 'dist/compiled',
+    target: 'es2022',
+    lib: {entry: 'frontend/app.js', formats: ['es'], fileName: () => 'app.js', cssFileName: 'style'},
+    rollupOptions: {output: {inlineDynamicImports: true}}
+  }
+})

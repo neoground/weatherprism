@@ -40,6 +40,26 @@ async function run() {
       }
     }
     page.setDefaultTimeout(3000)
+    const digits=await page.evaluate(async()=>{
+      await document.fonts.ready
+      const el=document.createElement('span')
+      el.style.cssText='font:100px Barlow;font-variant-numeric:tabular-nums lining-nums'
+      document.body.append(el)
+      const widths=Array.from('0123456789',n=>{el.textContent=n;return el.getBoundingClientRect().width})
+      el.remove()
+      return [document.fonts.check('100px Barlow'),new Set(widths).size]
+    })
+    assert.deepEqual(digits,[true,1])
+    await page.click('#skyLink')
+    await page.waitForSelector('.lunar')
+    await page.screenshot({path:'dist/almanac.png'})
+    const phase=await page.innerText('.lunar')
+    await page.click('#dates button')
+    assert.notEqual(await page.innerText('.lunar'),phase)
+    await page.screenshot({path:'dist/almanac-replay.png'})
+    await page.click('#latest')
+    await page.click('nav a[href="#overview"]')
+    await page.waitForSelector('.primary')
     await page.click('[data-key="barometer"]')
     assert.equal(await page.inputValue('#metric'),'barometer')
     await page.click('#previous')

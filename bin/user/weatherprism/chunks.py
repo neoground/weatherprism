@@ -30,12 +30,17 @@ def publish_recent(root, report):
     blocks.mkdir(parents=True, exist_ok=True)
     manifest = {k: v for k, v in report.items() if k not in ("series", "times", "durations")}
     manifest.update(schemaVersion=3, chunks=[])
+    sky = manifest.pop("sky", None)
+    if sky:
+        manifest["solarDays"] = sky["days"]
     times = report["times"]
     for _, indices in groupby(range(len(times)), key=lambda i: (times[i] - 1) // 86400):
         positions = list(indices)
         section = slice(positions[0], positions[-1]+1)
         body = dict(times=times[section], durations=report["durations"][section],
                     series={k: v[section] for k, v in report["series"].items()})
+        if sky:
+            body["positions"] = sky["positions"][section]
         payload = encode(body)
         name = "wp3-" + hashlib.sha256(payload).hexdigest() + ".json"
         target = blocks / name

@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.3.0a1
+**Weather in all its dimensions.** Neoground · local engineering preview 0.4.0a1
 
 Explore seven days at a synthetic station in the Wetterau. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
@@ -8,16 +8,17 @@ Explore seven days at a synthetic station in the Wetterau. Start on the overview
 
 Open **dist/WeatherPrism.html** in a modern browser after building, or serve dist/preview from any static server. The single file embeds the same synthetic archive, modules and art. Nothing needs to be uploaded. It does not read a live station.
 
-From the repository root with Python 3.12:
+Use Node 26 and Python 3.14 with PyEphem and tzdata. For the tested Windows setup, see [the build guide](docs/handoff.md).
 
 ```sh
+npm ci --ignore-scripts
 python scripts/build.py
 python -m unittest discover -s tests -v
 node tests/analytics.mjs
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
-Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP is an experimental package, disabled by default. Keep off live stations until the installation and database checks pass.
+Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP is an experimental package, disabled by default. Keep off live stations until Linux CLI, upgrade and hosting checks pass.
 
 ## Project guide
 

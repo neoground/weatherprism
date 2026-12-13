@@ -1,7 +1,7 @@
 """Assemble either the synthetic preview or the experimental extension."""
 
 import base64
-import json
+import subprocess
 import shutil
 import sys
 from pathlib import Path
@@ -12,14 +12,15 @@ sys.path.insert(0, str(ROOT / "bin"))
 from user.weatherprism.publication import publish
 from user.weatherprism.chunks import publish_recent
 from user.weatherprism.history import history
+from user.weatherprism.sky import almanac
 sys.path.insert(0, str(ROOT))
 from fixtures.station import END, OPTIONS, samples
 
-ASSETS = ("index.html", "app.js", "scene.js", "weather.js", "charts.js", "style.css", "prism.svg")
+ASSETS = ("index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt")
 
 
 def standalone(preview):
-    """Local review file. Import maps keep browser modules isolated."""
+    """Local review file with the same compiled station bundle."""
     def uri(mime, payload):
         return "data:" + mime + ";base64," + base64.b64encode(payload).decode("ascii")
 
@@ -29,26 +30,15 @@ def standalone(preview):
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
     html = html.replace("./style.css", uri("text/css", (preview / "style.css").read_bytes()))
     html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"')
-    imports = {}
-    for name in ("weather.js", "charts.js", "scene.js", "app.js"):
-        source = (preview / name).read_text(encoding="utf-8").replace("./concept.png", art)
-        for module in ("weather.js", "charts.js", "scene.js"):
-            source = source.replace("./" + module, "wp/" + module)
-        source = source.replace('href="./data/current.json"', 'href="#download"')
-        imports["wp/" + name] = uri("text/javascript", source.encode())
-    loader = '<script type="importmap">' + json.dumps({"imports": imports}) + '</script>'
-    loader += """<script type="module">import 'wp/app.js'
-    document.addEventListener('click',e=>{
-      if(e.target.closest('a[href="#download"]')){
-        e.preventDefault()
-        document.querySelector('#sample').click()
-      }
-    })</script>"""
+    loader = '<script type="module" src="' + uri("text/javascript", (preview / "app.js").read_bytes()) + '"></script>'
+    html = html.replace('<title>', f'<meta id="concept" name="concept" content="{art}"><title>')
     html = html.replace('<script type="module" src="./app.js"></script>', loader)
     (preview.parent / "WeatherPrism.html").write_text(html, encoding="utf-8")
 
 
 def main():
+    for tool in ("typescript/bin/tsc", "vite/bin/vite.js"):
+        subprocess.run(["node", str(ROOT / "node_modules" / tool), "build" if tool.startswith("vite") else "--noEmit"], cwd=ROOT, check=True)
     out = ROOT / "dist"
     preview = out / "preview"
     preview.mkdir(parents=True, exist_ok=True)
@@ -56,18 +46,23 @@ def main():
     fields = [k for k in rows[0] if k not in ("dateTime", "interval", "inTemp", "privateReading")]
     document = history(rows, options=OPTIONS, generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
+    document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)
     publish(out / "fixture", document)
     shutil.copyfile(ROOT / "reference/robins-retreat-concept.png", preview / "concept.png")
     files = {"install.py": ROOT / "install.py", "skins/WeatherPrism/skin.conf": ROOT / "skin/skin.conf"}
+    compiled = out / "compiled"
+    notices = [name + "\n" + (ROOT / "node_modules" / name / "LICENSE").read_text(encoding="utf8")
+               for name in ("preact", "@fontsource/barlow")]
+    (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
     for asset in ASSETS:
-        source = ROOT / "frontend" / asset
+        source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg") else compiled / asset
         shutil.copyfile(source, preview / asset)
         files["skins/WeatherPrism/" + asset] = source
     standalone(preview)
     publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.3.0a1.zip", "w") as archive:
+    with ZipFile(out / "weatherprism-0.4.0a1.zip", "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3

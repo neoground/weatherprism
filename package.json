@@ -1,0 +1,16 @@
+{
+  "name": "weatherprism",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "echarts": "6.1.0",
+    "preact": "10.29.8",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "node tests/analytics.mjs"
+  }
+}

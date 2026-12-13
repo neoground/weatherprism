@@ -43,3 +43,8 @@ The generator reads the merged skin options. Start with [skin.conf](../skin/skin
 ## Visitor preferences
 
 Station defaults are theme (auto, light, dark), density (experience, compact), accent (teal, violet, rose, amber) and primary (a channel ID). Compact suppresses the scene. The preview uses the same keys in fixtures/station.py. Visitors can override appearance, temperature and speed in Preferences. Choices persist in local storage by path when supported. Clear site storage to return to defaults. Color ramps use canonical measurements independently of preferences. Typography uses --wp-font-ui and --wp-font-data in frontend/style.css. Rebuild after stylesheet edits.
+
+## Almanac
+
+The 0.4.0a1 report starts with almanac = false. To enable it, set almanac = true beside time_zone inside [WeatherPrism] in skin.conf. In weewx.conf the matching nested section is [StdReport] → [[WeatherPrism]] → [[[WeatherPrism]]]. Verify the IANA timezone and station coordinates first. PyEphem and timezone data must be available. Coordinates are used locally. Published events and angles can reveal approximate location. Disabling astronomy requires a successful regeneration and review of cached and remote files. The archive field for outdoor wet-bulb temperature in WeeWX 5.6.0 is outWetbulb.
+

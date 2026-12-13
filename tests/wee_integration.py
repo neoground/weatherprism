@@ -1,0 +1,101 @@
+"""Exercise the actual WeeWX engines. Run as a separate process against a disposable station."""
+import json
+import logging
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+import weecfg
+from weecfg.extension import ExtensionEngine
+import weewx
+from weewx.manager import open_manager_with_config
+from weewx.reportengine import StdReportEngine
+from weewx.station import StationInfo
+import weewx_data
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(root, archive):
+    config = root / "weewx.conf"
+    shutil.copyfile(Path(weewx_data.__file__).parent / "weewx.conf", config)
+    (root / "bin/user").mkdir(parents=True)
+    (root / "bin/user/__init__.py").touch()
+    sys.path.insert(0, str(root / "bin"))
+    path, cfg = weecfg.read_config(str(config))
+    assert Path(cfg["WEEWX_ROOT"]).resolve() == root
+    ExtensionEngine(path, cfg).install_extension(str(archive), no_confirm=True)
+    path, cfg = weecfg.read_config(str(config))
+    report = cfg["StdReport"]["WeatherPrism"]
+    assert Path(report["HTML_ROOT"]) == Path("public_html/weatherprism")
+    print("Installed", report)
+    report["enable"] = "true"
+    report["WeatherPrism"] = {"almanac":"true", "time_zone":"Europe/Berlin"}
+    output = root / report["HTML_ROOT"]
+    assert output.resolve().is_relative_to(root)
+    info = StationInfo(**cfg["Station"])
+    end = 1791720000
+    with open_manager_with_config(cfg, "wx_binding", initialize=True) as db:
+        db.addRecord(dict(dateTime=end, usUnits=weewx.US, interval=10, outTemp=50.,
+                          rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
+    StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
+    manifest = json.loads((output / "data/current.json").read_bytes())
+    block = json.loads((output / "data/recent" / manifest["chunks"][0]["file"]).read_bytes())
+    print("Station output", block["times"], block["series"]["outTemp"])
+    assert abs(block["series"]["outTemp"][0]-10)<.001
+    assert abs(block["series"]["rain"][0]-25.4)<.001
+    assert "inTemp" not in block["series"]
+    assert len(block["positions"]) == 1 and len(manifest["solarDays"]) == 1
+    for name in ("app.js","style.css","NOTICES.txt","prism.svg"):
+        assert (output/name).is_file()
+    assert (output / "index.html").exists()
+    with open_manager_with_config(cfg, "wx_binding") as db:
+        db.addRecord(dict(dateTime=end+600, usUnits=weewx.US, interval=10,
+                          outTemp=32., rain=0., windDir=359., barometer=29.92))
+    report["WeatherPrism"]["almanac"] = "false"
+    StdReportEngine(cfg, info, gen_ts=end+600, first_run=False).run(["WeatherPrism"])
+    updated = json.loads((output / "data/current.json").read_bytes())
+    second = json.loads((output / "data/recent" / updated["chunks"][0]["file"]).read_bytes())
+    assert second["series"]["outTemp"] == [10., 0.]
+    assert abs(second["series"]["barometer"][-1]-1013.2)<.2
+    assert "solarDays" not in updated and "positions" not in second
+    assert not (output / "data/recent" / manifest["chunks"][0]["file"]).exists()
+    from user.weatherprism.report import convert
+    for system, speed, rain in [(weewx.METRIC,36,1),(weewx.METRICWX,10,10)]:
+        row = dict(usUnits=system, windSpeed=speed, rain=rain)
+        assert abs(convert(row,"windSpeed","meter_per_second")-10)<.001
+        assert abs(convert(row,"rain","mm")-10)<.001
+    ExtensionEngine(path, cfg).uninstall_extension("WeatherPrism", no_confirm=True)
+    assert not (root/"skins/WeatherPrism/index.html").exists()
+    # WeeWX removes keys owned by install.py, preserving operator additions.
+    remaining = weecfg.read_config(path)[1]["StdReport"]["WeatherPrism"]
+    assert set(remaining) == {"WeatherPrism"}, remaining
+    assert remaining["WeatherPrism"]["time_zone"] == "Europe/Berlin"
+    with open_manager_with_config(cfg, "wx_binding") as db:
+        assert db.getRecord(end)["inTemp"] == 65
+    print("Verified", weewx.__version__, "SQLite report and archive preservation")
+
+
+def pristine(root, archive):
+    config = root / "weewx.conf"
+    shutil.copyfile(Path(weewx_data.__file__).parent / "weewx.conf", config)
+    path, cfg = weecfg.read_config(str(config))
+    assert Path(cfg["WEEWX_ROOT"]).resolve() == root
+    ExtensionEngine(path, cfg).install_extension(str(archive), no_confirm=True)
+    path, cfg = weecfg.read_config(path)
+    ExtensionEngine(path, cfg).uninstall_extension("WeatherPrism", no_confirm=True)
+    assert "WeatherPrism" not in weecfg.read_config(path)[1]["StdReport"]
+    print("Verified pristine uninstall")
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING)
+    if sys.platform == "win32":
+        # Upstream backup reopens a locked file and calls Unix-only os.chown.
+        # Use the real non-backup writer only for this disposable config.
+        weecfg.save_with_backup = lambda cfg, path: weecfg.save(cfg, path, backup=False)
+    with tempfile.TemporaryDirectory(dir=ROOT / "dist") as tmp:
+        run(Path(tmp), Path(sys.argv[1]).resolve())
+    with tempfile.TemporaryDirectory(dir=ROOT / "dist") as tmp:
+        pristine(Path(tmp), Path(sys.argv[1]).resolve())

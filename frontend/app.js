@@ -1,5 +1,7 @@
 import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
+import {showSky} from './sky.tsx'
+import './style.css'
 
 const $=s=>document.querySelector(s)
 const choices={theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
@@ -198,7 +200,11 @@ function render(){
   $('#status').textContent=[failed?'Refresh failed':null,d.demo?'Synthetic station':stale?'Stale report':null,
     follow?'Latest observation':'Historical observation',d.timeZone].filter(Boolean).join(' · ')
   const w=$('#workspace')
-  if(page==='archive'){
+  $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
+  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview)
+  if(page==='almanac'){
+    w.innerHTML=`<h2>${d.day(stamp())} · ${d.clock(stamp())}</h2><p>Computed positions · station time · full local day</p>`
+  }else if(page==='archive'){
     w.innerHTML=archive()
     $('#archiveKey').onchange=e=>{metric=e.target.value;render();$('#archiveKey').focus()}
   }else if(page==='station') w.innerHTML=station()
@@ -229,7 +235,7 @@ function seek(i,auto=false,latest=false){
 }
 function route(){
   stop()
-  page=['observations','archive','station'].includes(location.hash.slice(1))?location.hash.slice(1):'overview'
+  page=['observations','archive','station',...(d?.sky?['almanac']:[])].includes(location.hash.slice(1))?location.hash.slice(1):'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
   render()
 }
@@ -240,6 +246,7 @@ async function assemble(manifest) {
   if(manifest.schemaVersion!==3 || !Array.isArray(chunks) || chunks.length>8)throw Error('Invalid manifest')
   const next=new Map()
   const data={...manifest,schemaVersion:2,times:[],durations:[],series:Object.fromEntries(order.map(k=>[k,[]]))}
+  if(manifest.solarDays)data.sky={days:manifest.solarDays,positions:[]}
   const blocks=await Promise.all(chunks.map(async ({file})=>{
     if(!/^wp3-[a-f0-9]{64}\.json$/.test(file))throw Error('Invalid chunk name')
     if(cached.has(file))return cached.get(file)
@@ -258,6 +265,10 @@ async function assemble(manifest) {
     if(b.times.length!==count || b.durations.length!==count || b.times[0]!==first ||
        b.times.at(-1)!==last || order.some(k=>b.series[k]?.length!==count))throw Error('Misaligned block')
     data.times.push(...b.times)
+    if(data.sky){
+      if(b.positions?.length!==count)throw Error('Missing sky data')
+      data.sky.positions.push(...b.positions)
+    }
     data.durations.push(...b.durations)
     for(const k of order)data.series[k].push(...b.series[k])
     next.set(file,b)
@@ -287,12 +298,13 @@ async function load(){
     }
     failed=false
     d=next
+    $('#skyLink').hidden=!d.sky
     keys=d.order
     $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
       $('#status').textContent='No published observations available.'
       $('#workspace').replaceChildren()
-      $('#timeline').hidden=$('#hero').hidden=true
+      $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
       return
     }
     selected=follow?d.times.length-1:d.times.indexOf(prior)
@@ -326,6 +338,11 @@ $('#play').onclick=()=>{
   },500)
 }
 document.addEventListener('click',e=>{
+  if($('#sample') && e.target.closest('#workspace a[href="./data/current.json"]')){
+    e.preventDefault()
+    $('#sample').click()
+    return
+  }
   const button=e.target.closest('button')
   if(!button)return
   const {key,day,index,hours:h}=button.dataset
