@@ -10,6 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
 from user.weatherprism.publication import publish
+from user.weatherprism.chunks import publish_recent
 from user.weatherprism.history import history
 sys.path.insert(0, str(ROOT))
 from fixtures.station import END, OPTIONS, samples
@@ -24,7 +25,7 @@ def standalone(preview):
 
     html = (preview / "index.html").read_text(encoding="utf-8")
     art = uri("image/png", (preview / "concept.png").read_bytes())
-    report = uri("application/json", (preview / "data/current.json").read_bytes())
+    report = uri("application/json", (preview.parent / "fixture/data/current.json").read_bytes())
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
     html = html.replace("./style.css", uri("text/css", (preview / "style.css").read_bytes()))
     html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"')
@@ -55,7 +56,7 @@ def main():
     fields = [k for k in rows[0] if k not in ("dateTime", "interval", "inTemp", "privateReading")]
     document = history(rows, options=OPTIONS, generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
-    publish(preview, document)
+    publish(out / "fixture", document)
     shutil.copyfile(ROOT / "reference/robins-retreat-concept.png", preview / "concept.png")
     files = {"install.py": ROOT / "install.py", "skins/WeatherPrism/skin.conf": ROOT / "skin/skin.conf"}
     for asset in ASSETS:
@@ -63,9 +64,10 @@ def main():
         shutil.copyfile(source, preview / asset)
         files["skins/WeatherPrism/" + asset] = source
     standalone(preview)
+    publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.2.0a1.zip", "w") as archive:
+    with ZipFile(out / "weatherprism-0.3.0a1.zip", "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3
@@ -75,4 +77,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

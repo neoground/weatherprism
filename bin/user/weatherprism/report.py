@@ -6,7 +6,7 @@ import weewx.reportengine
 import weewx.units
 from weeutil.weeutil import option_as_list
 
-from .publication import publish
+from .chunks import publish_recent
 from .history import history, WINDOW
 
 
@@ -26,5 +26,5 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
         if stamp is not None and (not document["times"] or document["times"][-1] != stamp):
             raise LookupError("Archive interval unavailable, preserving previous report")
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
-        publish(root, document)
+        publish_recent(root, document)
 

@@ -89,6 +89,10 @@ select{max-width:100%;padding:7px;border-radius:5px;background:var(--panel);bord
 .plot{width:100%;height:clamp(185px,12vw,280px);cursor:crosshair}
 output{position:absolute;top:0;background:var(--ink);color:var(--panel);padding:7px 10px;border-radius:4px;pointer-events:none}
 .stats,details{font-size:.87em}
+.exports{float:right;display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.85em;margin-top:.7em}
+.exports button{color:var(--accent);font-weight:600}
+details .scroll{clear:both}
+@media(max-width:620px){.exports{float:none}}
 summary{cursor:pointer;margin-top:.7em}
 .instruments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}
 .instrument{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:clamp(180px,10.8vw,256px);padding:1.15em;border:solid var(--line);border-width:0 1px 1px 0;overflow-wrap:anywhere}

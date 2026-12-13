@@ -6,7 +6,7 @@ const path = require('node:path')
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
 const server = http.createServer((req,res) => {
   const name = req.url === '/preview/' ? '/preview/index.html' : req.url
-  if (!/^\/preview\/(data\/)?[a-z.]+$/.test(name) || !fs.existsSync('dist'+name)) {
+  if (!/^\/preview\/(data\/(recent\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
     res.writeHead(404).end()
     return
   }
@@ -14,7 +14,7 @@ const server = http.createServer((req,res) => {
   fs.createReadStream('dist'+name).pipe(res)
 })
 async function run() {
-  const browser = await chromium.launch({channel:process.env.BROWSER || 'chrome'})
+  const browser = await chromium.launch({downloadsPath:path.resolve('dist/downloads'),channel:process.env.BROWSER || 'chrome'})
   try {
     const page = await browser.newPage({ timezoneId:'America/New_York' })
     const errors = []
@@ -24,7 +24,7 @@ async function run() {
     if (process.env.INTERCEPT) {
       await page.route(url+'**',route=>{
         const name = new URL(route.request().url()).pathname.slice('/preview/'.length) || 'index.html'
-        if (!/^(data\/)?[a-z.]+$/.test(name)) return route.abort()
+        if (!/^(data\/(recent\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name)) return route.abort()
         return route.fulfill({path:'dist/preview/'+name,contentType:types[path.extname(name)]})
       })
     }
@@ -60,6 +60,26 @@ async function run() {
     await page.waitForSelector('#metric')
     await page.selectOption('#metric','pondTemp')
     await page.click('[data-hours="168"]')
+    await page.evaluate(()=>{
+      const create=URL.createObjectURL.bind(URL)
+      URL.createObjectURL=blob=>{
+        window.lastExport=blob.text()
+        return create(blob)
+      }
+    })
+    for(const format of ['csv','json']){
+      const event=page.waitForEvent('download')
+      await page.click('[data-export="'+format+'"]')
+      assert.equal((await event).suggestedFilename().endsWith('.'+format),true)
+      const contents=await page.evaluate(()=>window.lastExport)
+      if(format==='csv')assert.equal(contents.split('\r\n').length,1006)
+      else {
+        const out=JSON.parse(contents)
+        assert.equal(out.rows.length,1005)
+        assert.equal(out.unit,'°C')
+        assert.equal(out.observation,'pondTemp')
+      }
+    }
     await page.screenshot({path:'dist/explorer.png',fullPage:true})
     await page.click('#chart summary')
     await page.waitForSelector('#chart tbody tr',{state:'attached'})
@@ -69,7 +89,7 @@ async function run() {
     await page.screenshot({path:'dist/station.png'})
     await page.click('a[href="#overview"]')
     await page.waitForSelector('.primary')
-    const sample=JSON.parse(fs.readFileSync('dist/preview/data/current.json'))
+    const sample=JSON.parse(fs.readFileSync('dist/fixture/data/current.json'))
     sample.demo=false
     sample.station='<b>Station</b>'
     sample.order=['outTemp','outHumidity']
@@ -80,7 +100,7 @@ async function run() {
     assert.equal(await page.innerText('h1'),sample.station)
     assert.match(await page.innerText('#status'),/Stale/)
     await page.screenshot({path:'dist/sparse.png'})
-    const varied=JSON.parse(fs.readFileSync('dist/preview/data/current.json'))
+    const varied=JSON.parse(fs.readFileSync('dist/fixture/data/current.json'))
     await page.route('**/current.json',r=>r.fulfill({json:varied}))
     await page.evaluate(()=>localStorage.clear())
     await page.setViewportSize({width:390,height:844})

@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.2.0a1
+**Weather in all its dimensions.** Neoground · local engineering preview 0.3.0a1
 
 Explore seven days at a synthetic station in the Wetterau. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 

@@ -81,6 +81,27 @@ function instrument(k){
     <span>${icon(kind(k))} ${title(k)}</span><strong>${reading(k)}</strong>
     ${plot(d,k,recent(6))}<small>${trend(k)||'Recent 6 h'}</small></button>`
 }
+function downloadPeriod(key,points,format){
+  const channel=d.sensors[key]
+  const rows=points.map(i=>[d.times[i],d.durations[i],val(key,i)])
+  const payload={schemaVersion:1,station:d.station,timeZone:d.timeZone,demo:d.demo,
+    generatedAt:d.generatedAt,observation:key,unit:channel.unit,label:channel.label,
+    columns:['endUnixSeconds','durationSeconds','value'],rows}
+  const quote=value=>{
+    let s=String(value)
+    if(/^[\s]*[=+@-]/.test(s))s="'"+s
+    return '"'+s.replaceAll('"','""')+'"'
+  }
+  const meta=[d.station,d.timeZone,d.demo,key,channel.unit].map(quote).join(',')
+  const contents=format==='json'?JSON.stringify(payload,null,2):
+    ['endUnixSeconds,durationSeconds,value,station,timeZone,demo,observation,unit',
+     ...rows.map(row=>row.join(',')+','+meta)].join('\r\n')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([contents],{type:format==='json'?'application/json':'text/csv;charset=utf-8'}))
+  link.download='weatherprism-'+key+'-'+rows[0][0]+'-'+rows.at(-1)[0]+'.'+format
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
 function chart(){
   const k=metric, partner={outTemp:'dewpoint',windSpeed:'windGust'}[k]
   const pair=keys.includes(partner)
@@ -96,7 +117,11 @@ function chart(){
     ${pair?`<label><input id="compare" type="checkbox" ${compare?'checked':''}> ${title(partner)} ${compare?fmt(partner,val(partner))+' '+unit(partner):''}</label>`:''}</div>
     <div id="graphic"></div>
     <div class="stats">${info} <span>${s.count}/${points.length} samples · plotted period</span></div>
+    <div class="exports">Canonical units · ${esc(d.sensors[k].unit)}
+    <button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button></div>
     <details><summary>Observation table</summary><div class="scroll"></div></details>`
+  for(const button of document.querySelectorAll('[data-export]'))
+    button.onclick=()=>downloadPeriod(k,points,button.dataset.export)
   if($('#rose')) $('#rose').innerHTML=windRose(d,points)
   const g=$('#graphic')
   g.innerHTML=plot(d,k,points,selected,scales[k],g.clientWidth,compare && pair?partner:null)
@@ -139,7 +164,7 @@ function archive(){
 }
 function station(){
   return `<section class="sheet"><h2>Station & telemetry</h2><p>${esc(d.timeZone)} · ${d.durations[selected]/60} min archive interval · ${keys.length} published channels · ${d.times.length} intervals</p>
-  <p>Generated ${d.day(d.generatedAt)} ${d.clock(d.generatedAt)} · <a href="./data/current.json">JSON v2</a></p>
+  <p>Generated ${d.day(d.generatedAt)} ${d.clock(d.generatedAt)} · <a href="./data/current.json">${d.revision?'JSON manifest v3':'JSON v2'}</a></p>
   <div class="scroll"><table><thead><tr><th>Observation</th><th>WeeWX ID</th><th>Selected</th><th>Recent 6 h</th><th>Valid / retained</th></tr></thead>
   <tbody>${keys.slice().sort((a,b)=>Number(d.sensors[b].section==='Station')-Number(d.sensors[a].section==='Station')).map(k=>`<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button></td><td>${esc(k)}</td><td>${reading(k)}</td><td>${plot(d,k,recent(6))}</td><td>${d.series[k].filter(finite).length} / ${d.times.length}</td></tr>`).join('')}</tbody></table></div></section>`
 }
@@ -208,20 +233,56 @@ function route(){
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
   render()
 }
+let cached=new Map(),loading=false
+async function assemble(manifest) {
+  if(manifest.schemaVersion===2)return manifest
+  const {chunks,order}=manifest
+  if(manifest.schemaVersion!==3 || !Array.isArray(chunks) || chunks.length>8)throw Error('Invalid manifest')
+  const next=new Map()
+  const data={...manifest,schemaVersion:2,times:[],durations:[],series:Object.fromEntries(order.map(k=>[k,[]]))}
+  const blocks=await Promise.all(chunks.map(async ({file})=>{
+    if(!/^wp3-[a-f0-9]{64}\.json$/.test(file))throw Error('Invalid chunk name')
+    if(cached.has(file))return cached.get(file)
+    const response=await fetch('./data/recent/'+file)
+    if(!response.ok)throw Error('Missing observation block')
+    const bytes=await response.arrayBuffer()
+    if(globalThis.crypto?.subtle){
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+      const hex=Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')
+      if('wp3-'+hex+'.json'!==file)throw Error('Observation block integrity failure')
+    }
+    return JSON.parse(new TextDecoder().decode(bytes))
+  }))
+  blocks.forEach((b,i)=>{
+    const {file,count,first,last}=chunks[i]
+    if(b.times.length!==count || b.durations.length!==count || b.times[0]!==first ||
+       b.times.at(-1)!==last || order.some(k=>b.series[k]?.length!==count))throw Error('Misaligned block')
+    data.times.push(...b.times)
+    data.durations.push(...b.durations)
+    for(const k of order)data.series[k].push(...b.series[k])
+    next.set(file,b)
+  })
+  prepare(data)
+  cached=next
+  return data
+}
 async function load(){
+  if(loading)return
+  loading=true
   try{
     const response=await fetch($('#sample')?.href || './data/current.json',{cache:'no-store'})
     if(!response.ok)throw Error()
-    const next=prepare(await response.json())
+    const manifest=await response.json()
+    if(d && manifest.revision && manifest.revision===d.revision && !failed && keys.length){
+      if(!d.demo && Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1))
+        $('#status').textContent='Stale report · Latest observation · '+d.timeZone
+      return
+    }
+    const next=prepare(await assemble(manifest))
     const prior=d && !follow?stamp():null
     if(prior && !next.times.includes(prior)){
       $('#status').textContent='Historical selection expired · reload to view latest'
       stop()
-      return
-    }
-    if(d && d.generatedAt===next.generatedAt && !failed && d.times.length && keys.length){
-      if(!d.demo && Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1))
-        $('#status').textContent='Stale report · Latest observation · '+d.timeZone
       return
     }
     failed=false
@@ -246,7 +307,7 @@ async function load(){
     if(d) render()
     else $('#status').textContent='Unable to read the station report. Check schema and reload.'
     console.error(error)
-  }
+  }finally{loading=false}
 }
 $('#settings').innerHTML=icon('settings')+' Preferences'
 $('#settings').onclick=()=>$('dialog').showModal()

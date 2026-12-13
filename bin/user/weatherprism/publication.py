@@ -53,11 +53,16 @@ def publish(root, document):
     directory.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(document, allow_nan=False, ensure_ascii=False, sort_keys=True)
     target = directory / "current.json"
+    atomic_write(target, (payload + "\n").encode())
+
+
+def atomic_write(target, payload):
+    directory = target.parent
     temporary = None
     try:
-        with NamedTemporaryFile("w", dir=directory, delete=False, encoding="utf-8") as stream:
+        with NamedTemporaryFile("wb", dir=directory, delete=False) as stream:
             temporary = Path(stream.name)
-            stream.write(payload + "\n")
+            stream.write(payload)
         temporary.chmod(target.stat().st_mode & 0o777 if target.exists() else 0o644)
         os.replace(temporary, target)
     finally:
