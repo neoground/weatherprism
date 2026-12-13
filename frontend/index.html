@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherPrism · Observations</title>
+<link rel="icon" href="./prism.svg">
+<link rel="stylesheet" href="./style.css">
+<header><img width="40" height="40" alt="" src="./prism.svg">WeatherPrism
+  <button id="toggle" hidden aria-pressed="true">Scenery</button>
+</header>
+<main>
+  <p id="status" role="status">Reading station report…</p>
+  <article hidden>
+    <section>
+      <h1></h1>
+      <time></time>
+      <div id="temperature" aria-label="Outdoor temperature"></div>
+      <p id="interval"></p>
+    </section>
+    <div id="scene" hidden></div>
+  </article>
+  <dl></dl>
+</main>
+<footer>Weather in all its dimensions. <a href="./data/current.json">Observation JSON ↗</a></footer>
+<script type="module" src="./app.js"></script>
+</html>

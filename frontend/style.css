@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light dark;
+  --wp-font-ui: Barlow, "Segoe UI", sans-serif;
+  --wp-font-data: Barlow, "Segoe UI", sans-serif;
+  --paper: light-dark(#f4f6f5,#111e29);
+  --ink: light-dark(#193447,#edf5fa);
+  --muted: light-dark(#526976,#b7c8d2);
+  --accent: light-dark(#116963,#8dded2);
+  --rule: light-dark(#cbd6da,#394f60);
+}
+[hidden] {display:none!important}
+body {margin:0 auto;width:min(90%,1500px);background:var(--paper);color:var(--ink);font:1rem var(--wp-font-ui)}
+header,footer {display:flex;align-items:center;gap:12px;padding:24px 0}
+header {border-bottom:1px solid var(--rule);font-size:1.35rem;font-weight:600;letter-spacing:-.04em}
+button,a {margin-left:auto;color:var(--accent)}
+button {font:inherit;font-size:.95rem;background:none;border:1px solid var(--rule);padding:9px 16px;border-radius:6px;cursor:pointer}
+button[aria-pressed=true] {border-color:var(--accent)}
+#status {margin:3em 0 1.5em;color:var(--accent);text-transform:uppercase;letter-spacing:.13em;font-weight:600;font-size:.8rem}
+article {display:flex;align-items:center;gap:3vw}
+section {flex:1;overflow-wrap:anywhere}
+h1 {font-size:clamp(2rem,4vw,4rem);font-weight:500;letter-spacing:-.045em;margin:0 0 .16em}
+time,#interval,dt,footer,.missing {color:var(--muted)}
+#temperature,dd {font-family:var(--wp-font-data);font-variant-numeric:tabular-nums}
+#temperature {font-size:clamp(5rem,10vw,10rem);font-weight:300;letter-spacing:-.065em;line-height:1.1;margin-top:.18em}
+small {font-size:.52em;letter-spacing:0;margin-left:.2em;color:var(--muted)}
+#temperature small {vertical-align:.94em;font-size:.38em}
+.missing {font-size:1rem;letter-spacing:normal}
+#scene {width:56%;position:relative;overflow:hidden;border-radius:12px}
+#scene img {width:100%;display:block}
+#scene span {position:absolute;bottom:12px;left:12px;background:#102533e6;color:white;font-size:.8rem;padding:6px 10px;border-radius:4px}
+dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:1.5rem;margin:3vw 0;border-block:1px solid var(--rule);padding:2rem 0}
+dd {margin:.15em 0 0;font-size:clamp(1.7rem,3vw,3rem)}
+footer {font-size:.9rem}
+@media(max-width:850px) {
+  article {display:block}
+  #scene {width:100%}
+  dl {grid-template-columns:1fr 1fr}
+  #status {margin-top:2em}
+  header {padding:16px 0}
+  footer {flex-wrap:wrap}
+}
