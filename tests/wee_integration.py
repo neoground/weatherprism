@@ -37,10 +37,18 @@ def run(root, archive):
     info = StationInfo(**cfg["Station"])
     end = 1791720000
     with open_manager_with_config(cfg, "wx_binding", initialize=True) as db:
+        db.addRecord(dict(dateTime=end-365*86400, usUnits=weewx.US, interval=10,
+                          outTemp=14., rain=0.5, inTemp=77.))
         db.addRecord(dict(dateTime=end, usUnits=weewx.US, interval=10, outTemp=50.,
                           rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
     StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
     manifest = json.loads((output / "data/current.json").read_bytes())
+    assert set(manifest["archive"]["years"]) == {"2025","2026"}
+    older = output / "data/archive" / manifest["archive"]["years"]["2025"]
+    historical = json.loads(older.read_bytes())[0]
+    assert historical["values"]["outTemp"]["low"] == -10
+    assert historical["values"]["rain"]["sum"] == 12.7
+    assert "inTemp" not in historical["values"]
     block = json.loads((output / "data/recent" / manifest["chunks"][0]["file"]).read_bytes())
     print("Station output", block["times"], block["series"]["outTemp"])
     assert abs(block["series"]["outTemp"][0]-10)<.001
@@ -56,6 +64,9 @@ def run(root, archive):
     report["WeatherPrism"]["almanac"] = "false"
     StdReportEngine(cfg, info, gen_ts=end+600, first_run=False).run(["WeatherPrism"])
     updated = json.loads((output / "data/current.json").read_bytes())
+    assert updated["archive"]["years"]["2025"] == older.name
+    today=json.loads((output/"data/archive"/updated["archive"]["years"]["2026"]).read_bytes())[0]
+    assert today["values"]["outTemp"]["weighted"]/today["values"]["outTemp"]["valid"] == 5
     second = json.loads((output / "data/recent" / updated["chunks"][0]["file"]).read_bytes())
     assert second["series"]["outTemp"] == [10., 0.]
     assert abs(second["series"]["barometer"][-1]-1013.2)<.2

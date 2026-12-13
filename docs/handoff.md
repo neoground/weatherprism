@@ -1,31 +1,29 @@
-# Iteration 04 · 13 December 2026
+# Iteration 05 · Historical archive and climate
 
-**0.4.0a1** is the first package tested through the actual WeeWX extension engine, SQLite manager and standard report engine. No active station or remote repository was touched. Earlier notes in [iteration 03](iteration-03.md) describe the original transport. The dependency kit is now verified.
+Local alpha 0.5.0a1 · 13 December 2026. Start with [the setup and dependency guide](iteration-04.md) using the new ZIP filename. The [operator guide](configuration.md) explains publication controls and rebuilds. The [API notes](current.md) define coverage, dates, units and calculations.
 
-## Reproduce the local build
+## Review workflow
 
-The reference run used Windows x64, CPython 3.14.11, WeeWX 5.6.0, PyEphem 4.2.1, Node 26.15.0 and npm 11.21.3. This is a tested combination, not a minimum-version claim. Run in an isolated Python environment. The lock below is Windows CPython 3.14 specific. The kit is a sibling directory and is not included in Git.
+Open dist/WeatherPrism.html and select Climate. Compare monthly temperature means or switch to rainfall. April 2024 is hatched because 11–13 April are missing in station time. Selecting the cell opens its daily archive. February 2024 has 29 complete days. The recent October 2026 period has partial coverage, including a half-hour gap. A recent date links back to replay. All displayed history is synthetic. Older fixture readings are hourly and the final week uses ten-minute intervals. The preview does not contact a station.
+
+On a modular deployment the archive loads one year on demand. Climate loads all published year files on entry. The standalone preview embeds them. Historical publication is limited to eligible configured channels. No historical raw mirror is created.
+
+## Verification
+
+Run the README build, Python unit tests, JavaScript analytics and then the following with the dependencies from iteration 04.
 
 ```powershell
-python -m pip install --no-index --require-hashes --find-links ../weatherprism-inputs/wheels -r requirements-win314.lock
-npm ci --offline --cache ../weatherprism-inputs/npm-cache --ignore-scripts --no-audit --no-fund
-python scripts/build.py
-python -m unittest discover -s tests
-node tests/analytics.mjs
-python tests/wee_integration.py dist/weatherprism-0.4.0a1.zip
+python tests/wee_integration.py dist/weatherprism-0.5.0a1.zip
+python tests/benchmark_archive.py
+$env:INTERCEPT="1"
+node tests/browser.cjs
 ```
 
-This workspace used pip --target dist/runtime and PYTHONPATH pointing at that directory instead of installing globally. The wheel checksums matched the supplied list. Hash-locked resolution was also exercised with pip --dry-run. npm ci used a copy of the supplied cache. The build runs TypeScript and Vite, embeds four Latin Barlow WOFF2 weights, includes Preact and font notices in the station package, and generates the synthetic standalone and modular previews. Preact and TypeScript currently handle the almanac. Existing interactive instruments remain JavaScript and SVG. ECharts is locked but not imported. The standalone preview is for internal review. Keep it with the package notices.
+- 22 Python tests passed, including unequal interval weights, midnight on leap day, DST, overlap rejection, revised backfills and field revocation. Node analytics, strict TSX compilation and Vite passed. The two-year SQLite test used the real WeeWX 5.6.0 extension and report engines. It checked the historic conversion, privacy, incremental mean and unchanged earlier year, then uninstall with and without operator edits. The Windows test-only config writer exception from iteration 04 remains.
+- Chrome passed request-intercepted and direct file checks. Tested year and month selection, three absent dates, heatmap navigation, sensor retention, archive replay and leap February. Reviewed mobile and desktop, light and dark, a tablet and the transposed phone grid. HTTP, Linux CLI, upgrade, MariaDB and native download persistence still need independent validation.
+- Windows x64, CPython 3.14.11, SQLite via WeeWX Manager and extended schema. Six synthetic fields over 51,394 archive rows. One run measured 2.817 s initial aggregation and publication, 0.080 s repeat (1,019 rows read), 2.491 s explicit rebuild. All three produced identical year references. Aggregate files totaled 1,488,699 bytes. This excludes fixture setup, recent series generation, almanac, network and browser work. It is not a full station performance claim.
+- Two extension builds produced SHA-256 f363aeb228c1dba554353b1461a1f35a03b32dc79247970a6511833031584d64. Vite reported 24.85 kB gzip JavaScript and 95.44 kB gzip CSS including fonts.
 
-## Installation evidence and limits
+## Remaining work
 
-The CLI imports Unix-only grp on Windows. The separate-process integration test creates a fresh station from the shipped configuration and uses WeeWX ExtensionEngine directly. Windows alone substitutes WeeWX's non-backup config writer in the disposable test because its backup path reopens an exclusively locked file and calls os.chown. No installed station code is patched. The test verifies two reports, SQLite observations, conversion of temperature, rainfall and pressure, metric speed/rain conversions via the unit service, filtering indoor temperature, copied assets, optional astronomy and cleanup. It checks untouched and customized uninstall separately. Installed defaults resolve to public_html/weatherprism because the installer prepends the global HTML_ROOT. The report starts disabled.
-
-On a disposable Linux station, next verify the normal CLI with `weectl extension install dist/weatherprism-0.4.0a1.zip`, review the [settings](configuration.md), enable the WeatherPrism report and run `weectl report run WeatherPrism`. Check the generated output below the actual HTML_ROOT. Verify upgrade, configuration backup and rollback before `weectl extension uninstall WeatherPrism`. The unmodified section disappears on uninstall. User-added nested configuration survives without the installer keys. Back it up and review the residual section before restarting reports. Review generated public files separately. Do not remove archive data.
-
-## Results and next gates
-
-- 17 Python tests, Node analytical assertions, TypeScript, Vite, the WeeWX integration suite and Playwright Chrome checks passed. Browser tests require Playwright 1.62.1 available to Node and installed Chrome. Set $env:INTERCEPT="1" before running node tests/browser.cjs in this restricted environment. The browser reads built assets through request interception and also opens the standalone file directly. Confirm ordinary HTTP, downloaded files, Firefox and Safari separately.
-- Verified regular Barlow equal digit widths at 100px in Chrome. Reviewed overview, mobile, almanac and replay screenshots. Tests include 23/25-hour local dates, polar day/night and equatorial equinox. The instrument is a modeled sky, not a local visibility forecast.
-- Two builds matched SHA-256 5da64b41f533a090cf3daf1fa87af3e436cd3398e109b272b4e0ee991de065eb. Vite reported 17.62 kB compressed JavaScript and 93.59 kB compressed CSS including fonts. No station benchmark yet.
-- Open work includes Linux CLI and MariaDB, independent almanac comparisons, incremental database reads, full localization, climate history, PWA, final scenery, broader accessibility checks and license approval.
+Very long stations should eventually publish dedicated climate rollups to avoid fetching all years in Climate. Benchmark memory and compare results against native daily summaries before changing the algorithm. Full localization, configurable climate thresholds, richer distributions, CSV for historical aggregates, PWA, final scenery and licensing remain open. No external publication.

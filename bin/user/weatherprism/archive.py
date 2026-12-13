@@ -1,0 +1,132 @@
+"""Station-calendar daily aggregates. Only the configured historical channels leave the station."""
+import hashlib
+import json
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from .publication import atomic_write, number
+from .registry import definition
+
+NAME = re.compile(r"year-[0-9a-f]{64}\.json")
+KINDS = {"temperature", "humidity", "pressure", "wind", "amount", "rate", "solar", "uv", "air", "height", "soil"}
+
+
+def daily(records, zone, channels, convert):
+    """Stream ordered rows. Aligned intervals only count as complete coverage."""
+    previous = None
+    day = None
+    entry = None
+    for row in records:
+        t, seconds = row["dateTime"], row["interval"] * 60
+        if seconds <= 0 or (previous is not None and t-seconds < previous):
+            raise ValueError("Invalid or overlapping historical interval")
+        previous = t
+        date = datetime.fromtimestamp(t-1, zone).date()
+        if date != day:
+            if entry is not None:
+                yield entry
+            day = date
+            start = datetime.combine(day, datetime.min.time(), zone)
+            midnight = int(start.timestamp())
+            length = int((start + timedelta(days=1)).timestamp()) - midnight
+            entry = {"date": date.isoformat(), "length": length, "values": {}}
+        for key, spec in channels.items():
+            value = number(row.get(key))
+            if value is None:
+                continue
+            if spec["target"]:
+                value = number(convert(row, key, spec["target"]))
+            if value is None:
+                continue
+            v = entry["values"].setdefault(key, {"valid": 0, "count": 0})
+            v["count"] += 1
+            v["valid"] += seconds
+            if t-seconds < midnight:
+                v["crossing"] = True
+            if spec["kind"] == "amount":
+                v["sum"] = v.get("sum", 0) + value
+                continue
+            v["weighted"] = v.get("weighted", 0) + value*seconds
+            if "low" not in v or value < v["low"]:
+                v["low"], v["lowAt"] = value, t
+            if "high" not in v or value > v["high"]:
+                v["high"], v["highAt"] = value, t
+    if entry is not None:
+        yield entry
+
+
+def write_years(root, days, zone, channels, version):
+    directory = Path(root) / "data/archive"
+    directory.mkdir(parents=True, exist_ok=True)
+    years = {}
+    for day in days:
+        years.setdefault(day["date"][:4], []).append(day)
+    entries = {}
+    for year, rows in years.items():
+        payload = json.dumps(rows, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
+        name = "year-" + hashlib.sha256(payload).hexdigest() + ".json"
+        path = directory / name
+        if not path.exists() or path.read_bytes() != payload:
+            atomic_write(path, payload)
+        entries[year] = name
+    return {"years": entries, "zone": zone, "version": version,
+            "sensors": {key: {k: v for k, v in spec.items() if k != "target"}
+                        for key, spec in channels.items()}}
+
+
+def aggregate(root, manager, stamp, options, allowed, requested, convert):
+    if stamp is None:
+        return None
+    fields = {}
+    for key in requested:
+        if key in allowed:
+            spec = definition(key, options.get("Sensors", {}).get(key, {}))
+            if spec["kind"] in KINDS and spec["target"]:
+                fields[key] = spec
+    if not fields:
+        return None
+    zone = ZoneInfo(options["time_zone"])
+    first = manager.firstGoodStamp()
+    if first is None:
+        return None
+    identity = [1, str(zone), first, fields, str(options.get("archive_revision", "1"))]
+    version = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    directory = Path(root) / "data"
+    prefix = []
+    reusable = {}
+    since = first-1
+    try:
+        old = json.loads((directory / "current.json").read_bytes())["archive"]
+        if old["version"] == version:
+            cutoff = min(datetime.fromtimestamp(stamp, zone).date() - timedelta(days=7),
+                         datetime.fromtimestamp(old["through"], zone).date())
+            for year, name in sorted(old["years"].items()):
+                path = directory / "archive" / name
+                if not NAME.fullmatch(name) or not path.is_file():
+                    raise ValueError("Invalid year filename")
+                if int(year) < cutoff.year:
+                    reusable[year] = name
+                    continue
+                if int(year) > cutoff.year:
+                    continue
+                payload = path.read_bytes()
+                if name != "year-" + hashlib.sha256(payload).hexdigest() + ".json":
+                    raise ValueError("Year digest mismatch")
+                prefix.extend(day for day in json.loads(payload) if day["date"] < cutoff.isoformat())
+            if reusable:
+                since = int(datetime(cutoff.year, 1, 1, tzinfo=zone).timestamp())
+            if prefix:
+                # Cover downtime as well as late edits in the recent window.
+                resume = datetime.fromisoformat(prefix[-1]["date"]).replace(tzinfo=zone) + timedelta(days=1)
+                since = int(resume.timestamp())
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        prefix = []
+        reusable = {}
+        since = first-1
+    prefix.extend(daily(manager.genBatchRecords(since, stamp), zone, fields, convert))
+    index = write_years(root, prefix, str(zone), fields, version)
+    index["years"] = {**reusable, **index["years"]}
+    index["through"] = stamp
+    return index

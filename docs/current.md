@@ -1,4 +1,4 @@
-# Static data API · 0.4.0a1
+# Static data API · 0.5.0a1
 
 The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete [schema 2 document](schema-2.md). Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
 
@@ -21,3 +21,13 @@ With astronomy enabled, solarDays contains station-local calendar bounds (start,
 
 PyEphem uses a zero-elevation observer with atmospheric refraction disabled. The solar center crossing at −0°50′ approximates standard sunrise/set. Civil twilight uses −6°. No terrain correction is included. The selected marker uses an independent calculation at the actual archive timestamp. Lunar shading shows the illuminated fraction in a schematic waxing-right orientation, not a reconstruction of sky rotation. Phase labels near new and full use 0.5% and 99.5% illumination thresholds.
 
+## Historical aggregate transport
+
+Schema 3 adds an optional archive index. Each archive.years entry maps a calendar year to a SHA-256-addressed file under data/archive/. The station overview fetches no year files. Archive requests one year at a time. Climate requests all available years, reusing cached years. The standalone preview carries its synthetic years in embeddedYears. Do not copy standalone demo data into a station deployment.
+
+The yearly JSON array contains station-local ISO dates, actual day length in seconds and a values map. For each sensor, count and valid denote the number and duration of valid observations. Amount channels provide sum. Other supported scalar measurements provide low, high, lowAt, highAt and weighted (sum of value × interval seconds). A crossing flag indicates an interval extending before its assigned day. Missing samples add no weight. A missing date contributes no row. Files contain no older replay series.
+
+- Intervals belong to the day of their end minus one second. A midnight stamp therefore belongs to the preceding day. Overlaps fail publication. A day qualifies as complete only with full duration and no crossing. Local-day length handles daylight-saving changes. Means use total weighted values divided by valid seconds across all constituent rows. Tied extrema keep the first observation.
+- Archive columns and JSON exports include partial periods with counts. Climate matrix cells require all days in the month. Record summaries and threshold counts use fully covered days. The calendar year denominator includes dates still ahead. Annual rainfall is the observed sum, with gaps broken and subsequent sections dashed. Equal-date comparisons suppress incomplete periods. Date cutoffs follow the last archive day, stepping back one day if that day is incomplete.
+- Temperature definitions in Celsius are frost (min < 0), ice (max < 0), summer (max ≥ 25), hot (max ≥ 30). Categories can overlap. Wet days for precipitation use ≥ 1 mm. No long-term reference normal or trend significance is implied.
+- The archive export preserves canonical units even when the screen converts to Fahrenheit or km/h. Year and month summaries include coverage and exclude dates beyond the latest available day.

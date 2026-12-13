@@ -6,7 +6,7 @@ const path = require('node:path')
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
 const server = http.createServer((req,res) => {
   const name = req.url === '/preview/' ? '/preview/index.html' : req.url
-  if (!/^\/preview\/(data\/(recent\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
+  if (!/^\/preview\/(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
     res.writeHead(404).end()
     return
   }
@@ -24,7 +24,7 @@ async function run() {
     if (process.env.INTERCEPT) {
       await page.route(url+'**',route=>{
         const name = new URL(route.request().url()).pathname.slice('/preview/'.length) || 'index.html'
-        if (!/^(data\/(recent\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name)) return route.abort()
+        if (!/^(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name)) return route.abort()
         return route.fulfill({path:'dist/preview/'+name,contentType:types[path.extname(name)]})
       })
     }
@@ -76,6 +76,29 @@ async function run() {
     await page.click('a[href="#archive"]')
     await page.waitForSelector('#archiveKey')
     await page.screenshot({path:'dist/archive.png'})
+    assert.equal(await page.locator('.columns .beyond').count(),2)
+    await page.selectOption('#year','2024')
+    await page.waitForSelector('#month')
+    await page.selectOption('#month','4')
+    await page.waitForSelector('.columns em')
+    assert.equal(await page.locator('.columns em').count(),3)
+    await page.screenshot({path:'dist/april.png'})
+    await page.click('#climateLink')
+    await page.waitForSelector('.heat')
+    await page.screenshot({path:'dist/climate.png',fullPage:true})
+    for (const [width,height] of [[390,844],[768,1024],[1024,768],[1920,1080]]){
+      await page.setViewportSize({width,height})
+      await page.emulateMedia({colorScheme:'light'})
+      await page.screenshot({path:'dist/climate-'+width+'.png',fullPage:true})
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+    }
+    await page.selectOption('[aria-label="Climate observation"]','rain')
+    await page.click('[aria-label^="Oct 2026"]')
+    await page.waitForSelector('[data-day]')
+    assert.equal(await page.inputValue('#archiveKey'),'rain')
+    await page.setViewportSize({width:390,height:844})
+    await page.screenshot({path:'dist/month-phone.png',fullPage:true})
+    await page.setViewportSize({width:1440,height:960})
     await page.click('[data-day]')
     await page.waitForSelector('#metric')
     await page.selectOption('#metric','pondTemp')
@@ -146,6 +169,16 @@ async function run() {
     assert.match(await page.innerText('#status'),/Historical/)
     await page.goto(require('node:url').pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
     await page.waitForSelector('#scene img')
+    await page.click('#climateLink')
+    await page.waitForSelector('.heat')
+    await page.setViewportSize({width:1920,height:1080})
+    await page.screenshot({path:'dist/history-default.png',fullPage:true})
+    await page.click('[aria-label^="Feb 2024"]')
+    await page.waitForSelector('.columns')
+    assert.equal(await page.locator('.columns button').count(),29)
+    await page.screenshot({path:'dist/leap-month.png'})
+    await page.selectOption('#month','0')
+    await page.screenshot({path:'dist/year-default.png'})
     await page.click('a[href="#observations"]')
     await page.waitForSelector('.rose')
     assert.deepEqual(errors,[])

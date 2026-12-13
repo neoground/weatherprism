@@ -1,6 +1,7 @@
 import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
+import {mountAtlas} from './atlas.tsx'
 import './style.css'
 
 const $=s=>document.querySelector(s)
@@ -174,7 +175,8 @@ function render(){
   if(!d || !keys.length || !d.times.length)return
   const overview=page==='overview'
   $('#hero').hidden=!overview
-  $('#timeline').hidden=page==='archive'
+  const atlas=(page==='archive'||page==='climate') && d.archive
+  $('#timeline').hidden=page==='archive'||page==='climate'
   $('#conditions').innerHTML=overview?hero():''
   const seq=++revision
   const host=$('#scene')
@@ -202,7 +204,15 @@ function render(){
   const w=$('#workspace')
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
   if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview)
-  if(page==='almanac'){
+  $('#atlas').hidden=!atlas
+  if(atlas){
+    w.replaceChildren()
+    $('#status').textContent=[failed?'Refresh failed':null,d.demo?'Synthetic station':null,'Station history',d.timeZone].filter(Boolean).join(' · ')
+    const iso=new Intl.DateTimeFormat('sv-SE',{timeZone:d.timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
+    const recent=Object.fromEntries(d.times.map((t,i)=>[iso.format((t-1)*1000),i]))
+    mountAtlas($('#atlas'),{archive:d.archive,embedded:d.embeddedYears,climate:page==='climate',
+      temp:prefs.temperature,speed:prefs.speed,station:d.station,zone:d.timeZone,demo:d.demo,recent,color})
+  }else if(page==='almanac'){
     w.innerHTML=`<h2>${d.day(stamp())} · ${d.clock(stamp())}</h2><p>Computed positions · station time · full local day</p>`
   }else if(page==='archive'){
     w.innerHTML=archive()
@@ -235,7 +245,7 @@ function seek(i,auto=false,latest=false){
 }
 function route(){
   stop()
-  page=['observations','archive','station',...(d?.sky?['almanac']:[])].includes(location.hash.slice(1))?location.hash.slice(1):'overview'
+  page=['observations','archive','station',...(d?.sky?['almanac']:[]),...(d?.archive?['climate']:[])].includes(location.hash.slice(1))?location.hash.slice(1):'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
   render()
 }
@@ -298,6 +308,11 @@ async function load(){
     }
     failed=false
     d=next
+    $('#climateLink').hidden=!d.archive
+    if(!d.archive || !d.times.length || !d.order.length){
+      mountAtlas($('#atlas'),null)
+      $('#atlas').hidden=true
+    }
     $('#skyLink').hidden=!d.sky
     keys=d.order
     $('h1').textContent=d.station

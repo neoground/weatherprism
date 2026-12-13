@@ -4,6 +4,9 @@ import base64
 import subprocess
 import shutil
 import sys
+import json
+from itertools import chain
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -15,6 +18,9 @@ from user.weatherprism.history import history
 from user.weatherprism.sky import almanac
 sys.path.insert(0, str(ROOT))
 from fixtures.station import END, OPTIONS, samples
+from fixtures.climate import older
+from user.weatherprism.archive import daily, write_years
+from user.weatherprism.registry import definition
 
 ASSETS = ("index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt")
 
@@ -47,7 +53,13 @@ def main():
     document = history(rows, options=OPTIONS, generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
     document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)
-    publish(out / "fixture", document)
+    zone = ZoneInfo(document["timeZone"])
+    channels = {k: definition(k, {}) for k in ("outTemp","rain","windSpeed","windGust","barometer","outHumidity")}
+    days = daily(chain(older(rows[0]["dateTime"]), rows), zone, channels, lambda row,k,target: row[k])
+    document["archive"] = write_years(preview, days, str(zone), channels, "fixture")
+    embedded = {year: json.loads((preview/"data/archive"/name).read_bytes())
+                for year, name in document["archive"]["years"].items()}
+    publish(out / "fixture", dict(document, embeddedYears=embedded))
     shutil.copyfile(ROOT / "reference/robins-retreat-concept.png", preview / "concept.png")
     files = {"install.py": ROOT / "install.py", "skins/WeatherPrism/skin.conf": ROOT / "skin/skin.conf"}
     compiled = out / "compiled"
@@ -62,7 +74,7 @@ def main():
     publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.4.0a1.zip", "w") as archive:
+    with ZipFile(out / "weatherprism-0.5.0a1.zip", "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3
@@ -72,5 +84,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from .publication import atomic_write, publish
+from .archive import NAME as YEAR_NAME
 
 NAME = re.compile(r"wp3-[0-9a-f]{64}\.json")
 
@@ -18,11 +19,14 @@ def publish_recent(root, report):
     directory = Path(root) / "data"
     current = directory / "current.json"
     previous = set()
+    previous_years = set()
     if current.is_file():
         try:
             old = json.loads(current.read_bytes())
             if old.get("schemaVersion") == 3:
                 previous = {entry["file"] for entry in old["chunks"] if NAME.fullmatch(entry["file"])}
+                previous_years = {n for n in old.get("archive", {}).get("years", {}).values()
+                                  if YEAR_NAME.fullmatch(n)}
         except (ValueError, KeyError, TypeError, AttributeError):
             # A damaged manifest cannot authorize cleanup.
             previous = set()
@@ -50,6 +54,8 @@ def publish_recent(root, report):
                                        first=body["times"][0], last=body["times"][-1]))
     manifest["revision"] = hashlib.sha256(encode(manifest)).hexdigest()
     publish(root, manifest)
+    for name in previous_years.difference(manifest.get("archive", {}).get("years", {}).values()):
+        (directory / "archive" / name).unlink(missing_ok=True)
     for name in previous.difference(entry["file"] for entry in manifest["chunks"]):
         (blocks / name).unlink(missing_ok=True)
     return manifest

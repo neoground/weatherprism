@@ -9,6 +9,7 @@ from weeutil.weeutil import option_as_list
 from .chunks import publish_recent
 from .history import history, WINDOW
 from .sky import almanac
+from .archive import aggregate
 
 
 def convert(record, field, target):
@@ -30,5 +31,9 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
             document["sky"] = almanac(document["times"], document["timeZone"],
                                       self.stn_info.latitude_f, self.stn_info.longitude_f)
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
+        archive = aggregate(root, manager, stamp, options, option_as_list(options["publish"]),
+                            option_as_list(options.get("archive_fields", [])), convert)
+        if archive:
+            document["archive"] = archive
         publish_recent(root, document)
 

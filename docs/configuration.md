@@ -48,3 +48,18 @@ Station defaults are theme (auto, light, dark), density (experience, compact), a
 
 The 0.4.0a1 report starts with almanac = false. To enable it, set almanac = true beside time_zone inside [WeatherPrism] in skin.conf. In weewx.conf the matching nested section is [StdReport] → [[WeatherPrism]] → [[[WeatherPrism]]]. Verify the IANA timezone and station coordinates first. PyEphem and timezone data must be available. Coordinates are used locally. Published events and angles can reveal approximate location. Disabling astronomy requires a successful regeneration and review of cached and remote files. The archive field for outdoor wet-bulb temperature in WeeWX 5.6.0 is outWetbulb.
 
+
+## Historical publication
+
+Under [WeatherPrism] configure the history independently of the visible instruments.
+
+```ini
+    archive_fields = outTemp, rain, windSpeed, windGust, barometer, outHumidity
+    archive_revision = 1
+```
+
+Only IDs included in both publish and archive_fields are considered. Use archive_fields = none to disable long history while retaining recent data. The six default channels are the initial historical allowlist. Additional supported physical sensors need a registered conversion target. Direction, raw untyped channels, states and technical diagnostics are excluded. Explicitly review publication before enabling the report, especially for custom and indoor channels. A field without valid samples has no numeric aggregates.
+
+First generation reads station history. Subsequent runs rescan the most recent seven calendar days plus the current day or resume earlier after downtime. The boundary year is reconstructed from previous daily summaries and new records. Prior completed years can be reused. Change archive_revision after correcting older records, switching databases, changing units upstream or repairing an old year file. The next full scan regenerates content and keeps identical filenames when possible. Time zone, first timestamp or historical sensor-definition changes also invalidate cached summaries.
+
+Keep a single writer. Verify free space before a full rebuild. New year files must transfer before the current manifest. Confirm that superseded files were deleted on the published host and in caches after permission changes. The generator only deletes matching obsolete filenames referenced in a preceding valid manifest.
