@@ -1,24 +1,26 @@
-# WeatherPrism — project seed
+# WeatherPrism
 
-**Weather in all its dimensions.**
+**Weather in all its dimensions.** A self-hosted station frontend by Neoground.
 
-A repository-ready founding specification for a modern, independent WeeWX frontend by Neoground. This is a seed for an autonomous implementation agent, not an implemented skin or a release package.
+Iteration 01 · Foundation · 0.1.0a1 · Local engineering preview
 
-## Start here
+Follow one archive interval from a synthetic Wetterau station to a responsive overview. Inspect the JSON, toggle Robin’s Retreat and compare the same station time across browser time zones. The image is static concept art. No live station connection is required for this exercise.
 
-Place these files in the root of a new repository and instruct your coding agent to read `AGENTS.md` in full, follow its references, research the upstream platform, then implement the project through to a tested local release.
+## Run locally
 
-| File | Purpose |
-|---|---|
-| `AGENTS.md` | Authoritative mandate, priorities and operating instructions |
-| `spec/01-product.md` | Product scope, interaction model and workflows |
-| `spec/02-architecture.md` | WeeWX integration, static publication, API and configuration |
-| `spec/03-meteorology.md` | Scientific semantics, calculations and temporal datasets |
-| `spec/04-design.md` | Visual identity, UX, Robin's Retreat and scene boundary |
-| `spec/05-delivery.md` | Testing, performance, documentation, migration and release |
-| `reference/` | Three original generated concept images and usage notes |
-| `START.md` | Copyable implementation kickoff prompt |
+From the repository root with Python 3.12, using the local interpreter name for your machine:
 
-The specification is intentionally flexible about implementation details, exact UI layouts, visual asset production and upstream API signatures. The agent must verify the latter before implementing. The attached imagery establishes artistic ambition, not production-ready artwork or an exact rendering contract.
+```sh
+python scripts/build.py
+python -m unittest discover -s tests -v
+python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
+```
 
-Prepared December 2026. Working project identity: WeatherPrism. No trademark or namespace clearance is implied.
+Open [the preview](http://127.0.0.1:8080/). Use HTTP because the browser fetches modules and data. Edit [the fixture](fixtures/autumn.json) in canonical units, rebuild and reload. The station ZIP in dist is experimental and disabled by default. Keep it off live systems until integration passes.
+
+## Continue development
+
+Read [AGENTS.md](AGENTS.md), the five [specifications](spec/), and [art notes](reference/README.md). Then start with [the handoff](docs/handoff.md), [research and decisions](docs/decisions.md) and [the data contract](docs/current.md). The original introduction is preserved in [the founding README](docs/founding-readme.md). The kickoff prompt describes the eventual product.
+
+Keep contributions local. Add a fixture and a failure case when changing measurement semantics. Review generated files for private fields. Licensing remains pending. Observations are informational and unsuitable for safety-critical decisions.
+
