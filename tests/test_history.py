@@ -1,0 +1,45 @@
+import json
+import sys
+import unittest
+
+sys.path.insert(0, "bin")
+from user.weatherprism.history import history, WINDOW
+from user.weatherprism.registry import definition
+
+
+class RecentTests(unittest.TestCase):
+    def make(self, rows, fields=("outTemp", "rain"), **config):
+        return history(rows, fields=fields, generated=900, demo=True,
+                       options=dict(public_name="Test", time_zone="UTC", **config),
+                       convert=lambda r, key, target: r[key])
+
+    def test_alignment(self):
+        report = self.make([dict(dateTime=300, interval=5, rain=0, private=9),
+                            dict(dateTime=900, interval=10, outTemp=-2.31, rain=float("nan"))])
+        self.assertEqual(report["series"], dict(outTemp=[None, -2.31], rain=[0, None]))
+        self.assertEqual(report["durations"], [300, 600])
+        self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_reject_overlap_and_old(self):
+        for end in (60, 110, 60+WINDOW):
+            with self.assertRaises(ValueError):
+                self.make([dict(dateTime=60, interval=1), dict(dateTime=end, interval=1)])
+
+    def test_custom_sensor(self):
+        config = {"CO2": dict(label="Greenhouse", unit="ppm", digits="0")}
+        row = dict(dateTime=60, interval=1, CO2=512, usUnits=1)
+        with self.assertRaises(ValueError):
+            self.make([row], ["CO2"])
+        report = self.make([row], ["CO2"], Sensors=config)
+        self.assertEqual(report["sensors"]["CO2"]["unit"], "ppm")
+        with self.assertRaises(ValueError):
+            self.make([row, dict(row,dateTime=120,usUnits=16)], ["CO2"], Sensors=config)
+
+    def test_channels(self):
+        self.assertEqual(definition("soilTemp12", {})["target"], "degree_C")
+        self.assertEqual(definition("extraHumid7", {})["unit"], "%")
+        self.assertEqual(definition("consBatteryVoltage", {})["section"], "Station")
+        with self.assertRaises(ValueError):
+            definition("bad/key", {"unit": "kg"})
+        with self.assertRaises(ValueError):
+            definition("pondTemp", {"unit": "°F", "kind": "temperature"})

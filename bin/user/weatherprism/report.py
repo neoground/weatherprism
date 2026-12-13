@@ -6,7 +6,8 @@ import weewx.reportengine
 import weewx.units
 from weeutil.weeutil import option_as_list
 
-from .publication import publish, snapshot
+from .publication import publish
+from .history import history, WINDOW
 
 
 def convert(record, field, target):
@@ -19,12 +20,11 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
         options = self.skin_dict["WeatherPrism"]
         manager = self.db_binder.get_manager(self.skin_dict["data_binding"])
         stamp = self.gen_ts if self.gen_ts is not None else manager.lastGoodStamp()
-        record = manager.getRecord(stamp) if stamp is not None else None
-        if stamp is not None and record is None:
+        rows = manager.genBatchRecords(stamp - WINDOW, stamp) if stamp is not None else ()
+        document = history(rows, options=options, generated=int(time.time()),
+                           fields=option_as_list(options["publish"]), convert=convert)
+        if stamp is not None and (not document["times"] or document["times"][-1] != stamp):
             raise LookupError("Archive interval unavailable, preserving previous report")
-        document = snapshot(record, name=options["public_name"], zone=options["time_zone"],
-                            generated=int(time.time()), fields=option_as_list(options["publish"]),
-                            convert=convert)
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
         publish(root, document)
 
