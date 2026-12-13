@@ -1,26 +1,30 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** A self-hosted station frontend by Neoground.
+**Weather in all its dimensions.** Neoground · local engineering preview 0.2.0a1
 
-Iteration 01 · Foundation · 0.1.0a1 · Local engineering preview
+Explore seven days at a synthetic station in the Wetterau. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
-Follow one archive interval from a synthetic Wetterau station to a responsive overview. Inspect the JSON, toggle Robin’s Retreat and compare the same station time across browser time zones. The image is static concept art. No live station connection is required for this exercise.
+## Start here
 
-## Run locally
+Open **dist/WeatherPrism.html** in a modern browser after building, or serve dist/preview from any static server. The single file embeds the same synthetic archive, modules and art. Nothing needs to be uploaded. It does not read a live station.
 
-From the repository root with Python 3.12, using the local interpreter name for your machine:
+From the repository root with Python 3.12:
 
 ```sh
 python scripts/build.py
 python -m unittest discover -s tests -v
+node tests/analytics.mjs
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
-Open [the preview](http://127.0.0.1:8080/). Use HTTP because the browser fetches modules and data. Edit [the fixture](fixtures/autumn.json) in canonical units, rebuild and reload. The station ZIP in dist is experimental and disabled by default. Keep it off live systems until integration passes.
+Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP is an experimental package, disabled by default. Keep off live stations until the installation and database checks pass.
 
-## Continue development
+## Project guide
 
-Read [AGENTS.md](AGENTS.md), the five [specifications](spec/), and [art notes](reference/README.md). Then start with [the handoff](docs/handoff.md), [research and decisions](docs/decisions.md) and [the data contract](docs/current.md). The original introduction is preserved in [the founding README](docs/founding-readme.md). The kickoff prompt describes the eventual product.
+- [Configuration and sensor examples](docs/configuration.md)
+- [Data contract and calculations](docs/current.md)
+- [Verification and next steps](docs/handoff.md)
+- [Research and decisions](docs/decisions.md)
+- [Experience design](spec/experience-design.md) and [original references](reference/README.md)
 
-Keep contributions local. Add a fixture and a failure case when changing measurement semantics. Review generated files for private fields. Licensing remains pending. Observations are informational and unsuitable for safety-critical decisions.
-
+Read AGENTS.md and all of spec/ before changing the implementation. Keep the fixture out of the station bundle. Licensing and final art remain pending. Informational use only.

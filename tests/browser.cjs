@@ -18,7 +18,8 @@ async function run() {
   try {
     const page = await browser.newPage({ timezoneId:'America/New_York' })
     const errors = []
-    page.on('pageerror', err => errors.push(err.message))
+    page.on('pageerror', err => {console.error(err); errors.push(err.message)})
+    page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())})
     const url = 'http://127.0.0.1:'+server.address().port+'/preview/'
     if (process.env.INTERCEPT) {
       await page.route(url+'**',route=>{
@@ -32,36 +33,83 @@ async function run() {
       for (const colorScheme of ['light','dark']) {
         await page.emulateMedia({colorScheme,reducedMotion:'reduce'})
         await page.goto(url)
-        await page.waitForSelector('#scene img',{timeout:4000})
+        await page.waitForSelector('#scene img',{timeout:3500})
         assert.match(await page.innerText('time'), /14:00/)
-        assert.match(await page.innerText('#temperature'), /14.7/)
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
         await page.screenshot({path:'dist/'+width+'-'+colorScheme+'.png',fullPage:true})
-        await page.focus('button')
-        await page.keyboard.press('Enter')
-        assert.equal(await page.isVisible('#scene'),false)
-        await page.keyboard.press('Space')
-        assert.equal(await page.isVisible('#scene'),true)
       }
     }
-    const sample = JSON.parse(fs.readFileSync('dist/preview/data/current.json'))
-    sample.demo = false
-    sample.values.windSpeed = null
-    delete sample.values.rain
-    sample.station = '<b>Station</b>'
-    await page.route('**/current.json',route=>route.fulfill({json:sample}))
+    page.setDefaultTimeout(3000)
+    await page.click('[data-key="barometer"]')
+    assert.equal(await page.inputValue('#metric'),'barometer')
+    await page.click('#previous')
+    assert.match(await page.innerText('#status'),/Historical/)
+    await page.click('#latest')
+    await page.click('#settings')
+    await page.selectOption('#pref-accent','rose')
+    await page.selectOption('#pref-density','compact')
+    await page.selectOption('#pref-temperature','°F')
+    await page.keyboard.press('Escape')
+    assert.match(await page.innerText('.primary'),/°F/)
+    await page.setViewportSize({width:1440,height:960})
+    await page.screenshot({path:'dist/compact.png',fullPage:true})
+    await page.click('a[href="#archive"]')
+    await page.waitForSelector('#archiveKey')
+    await page.screenshot({path:'dist/archive.png'})
+    await page.click('[data-day]')
+    await page.waitForSelector('#metric')
+    await page.selectOption('#metric','pondTemp')
+    await page.click('[data-hours="168"]')
+    await page.screenshot({path:'dist/explorer.png',fullPage:true})
+    await page.click('#chart summary')
+    await page.waitForSelector('#chart tbody tr',{state:'attached'})
+    assert.equal(await page.locator('#chart tbody tr').count(),1005)
+    await page.click('a[href="#station"]')
+    await page.waitForSelector('[data-key="rxCheckPercent"]')
+    await page.screenshot({path:'dist/station.png'})
+    await page.click('a[href="#overview"]')
+    await page.waitForSelector('.primary')
+    const sample=JSON.parse(fs.readFileSync('dist/preview/data/current.json'))
+    sample.demo=false
+    sample.station='<b>Station</b>'
+    sample.order=['outTemp','outHumidity']
+    sample.series.outHumidity[sample.times.length-1]=null
+    await page.route('**/current.json',r=>r.fulfill({json:sample}))
     await page.reload()
-    await page.getByText(/Stale observation/).waitFor({timeout:3000})
+    await page.waitForSelector('.missing')
     assert.equal(await page.innerText('h1'),sample.station)
-    assert.match(await page.innerText('dl'),/Unavailable/)
-    assert.doesNotMatch(await page.innerText('dl'),/Interval rain/)
-    assert.equal(await page.isVisible('#scene'),false)
-    sample.schemaVersion = 2
-    await page.reload()
-    await page.getByText(/Unable to read/).waitFor({timeout:3000})
+    assert.match(await page.innerText('#status'),/Stale/)
+    await page.screenshot({path:'dist/sparse.png'})
+    const varied=JSON.parse(fs.readFileSync('dist/preview/data/current.json'))
+    await page.route('**/current.json',r=>r.fulfill({json:varied}))
+    await page.evaluate(()=>localStorage.clear())
+    await page.setViewportSize({width:390,height:844})
+    for (const [label,temp,speed,rain] of [['cold',-12,0,0],['hot',37,12,0],['wet',15,8,2]]) {
+      const last=varied.times.length-1
+      Object.entries({outTemp:temp,appTemp:temp-2,dewpoint:temp-4,windSpeed:speed,windGust:speed*1.6,
+        windDir:speed?359:null,rain,rainRate:rain*6}).forEach(([k,v])=>varied.series[k][last]=v)
+      await page.reload()
+      await page.waitForSelector('#scene img')
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
+      await page.screenshot({path:'dist/'+label+'.png',fullPage:true})
+      if(!speed)assert.match(await page.innerText('.wind'),/Calm/)
+    }
+    await page.click('#compare')
+    await page.click('.plot')
+    assert.match(await page.innerText('#status'),/Historical/)
+    await page.click('#play')
+    await page.waitForFunction(()=>document.querySelector('#play').getAttribute('aria-label').startsWith('Pause'))
+    await page.click('#play')
+    await page.click('#latest')
+    await page.focus('#cursor')
+    await page.keyboard.press('ArrowLeft')
+    assert.match(await page.innerText('#status'),/Historical/)
+    await page.goto(require('node:url').pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
+    await page.waitForSelector('#scene img')
+    await page.click('a[href="#observations"]')
+    await page.waitForSelector('.rose')
     assert.deepEqual(errors,[])
-    console.log('10 layouts, station time, keyboard, sparse production response and schema rejection passed')
-  } finally { await browser.close() }
+    console.log('Passed')
+  } finally {await browser.close()}
 }
 server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close()))
-

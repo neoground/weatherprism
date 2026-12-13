@@ -5,22 +5,25 @@
 <title>WeatherPrism · Observations</title>
 <link rel="icon" href="./prism.svg">
 <link rel="stylesheet" href="./style.css">
-<header><img width="40" height="40" alt="" src="./prism.svg">WeatherPrism
-  <button id="toggle" hidden aria-pressed="true">Scenery</button>
-</header>
-<main>
-  <p id="status" role="status">Reading station report…</p>
-  <article hidden>
-    <section>
-      <h1></h1>
-      <time></time>
-      <div id="temperature" aria-label="Outdoor temperature"></div>
-      <p id="interval"></p>
-    </section>
-    <div id="scene" hidden></div>
-  </article>
-  <dl></dl>
+<a class="skip" href="#content">Skip to observations</a>
+<header><div class="wrap bar">
+<a class="brand" href="#overview"><img width="36" height="36" alt="" src="./prism.svg">WeatherPrism</a>
+<nav><a href="#overview">Overview</a><a href="#observations">Observations</a><a href="#archive">Archive</a><a href="#station">Station</a></nav>
+<button id="settings" aria-haspopup="dialog">Preferences</button>
+</div></header>
+<main class="wrap" id="content" tabindex="-1">
+<div class="byline"><h1></h1><span id="status" role="status">Reading station report…</span></div>
+<div id="hero"><div id="scene" hidden></div><div id="conditions"></div></div>
+<div id="timeline" hidden>
+<button id="previous" aria-label="Previous observation">‹</button>
+<button id="play" aria-label="Play observations">▷</button>
+<button id="next" aria-label="Next observation">›</button>
+<div class="track"><input id="cursor" type="range" min="0" aria-label="Observation time"><div id="dates"></div></div>
+<time></time><button id="latest">Latest</button>
+</div>
+<div id="workspace"></div>
 </main>
-<footer>Weather in all its dimensions. <a href="./data/current.json">Observation JSON ↗</a></footer>
+<footer class="wrap">WeatherPrism · Neoground <a href="./data/current.json">Station data ↗</a></footer>
+<dialog aria-labelledby="prefs"><form method="dialog"><button class="close" aria-label="Close preferences">×</button><h2 id="prefs">Preferences</h2><div id="options"></div><button>Done</button></form></dialog>
 <script type="module" src="./app.js"></script>
 </html>
