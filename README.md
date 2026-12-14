@@ -30,6 +30,8 @@ Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP i
 
 ## Project guide
 
+- [Internal roadmap and acceptance criteria](docs/roadmap.md)
+
 - [Configuration and sensor examples](docs/configuration.md)
 - [Data contract and calculations](docs/current.md)
 - [Verification and next steps](docs/handoff.md)

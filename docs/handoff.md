@@ -1,5 +1,7 @@
 # Iteration 08 · Basic PWA · 14 December 2026
 
+Continue with the [internal roadmap](roadmap.md). It distinguishes plans from the verified alpha and records the separate documentation and artwork cycles.
+
 WeatherPrism 0.8.0a1. See [iteration 07](iteration-07.md) for units and [iteration 04](iteration-04.md) for build setup. Icon generation uses Pillow from the WeeWX dependencies.
 
 ## Try it locally

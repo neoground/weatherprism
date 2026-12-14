@@ -1,0 +1,77 @@
+# WeatherPrism engineering roadmap
+
+Planning baseline 14 December 2026, following [0.8.0a1](handoff.md). This is an internal working agreement. All acceptance criteria below describe future work unless explicitly identified as existing. Keep the product and scientific requirements in ../spec. This sequence supersedes earlier scheduling for final art, public documentation and packaging.
+
+## 09 · Station configuration and optional media
+
+Make the merged WeeWX configuration authoritative. Ship conservative defaults, commented examples, diagnostics with exact option paths, and tests for overrides, invalid values and upgrades. Separate publication permission, page visibility and local preferences. Never silently widen a publication allowlist. Record which settings enter public JSON. Cover station identity, branding, navigation, instrument order, charts, observation metadata, language and units, analytics, refresh, technical diagnostics and scene selection. Exercise home, agricultural, education, wind, technical and privacy-focused examples against fixtures.
+
+### Current overview only
+
+Two independent optional slots, Webcam and Radar, disabled by default. Accept a station-relative image or HTTPS image for either, plus an animated radar image. Proposed options per slot are enabled, source, localized label and alternate text, attribution, optional source link and refresh interval. For animation include a still poster and an explicit playback control. No iframe, arbitrary HTML, script, provider account or server proxy.
+
+- Mount only on Overview when following Latest. The last point in pinned replay is still replay. Unmount on navigation or scrubbing. Never show these as historical evidence, use them to infer weather, or include them in offline snapshots or shell caches.
+- Request nothing when disabled. Validate protocols and reject embedded credentials. URLs are public. Document third-party requests, attribution and provider refresh limits. Avoid sending a referrer. Avoid arbitrary cache-busting on signed URLs.
+- Reserve aspect ratio, lazy-load when visible, pause refresh while hidden, stop animation offscreen and respect reduced motion. Show a still or a deliberate play action when motion is restricted. Prevent overlapping requests and discard late results. Provide an accessible unavailable state and bounded retry. Distinguish retrieval time from capture time. Never use the station timestamp as a camera timestamp.
+- Test neither, each and both slots, slow and broken sources, offline recovery, navigation, replay, mobile layouts and reduced motion. Assert request counts and absence of media in application caches using local fixtures.
+
+## 10 · WeeWX integration and three local release artifacts
+
+Produce a Debian package (.deb), an RPM (.rpm) and the existing standard WeeWX extension ZIP for manual installation with `weectl extension install <archive.zip>`. The ZIP is also the route for Python virtual environments. Only the extension ZIP exists today. No repository hosting is required.
+
+Build the compiled frontend, generator, default skin and notices once. Derive each artifact from a common inventory. Map the release version to each package manager's ordering rules and test alpha-to-stable upgrades. No frontend build on the station. Verify actual [WeeWX layouts](https://www.weewx.com/docs/5.5/usersguide/where/) and [extension commands](https://weewx.com/docs/5.2/utilities/weectl-extension/) against installed target versions before fixing paths or dependencies.
+
+- Native packages own their files. Avoid dual ownership by the package manager and extension installer. Detect an existing installation through the other route and explain safe migration. Provide a report configuration example and explicit activation. Preserve the existing disabled-by-default policy. Never overwrite operator settings or silently restart a station.
+- Exercise fresh installation, enablement, scheduled generation, second publication, customized upgrade, rollback, removal, reinstall and native purge semantics. Compare archive contents before and after maintenance. Preserve station data, unrelated skins and operator files. Document generated public files that remain and safe cleanup.
+- Verify service-user permissions, non-default output and binding, time zones, missing optional dependencies, sensor discovery, archive-only and computed-only observations, SQLite and MariaDB. Treat XTypes as explicit opt-ins with tested units and aggregation. Record unsupported cases.
+
+## 11 · Internal engineering and API reference
+
+Write alongside every implementation. Use this milestone to reconcile the accumulated material with the running product. Keep iteration logs as historical evidence. Maintain a current index and flag obsolete claims. A later editorial task will create the operator documentation and public API reference from these notes and the final source.
+
+Capture option types, defaults, precedence, failure modes, privacy, reproducible examples and test references. Record installation layouts, package ownership, migration from NeoWX Material, rollback, provisioning, serving below a prefix, transfer ordering, CORS, cache behaviour, troubleshooting and recovery. Update architecture, contributor workflows and the feature verification matrix.
+
+For each API change record producer and consumer, endpoint, schema version, example payload, canonical units, timestamps, coverage, missing values, errors, revision semantics, retention, access controls and compatibility. Use generated fixtures to test reader examples. Keep synthetic standalone data distinct from the deployed API. Continue implementing and testing the API now. Defer public presentation and editorial polish.
+
+## 12 · Test environments, performance and diagnostics
+
+Start environment preparation in 10. Supply repeatable provisioning and fixture commands before requesting a host. Use disposable synthetic archives. No production credentials or network publication.
+
+| Environment | Purpose |
+|---|---|
+| Docker, Debian and RPM-based targets | Repeatable builds, dependency checks, package inventory, CLI smoke tests and database matrix |
+| Clean Debian-family and RPM-family VMs with native WeeWX packages | Service lifecycle, ownership, upgrades, package conflicts, scheduled generation and HTTP hosting |
+| Python virtual environment | Independent ZIP installation, update and removal via weectl |
+| Resource-limited container or VM | Repeatable CPU and memory comparisons. Confirm on ARM hardware before claiming Raspberry Pi performance |
+
+Select exact distributions and supported Python versions after checking available upstream packages. Record image versions, CPU, memory, storage, database and fixture seed. Use a representative baseline plus isolated stress cases for 1/5/10-minute intervals, 10/50/150 sensors and 1/10/25 years. Estimate disk use before combining extremes. Measure first build, incremental update, unchanged regeneration, corrected history, peak memory, bytes rewritten and transferred, page load and prolonged refresh. Separate publication time from actual observation changes before optimizing revision checks. Include DST, outages, sensor replacement, stale values, battery and reception diagnostics. Record raw results and define budgets from measurements.
+
+## 13 · Scientific depth
+
+Extend quality indicators, record books, monthly and annual summaries, temperature thresholds, degree days, wet and dry periods, rainfall intensity, wind climatology, calendar comparisons and supported sunshine estimates. Require sufficient coverage for normals. Document methods and uncertainty. Test reference calculations, unit invariance, irregular intervals, both hemispheres and replay isolation.
+
+## 14 · Interaction and visual review
+
+Review mobile, tablet and desktop in light and dark modes, English and German, sparse and dense stations. Check keyboard navigation, screen readers, contrast, reduced motion, load failures, offline recovery, Safari, Firefox and Chromium. Retain screenshots and distinguish emulation from physical device checks.
+
+## 15 · Scene component and authoring contract
+
+Start the input model in 09 and extend it with 13. Finish the component, fixtures and internal authoring notes here. Final rendering, animation and additional artwork belong to a separate cycle. No marketplace, runtime code downloads or general plugin SDK.
+
+Existing preview code in frontend/scene.js receives packageId, timestamp, mode, motion and conditions from frontend/app.js. It displays concept art only. Preserve frontend/analysis.ts as the source of meteorological inference. Define a shared typed input and a small adapter for locally bundled renderers.
+
+| Input | Meaning |
+|---|---|
+| Selection | Archive interval end in Unix seconds, duration, station IANA zone, latest or replay, freshness and deterministic seed |
+| Presentation | Package ID, optional setting within the package, off/static/animated mode, motion preference, viewport and visibility |
+| Sky | Solar and lunar geometry where available, illumination, season, climate profile, estimated cloud state and evidence |
+| Air and wind | Temperature in °C, dew point spread, possible fog, speed and gust in m/s, source bearing clockwise from north |
+| Water and ground | Interval precipitation in mm, rate in mm/h, estimated phase and basis, last wet evidence, possible wet ground, snow depth and interval lightning count |
+
+Document exact field names, units including snow depth and lunar fraction, ranges, nullable states and provenance against the implemented type. Never infer clear sky from darkness or dry ground from missing samples. Calm has no source bearing. Use only evidence available through the selected timestamp. The renderer gets no private coordinates, raw archive or external camera feed.
+
+Specify mount, update, suspend and dispose behaviour. Load only when shown. Reject obsolete async completions and release timers, observers and resources. Missing packages or failures must leave instruments usable. Provide a deterministic local preview harness with cases for unknown inputs, calm, gusts, night, twilight, rain, possible snow, stale data and rapid replay. Verify a second minimal test renderer can be selected without changing analysis or page code. Document registration, asset paths, accessibility, licensing, fallbacks and performance checks. Test renderers are not additional production scenes.
+
+## 16 · Release candidate
+
+Automate local lint, types, tests, packaging, inventory checks, checksums and reproducibility. Record compatibility, changelog, license decisions, outstanding risks and evidence per artifact. A native package supported on one tested distribution does not establish support across its family. Keep untested combinations explicit. Review public documentation and art separately before public launch. No remote pushes or publication.
