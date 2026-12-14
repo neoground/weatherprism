@@ -2,6 +2,8 @@
 export async function WeatherScene(host, { packageId, timestamp, conditions, motion, mode }) {
   if (mode === 'off' || packageId !== 'robins-retreat' || timestamp == null) return
   const image = new Image()
+  image.dataset.observedAt=String(timestamp)
+  image.dataset.illumination=conditions.illumination??'unknown'
   image.alt = 'Robin in a cottage garden after a shower'
   image.src = document.querySelector('#concept')?.content || './concept.png'
   await image.decode()

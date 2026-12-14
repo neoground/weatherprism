@@ -1,6 +1,7 @@
 import {render} from 'preact'
 import {useEffect,useState} from 'preact/hooks'
 import './atlas.css'
+import {RainCalendar} from './spells'
 
 type Sample={valid:number;count:number;crossing?:boolean;low:number;high:number;lowAt:number;highAt:number;weighted:number;sum:number}
 type Day={date:string;length:number;values:Record<string,Sample>}
@@ -197,6 +198,7 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
     })}</>)}</div></div></section>
     {rain && <RainPath years={years} all={all}/>}
     </div>
+    {rain && <RainCalendar years={years} all={all} open={open}/>}
     {end.getUTCFullYear()===Number(years.at(-1)) && <section class="atlasPanel">
     <h2>Through {end.getUTCDate()} {months[end.getUTCMonth()]} · {sensor.label}</h2>
     <p>From 1 January to the same calendar date each year. Only complete periods are compared.</p>

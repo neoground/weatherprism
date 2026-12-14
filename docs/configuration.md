@@ -63,3 +63,9 @@ Only IDs included in both publish and archive_fields are considered. Use archive
 First generation reads station history. Subsequent runs rescan the most recent seven calendar days plus the current day or resume earlier after downtime. The boundary year is reconstructed from previous daily summaries and new records. Prior completed years can be reused. Change archive_revision after correcting older records, switching databases, changing units upstream or repairing an old year file. The next full scan regenerates content and keeps identical filenames when possible. Time zone, first timestamp or historical sensor-definition changes also invalidate cached summaries.
 
 Keep a single writer. Verify free space before a full rebuild. New year files must transfer before the current manifest. Confirm that superseded files were deleted on the published host and in caches after permission changes. The generator only deletes matching obsolete filenames referenced in a preceding valid manifest.
+
+## Weather intelligence
+
+In the WeatherPrism section set rain_break_minutes to the required duration of measured zeros separating precipitation events. It accepts integer minutes from 1 to 1440, default 60. Set hemisphere to north, south or unknown and climate_profile to temperate, tropical, arid or neutral. Defaults are unknown and neutral. No station location is inferred from browser settings.
+
+For example, the synthetic Wetterau profile uses north, temperate and 60 minutes. The station package keeps the neutral defaults. To enable sky estimates, publish both radiation and maxSolarRad, enable the almanac, and verify those archive fields contain valid data. For wet-bulb evidence publish outWetbulb. Optional snowDepth and lightning_strike_count are measured channels. These additions never widen the existing allowlist automatically. Computed-only fields require an upstream archive source. See [methods](conditions.md).

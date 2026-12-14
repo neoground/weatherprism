@@ -40,6 +40,23 @@ async function run() {
       }
     }
     page.setDefaultTimeout(3000)
+    await page.setViewportSize({width:1440,height:1040})
+    await page.click('.eventList summary')
+    assert.equal(await page.locator('.eventRow').count(),3)
+    assert.match(await page.innerText('.rainDetail'),/50 min without measured rain/)
+    await page.locator('.insights').screenshot({path:'dist/instruments.png'})
+    await page.locator('.eventRow .replayWet').last().click()
+    assert.equal(await page.inputValue('#metric'),'rain')
+    await page.waitForFunction(()=>Number(document.querySelector('#scene img')?.dataset.observedAt)===Number(new URLSearchParams(location.hash.split('?')[1]).get('at')))
+    assert.match(await page.innerText('#status'),/Historical/)
+    assert.equal(await page.locator('.eventRow').count(),1)
+    await page.click('.brief a')
+    assert.equal(await page.locator('#evidence').getAttribute('open'),'')
+    await page.click('.pressureDetail button')
+    assert.equal(await page.inputValue('#metric'),'barometer')
+    await page.click('#latest')
+    await page.selectOption('#metric','outTemp')
+    await page.evaluate(()=>window.scrollTo(0,0))
     const digits=await page.evaluate(async()=>{
       await document.fonts.ready
       const el=document.createElement('span')
@@ -100,6 +117,8 @@ async function run() {
     await page.screenshot({path:'dist/april.png'})
     await page.click('#climateLink')
     await page.waitForSelector('.heat')
+    assert.equal(await page.locator('.rainCalendar button').count(),72)
+    await page.locator('.rainCalendar').screenshot({path:'dist/rain-calendar.png'})
     await page.screenshot({path:'dist/climate.png',fullPage:true})
     for (const [width,height] of [[390,844],[768,1024],[1024,768],[1920,1080]]){
       await page.setViewportSize({width,height})
@@ -158,6 +177,7 @@ async function run() {
     assert.match(await page.innerText('#reason'),/sensor/)
     await page.click('#unavailable a')
     await page.waitForSelector('.missing')
+    assert.equal(await page.locator('.rainDetail,.pressureDetail,.windDetail').count(),0)
     assert.equal(await page.innerText('h1'),sample.station)
     assert.match(await page.innerText('#status'),/Stale/)
     await page.screenshot({path:'dist/sparse.png'})
@@ -174,6 +194,8 @@ async function run() {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
       await page.screenshot({path:'dist/'+label+'.png',fullPage:true})
       if(!speed)assert.match(await page.innerText('.wind'),/Calm/)
+      if(label==='cold')assert.match(await page.innerText('.brief'),/below freezing/i)
+      if(label==='wet')assert.match(await page.innerText('.brief'),/rain likely/i)
     }
     await page.click('#compare')
     await page.click('.plot')

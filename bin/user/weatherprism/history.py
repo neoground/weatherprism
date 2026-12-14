@@ -35,7 +35,17 @@ def history(records, *, options, fields, generated, convert, demo=False):
         times.append(end)
         durations.append(minutes * 60)
     public = {key: {k: v for k, v in selected[key].items() if k != "target"} for key in columns}
+    prefs = {k: options[k] for k in ("primary", "accent", "theme", "density") if k in options}
+    prefs["rain_break_minutes"] = int(options.get("rain_break_minutes", 60))
+    if not 1 <= prefs["rain_break_minutes"] <= 1440:
+        raise ValueError("rain_break_minutes must be between 1 and 1440")
+    for key, choices in {"hemisphere": ("unknown", "north", "south"),
+                         "climate_profile": ("neutral", "temperate", "tropical", "arid")}.items():
+        value = options.get(key, choices[0])
+        if value not in choices:
+            raise ValueError(f"Unknown {key} value")
+        prefs[key] = value
     return dict(schemaVersion=2, demo=demo, generatedAt=generated, station=options["public_name"],
                 timeZone=zone, sensors=public, order=[k for k in fields if k in public],
-                preferences={k: options[k] for k in ("primary", "accent", "theme", "density") if k in options},
+                preferences=prefs,
                 times=times, durations=durations, series=columns)

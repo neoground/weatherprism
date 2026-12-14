@@ -36,6 +36,8 @@ class RecentTests(unittest.TestCase):
             self.make([row, dict(row,dateTime=120,usUnits=16)], ["CO2"], Sensors=config)
 
     def test_channels(self):
+        self.assertEqual(definition("snowDepth", {})["target"], "mm")
+        self.assertEqual(definition("lightning_strike_count", {})["target"], "count")
         self.assertEqual(definition("soilTemp12", {})["target"], "degree_C")
         self.assertEqual(definition("extraHumid7", {})["unit"], "%")
         self.assertEqual(definition("consBatteryVoltage", {})["section"], "Station")
@@ -43,3 +45,14 @@ class RecentTests(unittest.TestCase):
             definition("bad/key", {"unit": "kg"})
         with self.assertRaises(ValueError):
             definition("pondTemp", {"unit": "°F", "kind": "temperature"})
+
+    def test_analysis_config(self):
+        prefs = self.make([], rain_break_minutes="30", hemisphere="south",
+                          climate_profile="temperate", secret="test")["preferences"]
+        self.assertEqual(prefs["rain_break_minutes"], 30)
+        self.assertEqual(prefs["hemisphere"], "south")
+        self.assertNotIn("secret", prefs)
+        for invalid in (dict(hemisphere="invalid"),dict(rain_break_minutes="0"),
+                        dict(rain_break_minutes="1441"),dict(climate_profile="invalid")):
+            with self.assertRaises(ValueError):
+                self.make([], **invalid)

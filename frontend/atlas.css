@@ -38,6 +38,23 @@
 .rainPath{display:block;width:100%;margin:1em 0}
 .rainLegend{font-size:.9em}
 .rainLegend span{border-left:4px solid;padding-left:.6em}
+.rainCalendar{display:grid;grid-template-columns:4em repeat(12,minmax(68px,1fr));min-width:905px;gap:6px;align-items:center;margin-top:1em;font-size:.88em}
+.rainCalendar button{display:flex;height:25px;border-radius:3px;overflow:hidden}
+.rainCalendar button:hover{outline:2px solid var(--accent)}
+.rainCalendar i{flex:1}
+.rainCalendar span{color:var(--muted)}
+.rainCalendar span:nth-child(13n+1){position:sticky;left:0;background:var(--panel)}
+.wet0{background:light-dark(#e4ebe8,#2c4148)}
+.wet1{background:light-dark(#86c7d7,#568992)}
+.wet2{background:light-dark(#2887ba,#70c3ea)}
+.wet3{background:light-dark(#5146a2,#b6a7ff)}
+.wet4{background:repeating-linear-gradient(45deg,transparent 0 2px,var(--muted) 2px 3px)}
+.spellRecords,.dayKey{display:flex;align-items:center;gap:1em 2em;flex-wrap:wrap}
+.spellRecords button{min-width:190px}
+.spellRecords strong{font-size:1.55em;color:var(--ink)}
+.spellRecords strong small{font-size:.7em}
+.dayKey{font-size:.88em;color:var(--muted);gap:1em}
+.dayKey i{display:inline-block;width:.92em;height:.92em;margin-right:.4em;vertical-align:middle}
 .columns i.beyond{bottom:0;height:100%;width:100%;border-radius:0;background:color-mix(in srgb,var(--paper) 60%,transparent)}
 .heat .beyond{background:var(--paper)}
 .atlasPanel td:first-child,.atlasPanel th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
@@ -45,6 +62,11 @@
 @media(max-width:1390px){.climatePair{display:block}.rainPath{max-height:300px}}
 @media(max-width:900px){.totals{display:grid;grid-template-columns:1fr 1fr;row-gap:1.4em}.totals>div:nth-child(odd){padding-left:0;border:0}.totals>div{padding:0 0 0 1em}.atlasHead h2{width:100%}.atlasHead{gap:.65em}.atlasHead select{max-width:43%}}
 @media(max-width:620px){
+ .rainCalendar{grid-template-columns:3em repeat(12,62px);min-width:850px}
+ .spellRecords{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .spellRecords button{min-width:0}
+ .spellRecords strong{font-size:1.28em}
+ .dayKey{grid-column:1/-1}
  .heat{grid-template-columns:3em repeat(var(--years),minmax(3.55em,1fr));grid-template-rows:repeat(13,auto);grid-auto-flow:column;min-width:0;gap:2px;font-size:clamp(10px,2.85vw,14px)}
  .heat button[aria-label]{height:2.7em}
  .heat>span:not(.beyond){position:sticky;left:0;background:var(--panel);z-index:1;text-align:left}

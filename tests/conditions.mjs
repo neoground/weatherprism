@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import {analyze,change,windowStats,spells,tendency} from '../frontend/analysis.ts'
+
+function report(series,interval=600){
+  const n=Object.values(series)[0].length
+  return {order:Object.keys(series),series,times:Array.from({length:n},(_,i)=>i*interval+1704067200),
+    durations:Array(n).fill(interval),timeZone:'UTC'}
+}
+const result=(d)=>analyze(d,d.times.length-1)
+const empty=result(report({outTemp:[null]}))
+assert.equal(empty.conditions.precipitation.detected,null)
+assert.equal(empty.conditions.wind.from,null)
+assert.equal(empty.conditions.sky,null)
+assert.equal(empty.rain.dry,null)
+assert.equal(empty.rainWindows[0].total,null)
+assert.deepEqual(empty.facts,[])
+
+const two=report({rain:[0,1,0,2,0,0,0,0,0,0,1],rainRate:[0,4,0,3,0,0,0,0,0,0,5]})
+const {rain}=result(two)
+assert.equal(rain.events.length,2)
+assert.equal(rain.events[0].sum,3)
+assert.equal(rain.events[0].peakRate,4)
+assert.equal(rain.events[0].status,'ended')
+assert.equal(rain.events[0].startKnown,false)
+assert.equal(rain.events[1].startKnown,true)
+assert.equal(rain.dry,0)
+assert.equal(analyze(two,9).rain.dry,3600)
+assert.equal(analyze(two,8).rain.events[0].status,'recent')
+assert.equal(result({...two,preferences:{rain_break_minutes:10}}).rain.events.length,3)
+const gap=report({rain:[1,null,0,2,0]})
+assert.equal(result(gap).rain.events.length,2)
+assert.equal(result(gap).rain.events[0].status,'interrupted')
+assert.equal(analyze(gap,2).rain.dry,600)
+gap.times[4]+=600
+assert.equal(result(gap).rain.lastWet,-1)
+assert.equal(result(gap).rain.events[1].status,'interrupted')
+assert.equal(result(report({rain:[0,0,0]},28800)).facts[0].type,'dry')
+assert.equal(windowStats(report({rain:[2,1]},2400),'rain',1,1).total,1)
+assert.equal(windowStats(report({radiation:[200,500]},2400),'radiation',1,1).weighted,1440000)
+const irregular=report({barometer:[1001,1002,1004]})
+irregular.times=[0,5400,10860]
+assert.deepEqual(change(irregular,'barometer',2,3),{delta:3,previous:0,seconds:10860,approximate:true})
+irregular.times[2]=11160
+assert.equal(change(irregular,'barometer',2,3),null)
+
+const wet=report({outTemp:[4],outWetbulb:[-1],rain:[.8],rainRate:[20],windSpeed:[15]})
+const baro=report({barometer:[1010,1008,1009,1012]},3600)
+assert.equal(tendency(baro,'barometer',3).shape,'Falling then rising')
+baro.series.barometer[1]=null
+assert.equal(tendency(baro,'barometer',3).shape,'Endpoints only')
+assert.equal(result(wet).conditions.precipitation.phase,'snow possible')
+assert.equal(result(wet).conditions.lightningCount,null)
+assert.equal(result(wet).conditions.snowDepth,null)
+wet.series.outWetbulb[0]=1
+assert.equal(result(wet).conditions.precipitation.phase,'mixed precipitation possible')
+wet.order=['outTemp','windSpeed']
+assert.equal(result(wet).conditions.precipitation.detected,null)
+assert.equal(result(wet).rain.events.length,0)
+const fog=report({outTemp:[10],outHumidity:[97],dewpoint:[9.6],windSpeed:[1]})
+assert.equal(result(fog).conditions.fogPossible,true)
+fog.series.windSpeed[0]=null
+assert.equal(result(fog).conditions.fogPossible,null)
+
+const sun=report({radiation:[360,360],maxSolarRad:[400,400]})
+sun.sky={positions:[[25],[30]]}
+assert.equal(result(sun).conditions.sky,'mostly clear')
+sun.sky.positions[1]=[-20]
+assert.equal(result(sun).conditions.sky,null)
+sun.preferences={hemisphere:'south',climate_profile:'temperate'}
+assert.equal(result(sun).conditions.season,'summer')
+sun.preferences.climate_profile='arid'
+assert.equal(result(sun).conditions.season,null)
+
+const wind=report({windDir:[359,1],windSpeed:[5,5]},1800)
+assert.equal(result(wind).wind.from,0)
+wind.series.windDir=[0,180]
+assert.equal(result(wind).wind.from,null)
+wind.series.windSpeed=[0,0]
+assert.equal(result(wind).wind.calm,3600)
+assert.equal(result(wind).conditions.wind.from,null)
+
+const day=(date,dirty=false,amount=0)=>({date,length:86400,values:{rain:{sum:amount,valid:dirty?3600:86400}}})
+const history=spells([day('2024-02-28'),day('2024-02-29'),day('2024-03-01'),day('2024-03-02',true),
+  day('2024-03-03'),day('2024-03-05',false,1),day('2024-03-06',false,3)])
+assert.equal(history.longestDry.days,3)
+assert.equal(history.longestWet.days,2)
+assert.equal(history.longestWet.sum,4)
+const before=analyze(two,3)
+two.series.rain[4]=50
+two.series.rainRate[5]=90
+assert.deepEqual(analyze(two,3),before)
+console.log('Passed event boundaries, coverage, weather inference, wind vectors, seasons, spells and replay isolation')

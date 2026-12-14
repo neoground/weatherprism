@@ -50,7 +50,8 @@ def main():
     preview.mkdir(parents=True, exist_ok=True)
     rows = list(samples())
     fields = [k for k in rows[0] if k not in ("dateTime", "interval", "inTemp", "privateReading")]
-    document = history(rows, options=OPTIONS, generated=END+15, fields=fields,
+    document = history(rows, options=dict(OPTIONS, hemisphere="north", climate_profile="temperate"),
+                       generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
     document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)
     zone = ZoneInfo(document["timeZone"])
@@ -74,7 +75,7 @@ def main():
     publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.5.0a2.zip", "w") as archive:
+    with ZipFile(out / "weatherprism-0.6.0a1.zip", "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3

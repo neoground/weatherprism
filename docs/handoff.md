@@ -1,35 +1,24 @@
-# Iteration 05 · Historical archive and climate
+# Iteration 06 · 14 December 2026
 
-Local alpha 0.5.0a1 · 13 December 2026. Start with [the setup and dependency guide](iteration-04.md) using the new ZIP filename. The [operator guide](configuration.md) explains publication controls and rebuilds. The [API notes](current.md) define coverage, dates, units and calculations.
+**0.6.0a1** adds replay-safe interpretations, detailed instruments, a precipitation event log and historical rain spells. The [operator guide](configuration.md) describes the new preferences. See [methods](conditions.md) for assumptions, thresholds, missing-data policy and links to background references.
 
-## Review workflow
+## Reproduce
 
-Open dist/WeatherPrism.html and select Climate. Compare monthly temperature means or switch to rainfall. April 2024 is hatched because 11–13 April are missing in station time. Selecting the cell opens its daily archive. February 2024 has 29 complete days. The recent October 2026 period has partial coverage, including a half-hour gap. A recent date links back to replay. All displayed history is synthetic. Older fixture readings are hourly and the final week uses ten-minute intervals. The preview does not contact a station.
-
-On a modular deployment the archive loads one year on demand. Climate loads all published year files on entry. The standalone preview embeds them. Historical publication is limited to eligible configured channels. No historical raw mirror is created.
-
-## Verification
-
-Run the README build, Python unit tests, JavaScript analytics and then the following with the dependencies from iteration 04.
+Use the [Windows offline setup](iteration-04.md) with the current package and lockfiles. The weather logic is TypeScript running over published columns. No new runtime or network service is required. The station publishes optional preferences in the existing schema 3 manifest. The same code works on the self-contained fixture. The natural-language briefing is currently English only.
 
 ```powershell
-python tests/wee_integration.py dist/weatherprism-0.5.0a1.zip
-python tests/benchmark_archive.py
+python scripts/build.py
+python -m unittest discover -s tests
+npm test
+python tests/wee_integration.py dist/weatherprism-0.6.0a1.zip
 $env:INTERCEPT="1"
 node tests/browser.cjs
 ```
 
-- 22 Python tests passed, including unequal interval weights, midnight on leap day, DST, overlap rejection, revised backfills and field revocation. Node analytics, strict TSX compilation and Vite passed. The two-year SQLite test used the real WeeWX 5.6.0 extension and report engines. It checked the historic conversion, privacy, incremental mean and unchanged earlier year, then uninstall with and without operator edits. The Windows test-only config writer exception from iteration 04 remains.
-- Chrome passed request-intercepted and direct file checks. Tested year and month selection, three absent dates, heatmap navigation, sensor retention, archive replay and leap February. Reviewed mobile and desktop, light and dark, a tablet and the transposed phone grid. HTTP, Linux CLI, upgrade, MariaDB and native download persistence still need independent validation.
-- Windows x64, CPython 3.14.11, SQLite via WeeWX Manager and extended schema. Six synthetic fields over 51,394 archive rows. One run measured 2.817 s initial aggregation and publication, 0.080 s repeat (1,019 rows read), 2.491 s explicit rebuild. All three produced identical year references. Aggregate files totaled 1,488,699 bytes. This excludes fixture setup, recent series generation, almanac, network and browser work. It is not a full station performance claim.
-- Two extension builds produced SHA-256 f363aeb228c1dba554353b1461a1f35a03b32dc79247970a6511833031584d64. Vite reported 24.85 kB gzip JavaScript and 95.44 kB gzip CSS including fonts.
+All commands passed using the local target-installed WeeWX 5.6.0 and CPython 3.14.11, Node 26.15.0, Chrome 159 and Playwright 1.62.1. The Python suite contains 23 tests. Additional checks cover north wrap and cancellation, coverage, exact and approximate changes, a barometer reversal, wet-bulb inference, low-light suppression, calendar discontinuities, changes to future readings, three rain events shrinking to one on replay, scene timestamps and sparse sensor publication. The Windows-only config test workaround and browser request interception from iteration 04 remain. The demo has 1,005 synthetic recent rows. Its clear-sky reference is illustrative.
 
-## Remaining work
+Two station builds matched SHA-256 2a2baf6844966e459e4ca180c4eeb96cf4eb747806e08c1bb1bbf00aec9e7179. Vite reported 33.97 kB gzip JavaScript and 96.82 kB gzip CSS including fonts. These are build measurements, not field performance.
 
-Very long stations should eventually publish dedicated climate rollups to avoid fetching all years in Climate. Benchmark memory and compare results against native daily summaries before changing the algorithm. Full localization, configurable climate thresholds, richer distributions, CSV for historical aggregates, PWA, final scenery and licensing remain open. No external publication.
+## Review and next work
 
-## 0.5.0a2 · Replay links · 14 December 2026
-
-On Overview and Observations, right-click Replay link to copy a fixed view or select a past reading and bookmark the address. The hash stores the Unix end timestamp, channel, window hours and comparison toggle. Scrubbing replaces the current history entry. Latest clears the fixed selection. Links require that exact time and channel. No interpolation or nearest-time substitution occurs on reload. A local file link only works where that file exists.
-
-Use dist/weatherprism-0.5.0a2.zip in the preceding integration command. Passed 22 Python tests, Node analytics, WeeWX SQLite lifecycle and the intercepted Chrome workflow including reload, expired timestamps, revoked sensor and latest recovery. SHA-256 f6eba41792867aa8d4f73067953f67a1518ceb1e9c35b3514b263d4aa99bd2b7.
+The static demo art is unchanged. The renderer now receives the selected structured condition object. Preserve the distinction between observations, inference and decoration when replacing it. The rain calendar in Climate uses all published archive dates. It must remain separate from causal highlights in replay. Review thresholds against representative station deployments before relying on them. Pressure labels describe net changes and reversals, not a standardized forecast product. Long histories, wide sensor profiles and very short intervals still need profiling. Linux CLI, upgrade, MariaDB, real HTTP, additional browser engines, full localization, PWA, final scenery and licensing remain open. No live archive or remote repository was changed.

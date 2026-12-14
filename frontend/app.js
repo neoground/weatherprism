@@ -2,6 +2,9 @@ import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
 import {mountAtlas} from './atlas.tsx'
+import {analyze,change} from './analysis.ts'
+import {showInsights} from './insights.tsx'
+import './insights.css'
 import './style.css'
 
 const $=s=>document.querySelector(s)
@@ -24,10 +27,10 @@ const dayRows=()=>d.days.get(d.day(stamp()-1)).filter(i=>i<=selected)
 const time=i=>d.label(d.times[i])+' · '+d.clock(d.times[i])
 const trend=k=>{
   if(['amount','direction','state','scalar','technical'].includes(kind(k))) return ''
-  const old=d.times.indexOf(stamp()-10800)
-  if(old<0 || !finite(val(k)) || !finite(val(k,old))) return ''
-  const v=val(k)-val(k,old)
-  return `${v>0?'+':''}${scales[k].format(v,true)} ${unit(k)} / 3 h`
+  const delta=change(d,k,selected,3)
+  if(!delta)return ''
+  const v=delta.delta
+  return `${v>0?'+':''}${scales[k].format(v,true)} ${kind(k)==='humidity'?'pp':unit(k)} / ${delta.approximate?'≈':''}3 h`
 }
 function options() {
   let saved={}
@@ -67,7 +70,7 @@ function hero(){
   <aside>${keys.includes('windSpeed')?wind():''}${keys.includes('rain')?rain():''}${!keys.includes('windSpeed') && !keys.includes('rain')?`<div class="historyStrip">${title(k)} · recent 6 h${plot(d,k,recent(6))}</div>`:''}</aside>`
 }
 function wind() {
-  const dir=val('windSpeed')>0?val('windDir'):null
+  const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
   const label=val('windSpeed')===0?'Calm':finite(dir)?`From ${bearing(dir)} · ${fmt('windDir',dir)}°`:'Direction unavailable'
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} Wind<strong>${reading('windSpeed')}</strong>
   ${keys.includes('windGust')?`Gust ${fmt('windGust',val('windGust'))} ${unit('windGust')}<br>`:''}${label}</div>
@@ -184,6 +187,15 @@ function render(){
   if(!d || !keys.length || !d.times.length)return
   if(!$('#unavailable').hidden)return
   const overview=page==='overview'
+  const analysis=overview || page==='observations'?analyze(d,selected):null
+  showInsights($('#brief'),$('#context'),analysis?{data:d,selected,analysis,scales,color,
+    jump:(key,index)=>{
+      metric=key
+      if(index===selected)render()
+      else seek(index)
+      $('#chart').focus({preventScroll:true})
+      $('#chart').scrollIntoView({block:'nearest'})
+    }}:null)
   $('#hero').hidden=!overview
   const atlas=(page==='archive'||page==='climate') && d.archive
   $('#timeline').hidden=page==='archive'||page==='climate'
@@ -195,7 +207,7 @@ function render(){
     const temp=document.createElement('div')
     import('./scene.js').then(async ({WeatherScene})=>{
       await WeatherScene(temp,{packageId:'robins-retreat',timestamp:stamp(),mode:'static',motion:false,
-        conditions:{windSpeed:val('windSpeed'),rain:val('rain')}})
+        conditions:analysis.conditions})
       if(seq===revision && temp.childElementCount){
         host.replaceChildren(...temp.children)
         host.hidden=false
@@ -275,6 +287,7 @@ function route(){
       $('#status').textContent='Replay unavailable'
       $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
+      showInsights($('#brief'),$('#context'),null)
       notice.hidden=false
       $('#reason').textContent=i<0?'This observation has expired or was never recorded.':'This sensor is no longer published.'
       return
@@ -357,6 +370,7 @@ async function load(){
     $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
       $('#status').textContent='No published observations available.'
+      showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()
       $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
       return

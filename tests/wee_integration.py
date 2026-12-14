@@ -31,7 +31,8 @@ def run(root, archive):
     assert Path(report["HTML_ROOT"]) == Path("public_html/weatherprism")
     print("Installed", report)
     report["enable"] = "true"
-    report["WeatherPrism"] = {"almanac":"true", "time_zone":"Europe/Berlin"}
+    report["WeatherPrism"] = {"almanac":"true", "time_zone":"Europe/Berlin",
+                              "rain_break_minutes":"45", "hemisphere":"north","climate_profile":"temperate"}
     output = root / report["HTML_ROOT"]
     assert output.resolve().is_relative_to(root)
     info = StationInfo(**cfg["Station"])
@@ -43,6 +44,8 @@ def run(root, archive):
                           rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
     StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
     manifest = json.loads((output / "data/current.json").read_bytes())
+    assert manifest["preferences"]["rain_break_minutes"] == 45
+    assert manifest["preferences"]["climate_profile"] == "temperate"
     assert set(manifest["archive"]["years"]) == {"2025","2026"}
     older = output / "data/archive" / manifest["archive"]["years"]["2025"]
     historical = json.loads(older.read_bytes())[0]

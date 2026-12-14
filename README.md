@@ -1,8 +1,10 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.5.0a2
+**Weather in all its dimensions.** Neoground · local engineering preview 0.6.0a1
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
+
+Open Weather in context and inspect the three rain events. Select a peak to jump to the rate chart. Climate now includes daily rainfall stripes and continuous wet and dry spells. See [the methods guide](docs/conditions.md) for calculation rules and uncertainty.
 
 ## Start here
 
@@ -14,7 +16,7 @@ Use Node 26 and Python 3.14 with PyEphem and tzdata. For the tested Windows setu
 npm ci --ignore-scripts
 python scripts/build.py
 python -m unittest discover -s tests -v
-node tests/analytics.mjs
+npm test
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 

@@ -11,6 +11,6 @@
   },
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "test": "node tests/analytics.mjs"
+    "test": "node tests/analytics.mjs && node tests/conditions.mjs"
   }
 }

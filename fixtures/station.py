@@ -32,4 +32,4 @@ def samples():
                    soilMoist1=28+6*sin(i/60), pondTemp=14+sin(i/70)+wave*.6,
                    pm2_5=None if 972<i<979 else 8+3*sin(i/12)+rng.random(),
                    rxCheckPercent=99-rng.random(), consBatteryVoltage=4.4-i*.0002,
-                   inTemp=21.4, privateReading=999)
+                   maxSolarRad=sun*640, inTemp=21.4, privateReading=999)
