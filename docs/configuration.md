@@ -69,3 +69,7 @@ Keep a single writer. Verify free space before a full rebuild. New year files mu
 In the WeatherPrism section set rain_break_minutes to the required duration of measured zeros separating precipitation events. It accepts integer minutes from 1 to 1440, default 60. Set hemisphere to north, south or unknown and climate_profile to temperate, tropical, arid or neutral. Defaults are unknown and neutral. No station location is inferred from browser settings.
 
 For example, the synthetic Wetterau profile uses north, temperate and 60 minutes. The station package keeps the neutral defaults. To enable sky estimates, publish both radiation and maxSolarRad, enable the almanac, and verify those archive fields contain valid data. For wet-bulb evidence publish outWetbulb. Optional snowDepth and lightning_strike_count are measured channels. These additions never widen the existing allowlist automatically. Computed-only fields require an upstream archive source. See [methods](conditions.md).
+
+## 0.11.0 public options
+
+See [header, footer and five-minute publication examples](station-settings.md). The advanced solar-system snapshot requires both almanac = true and extended_almanac = true. Both default to false. The additional angles and event times can reveal precise station location. Only enable them when this is acceptable. The synthetic preview includes the snapshot. Open Almanac at Latest and expand a body or the lunar and seasonal calendar.

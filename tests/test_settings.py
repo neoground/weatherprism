@@ -45,6 +45,9 @@ class StationSettings(unittest.TestCase):
         for path, opts in [
             ("time_zone", dict(time_zone="Invalid/Zone")),
             ("pages", dict(pages=["overview"])),
+            ("footer_url_1", dict(footer_label_1="Link", footer_url_1="javascript:alert(1)")),
+            ("footer_label_2", dict(footer_url_2="privacy.html")),
+            ("publish_minutes", dict(publish_minutes=3)),
             ("theme", dict(theme="dakr")),
             ("instruments", dict(instruments=["inTemp"])),
             ("refresh_seconds", dict(refresh_seconds=0)),

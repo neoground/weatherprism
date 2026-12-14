@@ -38,7 +38,8 @@ def almanac(times, zone, latitude, longitude):
         sun.compute(observer)
         moon.compute(observer)
         return [round(degrees(sun.alt), 2), round(degrees(sun.az), 2),
-                round(degrees(moon.alt), 2), round(moon.phase, 2), moon.elong >= 0]
+                round(degrees(moon.alt), 2), round(moon.phase, 2), moon.elong >= 0,
+                round(degrees(moon.az), 2)]
 
     result = {}
     for stamp in times:
@@ -77,3 +78,31 @@ def almanac(times, zone, latitude, longitude):
                              dawn=event(observer.next_rising, sun, "-6"),
                              dusk=event(observer.next_setting, sun, "-6"))
     return {"days": list(result.values()), "events": events, "positions": [geometry(t) for t in times]}
+
+
+def ephemeris(stamp, latitude, longitude):
+    """Bound the WeeWX binder to a single, explicitly timed solar-system snapshot."""
+    from weewx.almanac import Almanac
+
+    def timestamp(value):
+        return None if value.raw is None else round(value.raw)
+
+    sky = Almanac(stamp, latitude, longitude, pressure=0, horizon=-34/60)
+    if not sky.hasExtras:
+        return None
+    dates = {}
+    for kind in ("new_moon", "first_quarter_moon", "full_moon", "last_quarter_moon",
+                 "vernal_equinox", "summer_solstice", "autumnal_equinox", "winter_solstice"):
+        dates[kind] = [timestamp(getattr(sky, prefix + kind)) for prefix in ("previous_", "next_")]
+    bodies = {}
+    for name in ("sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn",
+                 "uranus", "neptune", "pluto"):
+        body = getattr(sky, name)
+        row = {field: round(float(getattr(body, field)), 6) for field in (
+            "alt", "az", "a_ra", "a_dec", "g_ra", "g_dec", "ra", "dec",
+            "elong", "radius", "hlong", "hlat", "mag", "earth_distance", "phase")}
+        for event in ("rising", "transit", "setting", "antitransit"):
+            row[event] = [timestamp(getattr(body, prefix + event)) for prefix in ("previous_", "next_")]
+        bodies[name] = row
+    return dict(time=stamp, moonIndex=sky.moon_index, sidereal=round(sky.sidereal_time, 6),
+                dates=dates, bodies=bodies)

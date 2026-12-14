@@ -32,7 +32,9 @@ def run(root, archive):
     assert Path(report["HTML_ROOT"]) == Path("public_html/weatherprism")
     print("Installed", report)
     report["enable"] = "true"
-    report["WeatherPrism"] = {"almanac":"true", "time_zone":"Europe/Berlin",
+    report["WeatherPrism"] = {"almanac":"true", "extended_almanac":"true", "show_versions":"true",
+                              "copyright":"Garden", "footer_label_1":"Privacy", "footer_url_1":"privacy.html",
+                              "time_zone":"Europe/Berlin",
                               "rain_break_minutes":"45", "hemisphere":"north","climate_profile":"temperate",
                               "language":"de", "preset":"marine","pressure":"inHg","clock":"12"}
     report["WeatherPrism"].update({"instruments": ["rain", "windSpeed"],
@@ -49,6 +51,9 @@ def run(root, archive):
                           rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
     StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
     manifest = json.loads((output / "data/current.json").read_bytes())
+    assert manifest["preferences"]["weewx_version"] == weewx.__version__
+    assert manifest["preferences"]["footer_url_1"] == "privacy.html"
+    assert manifest["ephemeris"]["time"] == end and len(manifest["ephemeris"]["bodies"]) == 10
     assert manifest["preferences"]["rain_break_minutes"] == 45
     assert manifest["preferences"]["climate_profile"] == "temperate"
     assert manifest["preferences"]["instruments"] == ["rain", "windSpeed"]
@@ -90,7 +95,7 @@ def run(root, archive):
     second = json.loads((output / "data/recent" / updated["chunks"][0]["file"]).read_bytes())
     assert second["series"]["outTemp"] == [10., 0.]
     assert abs(second["series"]["barometer"][-1]-1013.2)<.2
-    assert "skyEvents" not in updated and "solarDays" not in updated and "positions" not in second
+    assert "ephemeris" not in updated and "skyEvents" not in updated and "solarDays" not in updated and "positions" not in second
     assert not (output / "data/recent" / manifest["chunks"][0]["file"]).exists()
     report["WeatherPrism"].update({"almanac":"true", "public_name":"Without astronomy"})
     with patch.dict(sys.modules, {"ephem":None}):
@@ -112,6 +117,23 @@ def run(root, archive):
         row = dict(usUnits=system, windSpeed=speed, rain=rain)
         assert abs(convert(row,"windSpeed","meter_per_second")-10)<.001
         assert abs(convert(row,"rain","mm")-10)<.001
+    # A separate recent window with a missing minute and a partial trailing period.
+    start = end + 8*86400
+    with open_manager_with_config(cfg, "wx_binding") as db:
+        for i in range(1, 17):
+            if i != 7:
+                db.addRecord(dict(dateTime=start+60*i, interval=1, usUnits=weewx.US,
+                                  outTemp=32+i*1.8, rain=0.1/25.4, windGust=8 if i==3 else 3,
+                                  windSpeed=2, windDir=359 if i%2 else 1))
+    report["WeatherPrism"].update({"publish_minutes":"5", "almanac":"false"})
+    StdReportEngine(cfg, info, gen_ts=start+960, first_run=False).run(["WeatherPrism"])
+    summary = json.loads((output/"data/current.json").read_bytes())
+    block = json.loads((output/"data/recent"/summary["chunks"][0]["file"]).read_bytes())
+    assert block["times"] == [start+300, start+900] and block["durations"] == [300,300]
+    assert [round(t, 3) for t in block["series"]["outTemp"]] == [3,13]
+    assert [round(v/0.44704) for v in block["series"]["windGust"]] == [8,3]
+    assert [round(r,3) for r in block["series"]["rain"]] == [0.5,0.5] and block["series"]["windDir"][0] > 359
+    print("Verified five-minute publication from one-minute records")
     ExtensionEngine(path, cfg).uninstall_extension("WeatherPrism", no_confirm=True)
     assert not (root/"skins/WeatherPrism/index.html").exists()
     # WeeWX removes keys owned by install.py, preserving operator additions.

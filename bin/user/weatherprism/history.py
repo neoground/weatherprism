@@ -45,3 +45,46 @@ def history(records, *, options, fields, generated, convert, demo=False):
                 timeZone=options["time_zone"].strip(), sensors=public, order=[k for k in fields if k in public],
                 preferences=prefs,
                 times=times, durations=durations, series=columns)
+
+
+def five_minute_view(document):
+    """Roll up normalized one-minute samples. Never invent coverage across gaps."""
+    from math import atan2, cos, degrees, hypot, radians, sin
+
+    times = document["times"]
+    source = document["series"]
+    if any(t % 60 or length != 60 for t, length in zip(times, document["durations"])):
+        invalid("publish_minutes", "five-minute export requires minute-aligned one-minute records")
+    # history() already rejects overlapping, out-of-order intervals.
+    ends = [i for i, t in enumerate(times) if t % 300 == 0 and i >= 4 and t-times[i-4] == 240]
+    if times and not ends:
+        raise LookupError("No complete five-minute interval, preserving previous report")
+
+    def combine(key, end):
+        values = source[key][end-4:end+1]
+        kind = document["sensors"][key]["kind"]
+        if key == "windGustDir":
+            gusts = source.get("windGust", [])[end-4:end+1]
+            if not gusts or None in gusts or max(gusts) <= 0:
+                return None
+            return values[gusts.index(max(gusts))]
+        if kind == "direction":
+            speeds = source.get("windSpeed", [])[end-4:end+1] if key == "windDir" else [1]*5
+            if not speeds or any(s is None or s < 0 or (s and a is None) for s, a in zip(speeds, values)):
+                return None
+            east = sum(s*sin(radians(a)) for s, a in zip(speeds, values) if s)
+            north = sum(s*cos(radians(a)) for s, a in zip(speeds, values) if s)
+            return degrees(atan2(east, north)) % 360 if hypot(east, north) > 1e-9 else None
+        if None in values:
+            return None
+        if kind == "amount" or key in ("lightning_strike_count", "windrun", "rainDur", "sunshineDur"):
+            return sum(values)
+        if key == "windGust":
+            return max(values)
+        if kind in ("state", "technical"):
+            return values[-1]
+        return sum(values)/5
+
+    document["series"] = {key: [combine(key, i) for i in ends] for key in source}
+    document["times"] = [times[i] for i in ends]
+    document["durations"] = [300]*len(ends)

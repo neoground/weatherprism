@@ -123,7 +123,12 @@ def preferences(options, fields):
                                     ("refresh_seconds", 60, 15, 3600),
                                     ("stale_intervals", 2, 1, 48)):
         result[key] = integer(options.get(key, default), key, low, high)
-    for key in ("description", "owner", "location", "language", "scene_package"):
+    if "publish_minutes" in options:
+        minutes = integer(options["publish_minutes"], "publish_minutes", 0, 5)
+        if minutes not in (0, 5):
+            invalid("publish_minutes", "use 0 for native intervals or 5 for one-minute archives")
+        result["publish_minutes"] = minutes
+    for key in ("copyright", "description", "owner", "location", "language", "scene_package"):
         if key in options:
             result[key] = text(options[key], key)
     if not re.fullmatch("auto|[a-z]{2,3}", result.get("language", "en")):
@@ -133,9 +138,14 @@ def preferences(options, fields):
     for key in ("logo", "website"):
         if key in options:
             result[key] = address(options[key], key)
-    for key in ("compare", "almanac"):
+    for key in ("compare", "almanac", "extended_almanac", "show_versions"):
         if key in options:
             result[key] = flag(options[key], key)
+    for n in (1, 2):
+        label, url = f"footer_label_{n}", f"footer_url_{n}"
+        if label in options or url in options:
+            result[label] = text(options.get(label), label)
+            result[url] = address(options.get(url), url)
     pages = sequence(options.get("pages", PAGES), "pages", PAGES)
     if "overview" not in pages or "observations" not in pages:
         invalid("pages", "include overview and observations for replay links")

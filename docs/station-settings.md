@@ -1,4 +1,4 @@
-# Internal station settings reference · 0.9.0a1
+# Internal station settings reference · 0.11.0
 
 The extension installs disabled. Start from [skin.conf](../skin/skin.conf). For a specific station put overrides in the existing report stanza of weewx.conf. Do not copy duplicate section headers into an existing stanza. The following example retains the disabled state for review.
 
@@ -41,7 +41,7 @@ WeeWX merges the report over the skin defaults. The generator reads the merged W
 - publish is the only permission list for recent numeric channels. archive_fields further restricts long history. No display option revokes JSON access. Review existing files, other hosts and cached copies when withdrawing previously public data. See [sensor and archive rules](configuration.md) for registry metadata, conversion targets, archive_revision and corrections.
 - pages sets order and visibility. Include overview and observations for replay. station, archive, climate and almanac are optional. Climate needs Archive. Almanac and Climate also require the corresponding data. Hiding a page does not disable generation.
 - primary selects the lead reading and initial chart. If absent, the display falls back to available observations. A rain primary is interval rain. The dedicated rain summary normally shows the observed daily sum. instruments controls the supporting list on Overview only. Use auto for responsive selection, none to omit it, or unique published IDs in display order. Explicit lists can include telemetry. Absent archive columns are skipped. Data for available channels remains selectable in charts.
-- chart_hours accepts 3, 24 (default), 72 or 168. compare defaults to false and applies only to compatible pairs. refresh_seconds accepts 15–3600 with default 60. stale_intervals accepts 1–48 with default 2, multiplied by the last archive interval. These are browser settings and cannot change the WeeWX archive cadence.
+- chart_hours accepts 3, 24 (default), 72 or 168. compare defaults to false and applies only to compatible pairs. refresh_seconds accepts 15–3600 with default 60. stale_intervals accepts 1–48 with default 2, multiplied by the last published interval. These are browser settings and cannot change the WeeWX archive cadence.
 - theme accepts auto, light or dark. density accepts experience or compact. accent accepts teal, violet, rose or amber. [Localization](localization.md) covers language, region, clock, preset, per-group units and downloads. Keep settings.py choices aligned with frontend/locale.ts when extending profiles. Unknown language codes with valid syntax fall back to the available frontend choices.
 - almanac defaults to false. hemisphere, climate_profile and rain_break_minutes feed [weather analysis](conditions.md). Station coordinates are not passed as identity fields. Computed sky positions can reveal approximate location.
 - scene_package is a lowercase local ID, default robins-retreat. scene_mode accepts off, static or animated. These are reserved inputs for iteration 15. Only the synthetic preview has concept art today. Selecting animated does not install a renderer.
@@ -66,3 +66,37 @@ Station uses the same validated series as the instruments. The first column stay
 * Last reported shows the selection clock for a present value, the last available timestamp with UTC offset for an earlier reading, or unavailable. The selected value remains missing after a dropout. The Unchanged annotation requires at least six contiguous hours of exactly equal, finite temperature or pressure across multiple intervals. Nulls and gaps break the run. Resolution, shelter and stable conditions can all yield flat readings. There is no fault score.
 * Reception and voltage appear only when permitted and present. Add rxCheckPercent and consBatteryVoltage to the existing publish list only after review. Voltage thresholds depend on hardware. Archive fields can originate in hardware, drivers or upstream calculations. The row alone cannot establish that provenance. Context estimates follow [the separate inference methods](conditions.md). Station reports descriptive availability, without certifying physical validity.
 * For stale data compare generatedAt with the last chunk end, then check report logs, host time, binding, unit errors, directory ownership and HTTP revalidation. A fresh generation with old observations calls for checking ingestion. A stale generation despite new archive records calls for checking report execution or transfer. Failed generation can leave an older, internally consistent site.
+
+## Header and footer
+
+The page title follows the localized view, public_name and WeatherPrism. The latest status uses the final published interval end in time_zone with the UTC offset. The synthetic label comes only from the demo flag. Refresh is available near the station name while following a hosted report. Historical selections stay pinned.
+
+The footer uses copyright verbatim or defaults to © followed by owner or public_name. Set either or both numbered pairs below under the WeatherPrism options. Each pair needs both fields. URLs follow the station-relative or public HTTPS policy. The links do not create the destination pages.
+
+```ini
+copyright = © 2026 Orchard Observatory
+footer_label_1 = Imprint
+footer_url_1 = imprint.html
+footer_label_2 = Privacy
+footer_url_2 = https://example.org/privacy/
+show_versions = false
+```
+
+Credits contains the stable text “Powered by WeatherPrism for WeeWX · Neoground” and a NOTICES.txt download. Search engine indexing depends on the host and crawler. Setting show_versions to true discloses the WeeWX runtime version in public JSON and displays it alongside the compiled skin version. It defaults to false.
+
+## Five-minute reports from a one-minute archive
+
+Merge these settings into the existing weewx.conf report rather than adding a second report. Leave the station archive interval unchanged.
+
+```ini
+[StdReport]
+    [[WeatherPrism]]
+        report_timing = */5 * * * *
+        [[[WeatherPrism]]]
+            publish_minutes = 5
+            refresh_seconds = 300
+```
+
+[WeeWX report_timing](https://weewx.com/docs/5.6/reference/weewx-options/stdreport/#report_timing) schedules generation. A forced weectl run bypasses the schedule. Browser polling is independent and can lag by one poll. The default stale_intervals of 2 now corresponds to ten minutes.
+
+Only publish_minutes reduces the resolution of the seven-day timeline and its downloads. The default 0 preserves native records. Value 5 requires aligned one-minute data throughout the recent window. A native five-minute station should leave it at 0. See the [aggregation rules](current.md). Review archived daily extrema, previous deployments and cached copies before treating higher resolution data as private. On a resolution change, regenerate before serving and remove old remote files that are no longer referenced.

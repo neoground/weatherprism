@@ -9,8 +9,8 @@ import weewx.units
 from weeutil.weeutil import option_as_list
 
 from .chunks import publish_recent
-from .history import history, WINDOW
-from .sky import almanac
+from .history import five_minute_view, history, WINDOW
+from .sky import almanac, ephemeris
 from .archive import aggregate
 
 
@@ -42,12 +42,19 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
         rows = manager.genBatchRecords(stamp - WINDOW, stamp) if stamp is not None else ()
         document = history(rows, options=options, generated=int(time.time()),
                            fields=option_as_list(options["publish"]), convert=convert)
+        if document["preferences"].get("show_versions"):
+            document["preferences"]["weewx_version"] = weewx.__version__
         if stamp is not None and (not document["times"] or document["times"][-1] != stamp):
             raise LookupError("Archive interval unavailable, preserving previous report")
-        if str(options.get("almanac", "false")).lower() in {"true", "1", "yes"}:
+        if document["preferences"].get("publish_minutes") == 5:
+            five_minute_view(document)
+        if document["preferences"].get("almanac"):
             try:
                 document["sky"] = almanac(document["times"], document["timeZone"],
                                           self.stn_info.latitude_f, self.stn_info.longitude_f)
+                if document["times"] and document["preferences"].get("extended_almanac"):
+                    document["ephemeris"] = ephemeris(document["times"][-1], self.stn_info.latitude_f,
+                                                       self.stn_info.longitude_f)
             except ModuleNotFoundError as error:
                 if error.name != "ephem":
                     raise
