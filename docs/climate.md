@@ -25,3 +25,9 @@ Historical files still require at least one regular aggregate channel. windDir a
 When windSpeed and windDir are both requested and published, wind is an array of 17 durations in seconds. Indices 0–15 are source bearings clockwise from north, nearest 22.5° sector with exact ties clockwise. Index 16 is zero speed regardless of direction. Positive speed without a valid direction is missing. Accept 360° as north. Require sector plus calm time to equal the day length. Percentages include calm time in the denominator. The longest spoke scales to the available radius. Use the percentages for cross-period comparisons.
 
 The archive identity changes once on upgrade. Plan for a full rebuild and review storage and publication transfer. No provider, external climate service or client-side raw multiyear feed is required.
+
+## Sharing a selection · 0.10.0a3
+
+Archive and Climate use hash routes under the current site directory. For example, append `#archive?period=2026-03&sensor=rain` for March 2026 precipitation or `#climate?period=2024-04&sensor=outTemp` for the preview outage. Use four digits for a year and two for a month. Omitting the sensor uses the station default archive selection. The browser history follows year, month and observation changes. Invalid years, months or unknown observation IDs offer a return to the latest year. Valid periods with missing data retain their gaps.
+
+Reset explorer restores the latest year, year-to-date window, default channel and degree-day bases. It cannot supply missing comparison data. Base overrides, theme and units are local to the visitor and excluded from shared links. The lightweight recent archive without historical year files does not use this route contract.

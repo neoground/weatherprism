@@ -1,3 +1,17 @@
+# Current handoff · 0.10.0a3
+
+Continue from main in the nested WeatherPrism repository. Use the Linux setup below. No release authorization. The current [artifact checksums](evidence/SHA256SUMS-a3) cover the three local builds in dist. Older artifacts remain for upgrade comparisons.
+
+## Replay, navigation and astronomy
+
+- The preview keeps one image mounted across seeks. Briefing and context reserve space for changing text. Tested image identity and timeline/chart offsets across seven selections at four widths. Observations offers a saved Show concept art switch when the preview scene is permitted in Experience mode. [Panorama capture](evidence/replay-scene.png). No artwork ships to stations. The real weather-driven renderer is still pending.
+- Archive and Climate use [shareable period and sensor hashes](climate.md). Reset explorer restores the latest year and default bases. Verified the April outage, March 2026 rain link in a fresh tab, reload, history navigation and invalid month recovery. Direction labels use localized compass points, with separate gust and speed checks.
+- Expand Almanac for [lunar and twilight details](evidence/sky-events.png). [Schema 3 additions](current.md) are optional and astronomy remains opt-in. The selected time filters upcoming events. Verify the station time zone before use.
+- Passed 31 Python tests, JavaScript checks, TypeScript/Vite, WeeWX 5.6.0 SQLite integration and ZIP CLI lifecycle. Two builds matched checksums. The native payload comparison passed after the extraction fix. Chromium overview, climate, locale and media suites passed. The combined browser process stopped after PWA output. PWA and refresh passed again separately with 61 polls, eight block fetches and zero redundant workspace changes. Native OS install and scheduled daemon tests below apply to a2 only.
+- Next qualify a2 to a3 upgrades on disposable hosts. Follow the open [roadmap checks](roadmap.md) for broader layout, accessibility, chart motion and scene work. The longer term Linux and performance backlog below still applies.
+
+---
+
 # Linux handoff · 14 December 2026 · 0.10.0a2
 
 Stopped at maintainer request for quota conservation. Local engineering alpha, no release authorization. The Git repository is **/home/sarah/Documents/ChatGPT/WeatherPrism/WeatherPrism**. The parent is a separate uncommitted seed directory. Continue on main from the local commits after verified Windows baseline 6cbc77a. Historical notes below and iteration reports reflect earlier states. The [roadmap](roadmap.md) is a plan. This status supersedes its earlier packaging assumptions.

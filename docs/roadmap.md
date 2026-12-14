@@ -91,3 +91,9 @@ Specify mount, update, suspend and dispose behaviour. Load only when shown. Reje
 ## 16 · Release candidate
 
 Automate local lint, types, tests, packaging, inventory checks, checksums and reproducibility. Record compatibility, changelog, license decisions, outstanding risks and evidence per artifact. A native package supported on one tested distribution does not establish support across its family. Keep untested combinations explicit. Review public documentation and art separately before public launch. No remote pushes or publication.
+
+### 0.10.0a3 follow-up evidence
+
+The maintainer review now has browser coverage for stable preview image identity and timeline/chart position at 390, 768, 1024 and 1440 px, month and channel permalinks, an unavailable link, climate reset during the April outage, and the optional Observations panorama. Wind labels use the matching wind speed or gust when published. Extended Almanac details include lunar events, twilight, phases and seasonal events. See [the API notes](current.md).
+
+Continue with long labels and missing values across more languages, stationary chart controls during rapid input, motion design, first-year and entirely sparse comparison cases, physical devices, keyboard and screen-reader review. Concept imagery is still static and preview-only. Weather-driven rendering belongs to the scene cycle.

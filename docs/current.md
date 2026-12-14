@@ -65,3 +65,11 @@ else:
 ```
 
 Serve the directory with its trailing slash. Revalidate index.html, app.js, style.css, sw.js and current.json. Preserve uncompressed bytes through HTTP compression. Limit any long-lived cache rule to content-addressed paths, taking sensor withdrawal into account. Use same-origin hosting by default. To allow a specific public API reader, an example response header on JSON is `Access-Control-Allow-Origin: https://reader.example`. This does not protect the data from other clients. Disable directory listings and exclude weewx.conf, private backups, the source checkout and fixture data from deployments.
+
+## 0.10.0a3 · Extended almanac
+
+With astronomy enabled, each solarDays item may additionally contain moonrise, moonTransit, moonset, nauticalDawn, nauticalDusk, astronomicalDawn and astronomicalDusk. Each is a UTC Unix second in the local civil day [start, stop), or null when no such event falls inside the day. The first matching event is used. Lunar transit is upper culmination. Moonrise and moonset use the upper limb at −34 arcminutes with model refraction disabled. This fixed allowance approximates standard horizon refraction. Nautical and astronomical twilight use the solar center at −12° and −18°. Local topography and actual atmospheric conditions can shift apparent crossings.
+
+The optional skyEvents array contains sorted objects such as `{"kind":"full","time":1792987905}`. Kinds are new, first, full, last, equinox and solstice. For each kind the producer includes occurrences over the replay period and the first one beyond its end. The UI shows only times strictly after selection in the station zone with UTC offset. The standalone preview carries the same list at sky.events. Older schema 3 reports omit these additions and retain the basic display. Event dates are astronomical predictions, independent of observed visibility.
+
+The generator uses [PyEphem](https://rhodesmill.org/pyephem/quick.html) directly, matching WeeWX 5.6.0 almanac conventions with the observer settings above. Tests compare against the upstream Almanac API with the same underlying ephemeris. Independent astronomical validation remains open. Missing ephem logs a warning and omits the entire optional sky section while preserving publication of observations.
