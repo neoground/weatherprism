@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.10.0a1
+**Weather in all its dimensions.** Neoground · local engineering preview 0.10.0a2
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
@@ -16,7 +16,7 @@ Serve the preview on localhost or deploy the station over HTTPS. After a success
 
 Open **dist/WeatherPrism.html** in a modern browser after building, or serve dist/preview from any static server. The single file embeds the same synthetic archive, modules and art. Nothing needs to be uploaded. It does not read a live station.
 
-Use Node 26 and Python 3.14 with Pillow, PyEphem and tzdata. For the tested Windows setup, see [the build guide](docs/handoff.md).
+Use Node 26 and Python 3.13 on Linux. For environment setup and test results, see [the build guide](docs/handoff.md).
 
 ```sh
 npm ci --ignore-scripts
@@ -26,7 +26,7 @@ npm test
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
-Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP is an experimental package, disabled by default. Keep off live stations until Linux CLI, upgrade and hosting checks pass.
+Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP is an experimental package, disabled by default. Use disposable stations pending systemd, SELinux and release review.
 
 ## Project guide
 

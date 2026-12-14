@@ -39,3 +39,29 @@ The yearly JSON array contains station-local ISO dates, actual day length in sec
 ## Presentation preferences
 
 Schema 3 accepts optional language, region, clock, preset, temperature, speed, pressure, rain, height, distance and downloads fields under preferences. Sensor metadata may include a labels map indexed by language code and a customLabel flag. Old reports still load. Regenerate for the new metadata. See [localization](localization.md).
+
+## Linux alpha reader and refresh behaviour
+
+In 0.10.0a2 there is no wire change. The producer still replaces current.json on a successful run. Generation time is a publication heartbeat. Revision includes it. After successful assembly the browser remembers the v3 manifest content excluding only generatedAt and revision. A later successful poll with identical remaining content updates generation time and checks staleness without rebuilding the charts or rewriting the offline snapshot. A failed refresh forces reassembly on recovery. A changed setting, year reference, solar day or chunk descriptor still invalidates the view. A saved offline generation time can therefore precede the latest successful poll of identical data.
+
+Minimal local reader for a generated site, run from its publication root with Python 3.13. This shows the last published interval, including nulls. Use an authenticated origin when access must be restricted. A digest cannot identify the operator.
+
+```python
+import hashlib, json, re
+from pathlib import Path
+root = Path("data")
+m = json.loads((root / "current.json").read_bytes())
+assert m["schemaVersion"] == 3
+if m["chunks"]:
+    ref = m["chunks"][-1]
+    assert re.fullmatch(r"wp3-[a-f0-9]{64}\.json", ref["file"])
+    raw = (root / "recent" / ref["file"]).read_bytes()
+    assert ref["file"] == "wp3-" + hashlib.sha256(raw).hexdigest() + ".json"
+    block = json.loads(raw)
+    assert len(block["times"]) == ref["count"] and block["times"][-1] == ref["last"]
+    print(ref["last"], {k:(block["series"][k][-1],m["sensors"][k]["unit"]) for k in m["order"]})
+else:
+    print("Empty archive")
+```
+
+Serve the directory with its trailing slash. Revalidate index.html, app.js, style.css, sw.js and current.json. Preserve uncompressed bytes through HTTP compression. Limit any long-lived cache rule to content-addressed paths, taking sensor withdrawal into account. Use same-origin hosting by default. To allow a specific public API reader, an example response header on JSON is `Access-Control-Allow-Origin: https://reader.example`. This does not protect the data from other clients. Disable directory listings and exclude weewx.conf, private backups, the source checkout and fixture data from deployments.

@@ -12,3 +12,7 @@ One station, one report, one latest archive interval. Prove the path from an exp
 - [Preact JSX](https://preactjs.com/guide/v10/typescript/), [Vite](https://vite.dev/guide/), [ECharts](https://echarts.apache.org/handbook/en/basics/import/) remain the production plan. Start with directly executable modules at the static publication boundary while npm is unavailable. Replace the preview shell with Preact, set Vite base to ./ and lazy-load charts. Keep the wire contract and scene inputs. Use [Intl](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat) for explicit timezone formatting.
 - Propose GPL-3.0-only for project code pending maintainer approval. Original concept PNGs are design references, excluded from station bundles. Review redistribution, font and dependency notices before any public release. No name clearance assumed.
 
+
+## 14 December · Linux continuation
+
+Keep schema 3 and the existing Python generator, static site and mixed JavaScript/Preact frontend. The Linux release derives all payloads from the ZIP. [Package evidence](packages.md) corrects the missing DEB directories and records upstream layout differences. [Benchmarks](performance.md) motivate report-local unit metadata reuse, one-year serialization, weekly buffered queries, copy_once and heartbeat-only refresh handling. See [current handoff](handoff.md) for what remains unverified.

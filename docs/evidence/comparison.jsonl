@@ -1,0 +1,12 @@
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "first", "wall": 1.13, "cpu": 1.114, "peakKiB": 34884, "total": 335549, "writes": 10, "written": 335549, "recentGzip": 6790}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "unchanged", "wall": 0.064, "cpu": 0.053, "peakKiB": 35604, "total": 335549, "writes": 1, "written": 4304, "recentGzip": 6791}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "append", "wall": 0.052, "cpu": 0.05, "peakKiB": 35604, "total": 335550, "writes": 4, "written": 233749, "recentGzip": 6805}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "correction", "wall": 1.07, "cpu": 1.068, "peakKiB": 35732, "total": 335550, "writes": 2, "written": 224060, "recentGzip": 6802}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "first", "wall": 0.853, "cpu": 0.712, "peakKiB": 35168, "total": 335549, "writes": 10, "written": 335549, "recentGzip": 6790}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "unchanged", "wall": 0.036, "cpu": 0.03, "peakKiB": 35496, "total": 335549, "writes": 1, "written": 4304, "recentGzip": 6791}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "append", "wall": 0.041, "cpu": 0.037, "peakKiB": 35624, "total": 335550, "writes": 4, "written": 233749, "recentGzip": 6805}
+{"minutes": 10, "years": 1, "channels": 10, "maria": false, "phase": "correction", "wall": 0.869, "cpu": 0.75, "peakKiB": 35624, "total": 335550, "writes": 2, "written": 224060, "recentGzip": 6802}
+{"minutes": 10, "years": 1, "channels": 10, "maria": true, "phase": "first", "wall": 1.698, "cpu": 1.182, "fixtureKiB": 35296, "peakKiB": 62500, "total": 335549, "writes": 10, "written": 335549, "recentGzip": 6790}
+{"minutes": 10, "years": 1, "channels": 10, "maria": true, "phase": "unchanged", "wall": 0.052, "cpu": 0.049, "fixtureKiB": 35296, "peakKiB": 62304, "total": 335549, "writes": 1, "written": 4304, "recentGzip": 6791}
+{"minutes": 10, "years": 1, "channels": 10, "maria": true, "phase": "append", "wall": 0.047, "cpu": 0.043, "fixtureKiB": 35296, "peakKiB": 40224, "total": 335550, "writes": 4, "written": 233749, "recentGzip": 6805}
+{"minutes": 10, "years": 1, "channels": 10, "maria": true, "phase": "correction", "wall": 1.231, "cpu": 1.126, "fixtureKiB": 35296, "peakKiB": 62860, "total": 335550, "writes": 2, "written": 224060, "recentGzip": 6802}

@@ -10,7 +10,7 @@ A Debian build VM with Python 3.13, Node 26 and npm can run the entire build. In
 sudo apt install python3-venv rpm rpm2cpio cpio dpkg
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r packaging/requirements.txt
+python -m pip install -r requirements-linux313.lock
 npm ci --ignore-scripts
 bash scripts/packages.sh
 ```
@@ -60,6 +60,54 @@ weectl report run WeatherPrism
 
 Verify index.html, sw.js and data/current.json and all referenced files. Check ownership and Fedora SELinux denials if generation fails. Restart the simulator service after configuration changes and check a subsequent scheduled interval. Test changes to skin.conf and weewx.conf across an upgrade and rollback on a snapshot. Debian conffiles and RPM config(noreplace) protect skin.conf. Remove the report stanza or disable it before removing a package. Verify archive preservation. Generated output is deliberately outside package ownership. Review it separately. The guard refuses unmanaged target directories, including possible residual files after removal. Inspect and back up those files before reinstalling.
 
-Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.10.0a1.zip`. Verify list, report generation and uninstall before testing another route.
+Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.10.0a2.zip`. Verify list, report generation and uninstall before testing another route.
 
 For interactive follow-up open a project session with shell access to a disposable clone, or provide VM console outputs and redacted service logs. No password, private key or public port is needed. Record OS version, package versions, service identity, command status, timestamps and any errors. Keep production configuration and real archive files private.
+
+## Linux checks on AgentLab, 14 December 2026
+
+The [Debian instructions](https://weewx.com/docs/5.6/quickstarts/debian/), [RPM instructions](https://weewx.com/docs/5.6/quickstarts/redhat/) and [paths](https://weewx.com/docs/5.6/usersguide/where/) were checked against installed packages. Debian 13 used weewx 5.6.0-3. Fedora 44 used weewx-5.6.0-2.el9.noarch from the upstream EL9 directory. The generic repo expanded to el44 and returned 404. This is specific Fedora interoperability evidence, without a claim of upstream Fedora 44 support. Both installations used signed upstream repositories, /usr/bin/weectl, /usr/share/weewx, /etc/weewx/weewx.conf, /etc/weewx/bin/user, /etc/weewx/skins and /var/www/html/weewx. The user and skin parent directories were owned by weewx:weewx with setgid. Resolve the name, never assume a numeric UID. The package-owned leaf directories use 0755 and files 0644. The service needs read access there and write access at HTML_ROOT and the archive.
+
+WeeWX 5.6.0 is the tested floor. Python 3.13 is the tested Linux build reference. Package metadata allows Python 3.10+, with earlier runtimes than 3.13 unqualified. The DEB needs tzdata, Python and WeeWX, and recommends python3-ephem. The RPM has matching runtime requirements and recommends python3dist(ephem). Verify repository availability for optional astronomy before enabling it. Both version comparators placed 0.10.0~a2 before 0.10.0. No automatic install scripts restart the daemon or merge station settings.
+
+### Disposable lab
+
+Run from the repository root with Docker available. The Dockerfiles capture the provisioning commands used interactively. They require the specified upstream builds still to be available. The smoke tests operate only inside a new container without networking. Run the scripts with Bash.
+
+```sh
+docker build -t prism-debian -f tests/linux/Debian tests/linux
+docker build -t prism-fedora -f tests/linux/Fedora tests/linux
+deb=dist/weewx-weatherprism_0.10.0~a2-1_all.deb
+rpm=dist/weewx-weatherprism-0.10.0~a2-1.noarch.rpm
+zip=dist/weatherprism-0.10.0a2.zip
+bash tests/linux/scheduled.sh prism-debian "$deb"
+bash tests/linux/scheduled.sh prism-fedora "$rpm"
+bash tests/linux/maria.sh prism-debian
+bash tests/linux/zip.sh "$zip"
+```
+
+For upgrades supply the previous package as argument three to native.sh. The original a1 DEB lacks leaf directories and fails on a clean dpkg install. Rebuild a test predecessor from the original a1 ZIP using the corrected writer. Keep this local test fixture out of releases. The original a1 RPM also worked. The following variant regenerates both predecessor packages from the old ZIP.
+
+```sh
+python - <<'PY'
+from scripts import release as r
+r.ZIP = r.OUT / 'weatherprism-0.10.0a1.zip'
+r.NATIVE = '0.10.0~a1'
+files = r.inventory()
+r.OUT /= 'upgrade'
+r.OUT.mkdir(exist_ok=True)
+r.deb(files)
+r.rpm(files, True)
+PY
+bash tests/linux/native.sh deb prism-debian dist/upgrade/*a1*.deb "$deb" "$zip"
+bash tests/linux/native.sh rpm prism-fedora dist/upgrade/*a1*.rpm "$rpm" "$zip"
+```
+
+Native checks exercised a conflicting directory, install, edited skin.conf, upgrade with the local version retained, actual ZIP rejection, weectl reports as weewx with a separate lab binding and museum output path, digest verification as nobody, downgrade and re-upgrade, removal and archive checksums. Debian removal kept the conffile, purge removed it. RPM saved the changed file as .rpmsave and staged new defaults as .rpmnew on upgrade. Both preserved operator.css and published data. The simulator tests separately install the current package directly and check two distinct publication times. Minimal containers lacked a syslog socket. Logging errors were visible, so success checks read generated files instead of trusting CLI exit alone. The verification used dpkg and rpm for the local artifacts. APT and DNF installed WeeWX itself.
+
+### Upgrade and rollback
+
+1. Save weewx.conf, local skin changes and the previous assets and package. Check for an existing installer registration and any residual directories. Never install over an unmanaged tree. Back up, inspect and move residual files out of the installation paths before reinstalling. The ZIP guard checks standard package paths on the active Python path. Custom layouts and older ZIPs cannot be assumed to have a guard. A ZIP reinstall copies skin.conf, so keep operator overrides in weewx.conf and review them after upgrade.
+2. Keep the existing binding and the explicit publication allowlist. Run an upgrade with the same package manager. Review .dpkg-dist or .rpmnew files. The new skin uses copy_once. CopyGenerator runs it on first invocation. Run weectl report run WeatherPrism as the service user after installing, restoring a deleted shell or changing assets. Plan an operator-controlled daemon restart to load changed Python modules. A retained copy_always setting is compatible and still copies ten assets every report.
+3. Check current.json and all referenced files before switching traffic. Keep one writer. To roll back, restore the previous package, matching configuration and site together. When archive semantics or sources changed, increment archive_revision and regenerate. Retire a report by disabling it before removal. Generated data, browser snapshots and remote copies require separate review.
+4. For NeoWX Material migration leave the original report active in a different directory. Map station identity, time zone, units and sensors explicitly. Compare dates, rain units, gaps and wind direction against known archive values. Reconfigure approved media independently. Old templates, analytics and MQTT settings do not migrate. Switch the public link only after checking the new report. Restore the old link for immediate rollback.
