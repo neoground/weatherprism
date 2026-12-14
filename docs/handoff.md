@@ -27,3 +27,9 @@ node tests/browser.cjs
 ## Remaining work
 
 Very long stations should eventually publish dedicated climate rollups to avoid fetching all years in Climate. Benchmark memory and compare results against native daily summaries before changing the algorithm. Full localization, configurable climate thresholds, richer distributions, CSV for historical aggregates, PWA, final scenery and licensing remain open. No external publication.
+
+## 0.5.0a2 · Replay links · 14 December 2026
+
+On Overview and Observations, right-click Replay link to copy a fixed view or select a past reading and bookmark the address. The hash stores the Unix end timestamp, channel, window hours and comparison toggle. Scrubbing replaces the current history entry. Latest clears the fixed selection. Links require that exact time and channel. No interpolation or nearest-time substitution occurs on reload. A local file link only works where that file exists.
+
+Use dist/weatherprism-0.5.0a2.zip in the preceding integration command. Passed 22 Python tests, Node analytics, WeeWX SQLite lifecycle and the intercepted Chrome workflow including reload, expired timestamps, revoked sensor and latest recovery. SHA-256 f6eba41792867aa8d4f73067953f67a1518ceb1e9c35b3514b263d4aa99bd2b7.

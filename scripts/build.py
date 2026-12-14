@@ -74,7 +74,7 @@ def main():
     publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.5.0a1.zip", "w") as archive:
+    with ZipFile(out / "weatherprism-0.5.0a2.zip", "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3

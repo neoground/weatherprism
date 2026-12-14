@@ -105,7 +105,16 @@ function downloadPeriod(key,points,format){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
+function replayLink(){
+  const params=new URLSearchParams({at:String(stamp()),sensor:metric,hours:String(hours)})
+  if(compare)params.set('compare','1')
+  return '#'+page+'?'+params
+}
 function chart(){
+  const link=replayLink()
+  const hash=follow?'#'+page:link
+  if((!follow || location.hash.includes('?')) && location.hash!==hash)
+    history.replaceState(history.state,'',hash)
   const k=metric, partner={outTemp:'dewpoint',windSpeed:'windGust'}[k]
   const pair=keys.includes(partner)
   const end=Math.min(d.times.at(-1),Math.max(stamp()+hours*1800,d.times[0]+hours*3600))
@@ -120,7 +129,7 @@ function chart(){
     ${pair?`<label><input id="compare" type="checkbox" ${compare?'checked':''}> ${title(partner)} ${compare?fmt(partner,val(partner))+' '+unit(partner):''}</label>`:''}</div>
     <div id="graphic"></div>
     <div class="stats">${info} <span>${s.count}/${points.length} samples · plotted period</span></div>
-    <div class="exports">Canonical units · ${esc(d.sensors[k].unit)}
+    <div class="exports"><a id="permalink" href="${esc(link)}" title="Bookmark this exact observation or copy its link">Replay link</a>Canonical units · ${esc(d.sensors[k].unit)}
     <button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button></div>
     <details><summary>Observation table</summary><div class="scroll"></div></details>`
   for(const button of document.querySelectorAll('[data-export]'))
@@ -173,6 +182,7 @@ function station(){
 }
 function render(){
   if(!d || !keys.length || !d.times.length)return
+  if(!$('#unavailable').hidden)return
   const overview=page==='overview'
   $('#hero').hidden=!overview
   const atlas=(page==='archive'||page==='climate') && d.archive
@@ -245,8 +255,37 @@ function seek(i,auto=false,latest=false){
 }
 function route(){
   stop()
-  page=['observations','archive','station',...(d?.sky?['almanac']:[]),...(d?.archive?['climate']:[])].includes(location.hash.slice(1))?location.hash.slice(1):'overview'
+  if(!d || !keys.length || !d.times.length)return
+  const [name,query]=location.hash.slice(1).split('?')
+  page=['observations','archive','station',...(d.sky?['almanac']:[]),...(d.archive?['climate']:[])].includes(name)?name:'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
+  const notice=$('#unavailable')
+  if(!notice.hidden){
+    notice.hidden=true
+    selected=d.times.length-1
+    follow=true
+  }
+  if(query && ['overview','observations'].includes(name)){
+    const params=new URLSearchParams(query)
+    const raw=params.get('at')
+    const i=/^-?\d+$/.test(raw)?d.times.indexOf(Number(raw)):-1
+    const sensor=params.get('sensor')
+    if(i<0 || !keys.includes(sensor)){
+      follow=false
+      $('#status').textContent='Replay unavailable'
+      $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
+      $('#workspace').replaceChildren()
+      notice.hidden=false
+      $('#reason').textContent=i<0?'This observation has expired or was never recorded.':'This sensor is no longer published.'
+      return
+    }
+    selected=i
+    metric=sensor
+    follow=false
+    const period=Number(params.get('hours'))
+    hours=[3,24,72,168].includes(period)?period:24
+    compare=params.get('compare')==='1'
+  }
   render()
 }
 let cached=new Map(),loading=false

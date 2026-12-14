@@ -3,7 +3,7 @@ from weecfg.extension import ExtensionInstaller
 
 def loader():
     return ExtensionInstaller(
-        version="0.5.0a1", name="WeatherPrism",
+        version="0.5.0a2", name="WeatherPrism",
         description="WeatherPrism experimental observation report",
         author="Neoground", author_email="",
         config={"StdReport": {"WeatherPrism": {
