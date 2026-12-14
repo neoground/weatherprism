@@ -50,9 +50,25 @@ Select exact distributions and supported Python versions after checking availabl
 
 Extend quality indicators, record books, monthly and annual summaries, temperature thresholds, degree days, wet and dry periods, rainfall intensity, wind climatology, calendar comparisons and supported sunshine estimates. Require sufficient coverage for normals. Document methods and uncertainty. Test reference calculations, unit invariance, irregular intervals, both hemispheres and replay isolation.
 
+### Advanced Almanac
+
+- [ ] Inventory the extended almanac fields available through WeeWX with PyEphem. Compare them with the current view and expose supported details in an expandable section. Candidates include lunar rise, transit and set, upcoming phases, equinoxes and solstices. Verify station-local dates, replay context, polar cases, absent events and fallback without PyEphem. Keep location disclosure under operator control.
+
 ## 14 · Interaction and visual review
 
 Review mobile, tablet and desktop in light and dark modes, English and German, sparse and dense stations. Check keyboard navigation, screen readers, contrast, reduced motion, load failures, offline recovery, Safari, Firefox and Chromium. Retain screenshots and distinguish emulation from physical device checks.
+
+### Maintainer review · open UX checks
+
+These are reported symptoms and requested improvements. Reproduce the issues before marking fixes verified.
+
+- [ ] **Timeline flicker.** Scrub rapidly, step by keyboard and play through a day boundary. Keep the scene mounted across observation changes. The concept art should remain visible without blank frames, flashing or repeated image loads. Verify this with the current preview before the final artwork arrives.
+- [ ] **Stable observation layout.** Find labels, readings and contextual text that wrap and move surrounding instruments. Reserve space or adapt the layout so the timeline, chart and controls stay put as values change. Test long German labels, alternative units, missing values, narrow screens and enlarged text without clipping information.
+- [ ] **Archive permalinks.** Month and year selections should update the address. Copy the March 2026 link into a fresh tab, reload it and navigate Back and Forward. Verify the same period and a useful recovery path for unavailable dates. Audit other navigable views, especially Climate and Almanac, for lost selection state. Preserve existing replay links and subdirectory hosting.
+- [ ] **Climate recovery.** Keep a visible, keyboard-accessible reset or return action even when a comparison has no eligible data. Restore a browsable selection without reloading. Test incomplete months, a first year without prior data and a station with no eligible comparison at all.
+- [ ] **Wind direction at a glance.** Pair numeric bearings with a localized compass abbreviation or clearly defined source-direction arrow wherever space allows, including chart inspection. Check north wrap, calm, missing bearings and the distinction between wind and gust direction.
+- [ ] **Motion and atmosphere.** Review chart changes, instrument updates, theme changes and navigation together. Use subtle transitions where they help the eye follow a change. Keep rapid scrubbing responsive, avoid implying intermediate readings or bridging data gaps, and respect reduced motion. Review the overall premium feel in both themes on phone, tablet and desktop.
+- [ ] **Optional scenery in Observations.** Let visitors show weather-responsive art alongside the observation timeline when the station permits it. Share Overview’s renderer, selected timestamp and condition evidence. Preserve usable chart space with the scene on or off. Verify replay, Latest, reduced motion and unavailable artwork with the iteration 15 contract.
 
 ## 15 · Scene component and authoring contract
 
