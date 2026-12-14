@@ -61,11 +61,21 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(json.loads(files[0].read_text(encoding="utf-8")), data)
 
     def test_bundle(self):
-        with ZipFile("dist/weatherprism-0.7.0a1.zip") as archive:
+        with ZipFile("dist/weatherprism-0.8.0a1.zip") as archive:
             self.assertIsNone(archive.testzip())
             self.assertIn("weatherprism/install.py", archive.namelist())
             self.assertIn("weatherprism/bin/user/weatherprism/report.py", archive.namelist())
+            from io import BytesIO
+            from PIL import Image
+            root = "weatherprism/skins/WeatherPrism/"
+            manifest = json.loads(archive.read(root+"manifest.webmanifest"))
+            self.assertEqual(manifest["scope"], "./")
+            self.assertNotIn(b"__VERSION__", archive.read(root+"sw.js"))
+            for icon in manifest["icons"]:
+                with Image.open(BytesIO(archive.read(root+icon["src"]))) as image:
+                    self.assertEqual(image.size, tuple(map(int, icon["sizes"].split("x"))))
+                    image.verify()
             for path in archive.namelist():
-                self.assertFalse(path.endswith((".png", ".json", ".pyc")))
+                self.assertFalse(path.endswith((".json", ".pyc")))
                 if path.endswith(".py"):
                     compile(archive.read(path), path, "exec")

@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.7.0a1
+**Weather in all its dimensions.** Neoground · local engineering preview 0.8.0a1
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
@@ -8,11 +8,15 @@ Open Weather in context and inspect the three rain events. Select a peak to jump
 
 In Preferences, choose English or German independently of regional formats, clock and physical units. See [language and unit defaults](docs/localization.md) for station settings and translation contributions.
 
+## Install and use offline
+
+Serve the preview on localhost or deploy the station over HTTPS. After a successful online visit, the app can reopen the most recent week offline. Latest checks for updates every minute while visible and on reconnection. Use the browser install menu or the Install app button when offered. [PWA setup and limitations](docs/handoff.md).
+
 ## Start here
 
 Open **dist/WeatherPrism.html** in a modern browser after building, or serve dist/preview from any static server. The single file embeds the same synthetic archive, modules and art. Nothing needs to be uploaded. It does not read a live station.
 
-Use Node 26 and Python 3.14 with PyEphem and tzdata. For the tested Windows setup, see [the build guide](docs/handoff.md).
+Use Node 26 and Python 3.14 with Pillow, PyEphem and tzdata. For the tested Windows setup, see [the build guide](docs/handoff.md).
 
 ```sh
 npm ci --ignore-scripts

@@ -2,6 +2,11 @@ export default {
   name:'Deutsch',locale:'de-DE',
   directions:'N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW'.split(' '),
   messages:{
+  "Refresh": "Aktualisieren",
+  "Install app": "App installieren",
+  "Offline": "Offline",
+  "Showing saved observations": "Gespeicherte Messwerte",
+  "Last available report": "Letzter verf\u00fcgbarer Bericht",
   "Overview": "Übersicht",
   "Observations": "Messwerte",
   "Archive": "Archiv",

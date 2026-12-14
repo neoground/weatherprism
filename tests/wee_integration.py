@@ -63,7 +63,7 @@ def run(root, archive):
     assert abs(block["series"]["rain"][0]-25.4)<.001
     assert "inTemp" not in block["series"]
     assert len(block["positions"]) == 1 and len(manifest["solarDays"]) == 1
-    for name in ("app.js","style.css","NOTICES.txt","prism.svg"):
+    for name in ("app.js","style.css","NOTICES.txt","prism.svg", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "maskable-512.png"):
         assert (output/name).is_file()
     assert (output / "index.html").exists()
     with open_manager_with_config(cfg, "wx_binding") as db:

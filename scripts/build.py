@@ -1,6 +1,8 @@
 """Assemble either the synthetic preview or the experimental extension."""
 
 import base64
+import hashlib
+from icons import render_icons
 import subprocess
 import shutil
 import sys
@@ -22,7 +24,8 @@ from fixtures.climate import older
 from user.weatherprism.archive import daily, write_years
 from user.weatherprism.registry import definition
 
-ASSETS = ("index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt")
+ASSETS = ("index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
+          "manifest.webmanifest", "icon-192.png", "icon-512.png", "maskable-512.png")
 
 
 def standalone(preview):
@@ -31,6 +34,7 @@ def standalone(preview):
         return "data:" + mime + ";base64," + base64.b64encode(payload).decode("ascii")
 
     html = (preview / "index.html").read_text(encoding="utf-8")
+    html = "\n".join(line for line in html.splitlines() if 'rel="manifest"' not in line and 'apple-touch-icon' not in line)
     art = uri("image/png", (preview / "concept.png").read_bytes())
     report = uri("application/json", (preview.parent / "fixture/data/current.json").read_bytes())
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
@@ -67,20 +71,30 @@ def main():
     notices = [name + "\n" + (ROOT / "node_modules" / name / "LICENSE").read_text(encoding="utf8")
                for name in ("preact", "@fontsource/barlow")]
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
+    render_icons(compiled)
     for asset in ASSETS:
-        source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg") else compiled / asset
+        source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg", "manifest.webmanifest") else compiled / asset
         shutil.copyfile(source, preview / asset)
         files["skins/WeatherPrism/" + asset] = source
+    worker = (ROOT / "frontend/sw.js").read_bytes()
+    version = hashlib.sha256(worker)
+    for asset in ASSETS:
+        version.update((preview / asset).read_bytes())
+    (preview / "sw.js").write_bytes(worker.replace(b"__VERSION__", version.hexdigest().encode()))
+    files["skins/WeatherPrism/sw.js"] = preview / "sw.js"
     standalone(preview)
     publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.7.0a1.zip", "w") as archive:
+    with ZipFile(out / "weatherprism-0.8.0a1.zip", "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, source.read_bytes().replace(b"\r\n", b"\n"), compress_type=ZIP_DEFLATED)
+            payload = source.read_bytes()
+            if source.suffix != ".png":
+                payload = payload.replace(b"\r\n", b"\n")
+            archive.writestr(info, payload, compress_type=ZIP_DEFLATED)
 
 
 if __name__ == "__main__":

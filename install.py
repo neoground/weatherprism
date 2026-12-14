@@ -3,7 +3,7 @@ from weecfg.extension import ExtensionInstaller
 
 def loader():
     return ExtensionInstaller(
-        version="0.7.0a1", name="WeatherPrism",
+        version="0.8.0a1", name="WeatherPrism",
         description="WeatherPrism experimental observation report",
         author="Neoground", author_email="",
         config={"StdReport": {"WeatherPrism": {
@@ -13,5 +13,5 @@ def loader():
             ("bin/user/weatherprism", ["bin/user/weatherprism/" + f for f in
                                       ("__init__.py", "publication.py", "report.py", "registry.py", "history.py", "chunks.py", "sky.py", "archive.py")]),
             ("skins/WeatherPrism", ["skins/WeatherPrism/" + f for f in
-                                    ("skin.conf", "index.html", "app.js", "NOTICES.txt", "style.css", "prism.svg")])
+                                    ("skin.conf", "index.html", "app.js", "NOTICES.txt", "style.css", "prism.svg", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "maskable-512.png")])
         ])

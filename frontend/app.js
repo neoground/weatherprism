@@ -1,3 +1,4 @@
+import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
 import {t as tr,configure,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
 import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
@@ -39,7 +40,7 @@ const trend=k=>{
   const amount=scales[k].format(v,true)
   return `${v>0 && amount!==scales[k].format(0,true)?'+':''}${amount} ${kind(k)==='humidity'?tr('pp'):unit(k)} / ${delta.approximate?'≈':''}3 h`
 }
-const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a')].map(el=>[el,el.textContent])
+const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a,footer button')].map(el=>[el,el.textContent])
 const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.getAttribute('aria-label')])
 const groups=[
   ['Language & region',['language','region','clock']],
@@ -63,6 +64,7 @@ function options(){
 }
 function apply(){
   configure(prefs)
+  connection()
   Object.assign(document.documentElement.dataset,{theme:prefs.theme,accent:prefs.accent,density:prefs.density})
   d=prepare(d)
   scales=Object.fromEntries(keys.map(k=>[k,scale(d.sensors[k],prefs)]))
@@ -268,7 +270,7 @@ function render(){
   $('#next').disabled=selected===d.times.length-1
   $('#latest').setAttribute('aria-pressed',String(follow))
   const stale=Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1)
-  $('#status').textContent=[failed?tr('Refresh failed'):null,d.demo?tr('Synthetic station'):stale?tr('Stale report'):null,
+  $('#status').textContent=[d.demo?tr('Synthetic station'):stale?tr('Stale report'):null,
     follow?tr('Latest observation'):tr('Historical observation'),d.timeZone].filter(Boolean).join(' · ')
   const w=$('#workspace')
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
@@ -276,7 +278,7 @@ function render(){
   $('#atlas').hidden=!atlas
   if(atlas){
     w.replaceChildren()
-    $('#status').textContent=[failed?tr('Refresh failed'):null,d.demo?tr('Synthetic station'):null,tr('Station history'),d.timeZone].filter(Boolean).join(' · ')
+    $('#status').textContent=[d.demo?tr('Synthetic station'):null,tr('Station history'),d.timeZone].filter(Boolean).join(' · ')
     const iso=new Intl.DateTimeFormat('sv-SE',{timeZone:d.timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
     const recent=Object.fromEntries(d.times.map((t,i)=>[iso.format((t-1)*1000),i]))
     mountAtlas($('#atlas'),{archive:d.archive,embedded:d.embeddedYears,climate:page==='climate',
@@ -310,6 +312,7 @@ function seek(i,auto=false,latest=false){
   if(!auto) stop()
   selected=Math.max(0,Math.min(i,d.times.length-1))
   follow=latest
+  connection()
   render()
 }
 function route(){
@@ -331,6 +334,7 @@ function route(){
     const sensor=params.get('sensor')
     if(i<0 || !keys.includes(sensor)){
       follow=false
+      connection()
       $('#status').textContent=tr('Replay unavailable')
       $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
@@ -346,10 +350,11 @@ function route(){
     hours=[3,24,72,168].includes(period)?period:24
     compare=params.get('compare')==='1'
   }
+  connection()
   render()
 }
 let cached=new Map(),loading=false
-async function assemble(manifest) {
+async function assemble(manifest,signal) {
   if(manifest.schemaVersion===2)return manifest
   const {chunks,order}=manifest
   if(manifest.schemaVersion!==3 || !Array.isArray(chunks) || chunks.length>8)throw Error('Invalid manifest')
@@ -359,7 +364,7 @@ async function assemble(manifest) {
   const blocks=await Promise.all(chunks.map(async ({file})=>{
     if(!/^wp3-[a-f0-9]{64}\.json$/.test(file))throw Error('Invalid chunk name')
     if(cached.has(file))return cached.get(file)
-    const response=await fetch('./data/recent/'+file)
+    const response=await fetch('./data/recent/'+file,{signal,cache:'no-store'})
     if(!response.ok)throw Error('Missing observation block')
     const bytes=await response.arrayBuffer()
     if(globalThis.crypto?.subtle){
@@ -386,26 +391,54 @@ async function assemble(manifest) {
   cached=next
   return data
 }
+let saved=false
+function connection(){
+  const notice=$('#connection')
+  notice.hidden=!hosted || (navigator.onLine && !failed)
+  notice.textContent=[
+    !navigator.onLine?tr('Offline'):failed?tr('Refresh failed'):null,
+    d?.times.length?(saved?tr('Showing saved observations'):tr('Last available report')):null,
+    d?.times.length?time(d.times.length-1):null
+  ].filter(Boolean).join(' \u00b7 ')
+  $('#refresh').hidden=!hosted || !follow
+  $('#refresh').disabled=loading
+}
+function paused(){
+  return document.hidden || playing || !follow || $('dialog').open
+}
+function refresh(){
+  if(hosted && !paused())load()
+}
 async function load(){
   if(loading)return
   loading=true
+  connection()
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),15000)
   try{
-    const response=await fetch($('#sample')?.href || './data/current.json',{cache:'no-store'})
-    if(!response.ok)throw Error()
-    const manifest=await response.json()
-    if(d && manifest.revision && manifest.revision===d.revision && !failed && keys.length){
-      if(!d.demo && Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1))
-        $('#status').textContent=[tr('Stale report'),tr('Latest observation'),d.timeZone].join(' · ')
-      return
+    let raw,restored=false
+    try{
+      const response=await fetch($('#sample')?.href || './data/current.json',
+        {cache:'no-store',signal:controller.signal})
+      if(!response.ok)throw Error('Station unavailable')
+      const manifest=await response.json()
+      if(d && paused())return
+      if(d && manifest.revision && manifest.revision===d.revision && !failed && keys.length && d.times.length){
+        if(!d.demo && !['archive','climate'].includes(page) && Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1))
+          $('#status').textContent=[tr('Stale report'),tr('Latest observation'),d.timeZone].join(' \u00b7 ')
+        return
+      }
+      raw=await assemble(manifest,controller.signal)
+    }catch(error){
+      if(d)throw error
+      raw=await readRecent()
+      if(!raw)throw error
+      restored=true
     }
-    const next=prepare(await assemble(manifest))
-    const prior=d && !follow?stamp():null
-    if(prior && !next.times.includes(prior)){
-      $('#status').textContent=tr('Historical selection expired · reload to view latest')
-      stop()
-      return
-    }
-    failed=false
+    if(d && paused())return
+    const next=prepare(raw)
+    saved=failed=restored
+    if(!restored && hosted)void saveRecent(raw)
     d=next
     $('#climateLink').hidden=!d.archive
     if(!d.archive || !d.times.length || !d.order.length){
@@ -422,7 +455,7 @@ async function load(){
       $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
       return
     }
-    selected=follow?d.times.length-1:d.times.indexOf(prior)
+    selected=d.times.length-1
     if(!keys.includes(metric)) metric=keys.includes(d.preferences.primary)?d.preferences.primary:keys[0]
     $('#timeline').hidden=false
     $('#cursor').max=d.times.length-1
@@ -431,17 +464,20 @@ async function load(){
     route()
   }catch(error){
     failed=true
-    if(d) render()
-    else $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')
-    console.error(error)
-  }finally{loading=false}
+    if(!d) $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')
+    console.warn(error)
+  }finally{
+    clearTimeout(timeout)
+    loading=false
+    connection()
+  }
 }
 $('#settings').innerHTML=icon('settings')+' Preferences'
 $('#settings').onclick=()=>{stop();$('dialog').showModal()}
 $('#cursor').oninput=e=>seek(+e.target.value)
 $('#previous').onclick=()=>seek(selected-1)
 $('#next').onclick=()=>seek(selected+1)
-$('#latest').onclick=()=>seek(d.times.length-1,false,true)
+$('#latest').onclick=()=>{seek(d.times.length-1,false,true);refresh()}
 $('#play').onclick=()=>{
   if(playing)return stop()
   if(selected===d.times.length-1)seek(0)
@@ -483,6 +519,14 @@ window.onresize=()=>{
     if($('#chart'))$('#chart details').open=expanded
   },120)
 }
-document.onvisibilitychange=()=>{if(document.hidden)stop()}
+document.onvisibilitychange=()=>{if(document.hidden)stop();else refresh()}
+if(hosted){
+  startWorker($('#install'))
+  $('#refresh').onclick=refresh
+  window.addEventListener('offline',connection)
+  window.addEventListener('online',refresh)
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh()})
+  $('dialog').addEventListener('close',()=>{if(failed)refresh()})
+  setInterval(refresh,60000)
+}
 load()
-setInterval(()=>{if(!document.hidden && !playing && !d?.demo && follow && !$('dialog').open)load()},60000)

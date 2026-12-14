@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
+const types = {'.webmanifest':'application/manifest+json','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
 const server = http.createServer((req,res) => {
   const name = req.url === '/preview/' ? '/preview/index.html' : req.url
   if (!/^\/preview\/(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
@@ -22,7 +22,7 @@ async function run() {
     page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())})
     const url = 'http://127.0.0.1:'+server.address().port+'/preview/'
     if (process.env.INTERCEPT) {
-      await page.route(url+'**',route=>{
+      await page.context().route(url+'**',route=>{
         const name = new URL(route.request().url()).pathname.slice('/preview/'.length) || 'index.html'
         if (!/^(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name)) return route.abort()
         return route.fulfill({path:'dist/preview/'+name,contentType:types[path.extname(name)]})
