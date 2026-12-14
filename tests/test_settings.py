@@ -1,0 +1,59 @@
+import json
+from pathlib import Path
+import sys
+import unittest
+
+from configobj import ConfigObj
+sys.path[:0] = ["bin", "."]
+from fixtures.station import samples
+from user.weatherprism.history import history
+from user.weatherprism.settings import preferences
+
+
+class StationSettings(unittest.TestCase):
+    def setUp(self):
+        self.base = dict(public_name="Test", time_zone="UTC")
+
+    def parse(self, **kw):
+        return preferences({**self.base, **kw}, ["outTemp", "rain"])
+
+    def test_examples(self):
+        examples = list(Path("examples").glob("*.conf"))
+        self.assertEqual(len(examples), 6)
+        for path in examples:
+            with self.subTest(path=path):
+                config = ConfigObj("skin/skin.conf", encoding="utf-8")
+                config.merge(ConfigObj(str(path), encoding="utf-8"))
+                options = config["WeatherPrism"]
+                fields = options.as_list("publish")
+                result = history([next(samples())], options=options, fields=fields,
+                                 generated=0, convert=lambda row,key,target: row[key])
+                self.assertEqual(result["order"], fields)
+                self.assertNotIn("privateReading", json.dumps(result))
+                self.assertEqual(result["preferences"]["media"], {})
+
+    def test_public_projection(self):
+        p = self.parse(Webcam=dict(enabled="no", source="hidden"),
+                       Radar=dict(enabled="yes", animated="true", source="radar.gif",
+                                  poster="still.png", alt_de="Regen", secret="hidden"))
+        self.assertNotIn("hidden", json.dumps(p))
+        self.assertEqual(p["media"]["Radar"]["alt_de"], "Regen")
+        self.assertEqual(self.parse(instruments="rain")["instruments"], ["rain"])
+        self.assertEqual(self.parse(instruments="none")["instruments"], [])
+
+    def test_invalid(self):
+        for path, opts in [
+            ("time_zone", dict(time_zone="Invalid/Zone")),
+            ("pages", dict(pages=["overview"])),
+            ("theme", dict(theme="dakr")),
+            ("instruments", dict(instruments=["inTemp"])),
+            ("refresh_seconds", dict(refresh_seconds=0)),
+            ("Radar.poster", dict(Radar=dict(enabled=True, animated=True, source="rain.gif"))),
+            ("Webcam.enabled", dict(Webcam=dict(enabled="oops"))),
+        ]:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "WeatherPrism."+path):
+                self.parse(**opts)
+        for url in ["http://test.org", "//bad", "https://a:b@example.org", "../outside",
+                    "javascript:alert(1)", "data:image/png,x", "%2e%2e/test", "https://"]:
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, "Webcam.source"):
+                self.parse(Webcam=dict(enabled=True, source=url))

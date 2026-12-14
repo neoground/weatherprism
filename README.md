@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.8.0a1
+**Weather in all its dimensions.** Neoground · local engineering preview 0.9.0a1
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
@@ -29,6 +29,9 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP is an experimental package, disabled by default. Keep off live stations until Linux CLI, upgrade and hosting checks pass.
 
 ## Project guide
+
+- [Station settings, navigation and media](docs/station-settings.md)
+- [Six example station profiles](examples/)
 
 - [Internal roadmap and acceptance criteria](docs/roadmap.md)
 

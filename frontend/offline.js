@@ -8,7 +8,8 @@ const available=hosted && isSecureContext && 'caches' in globalThis
 export async function saveRecent(report){
   if(!available)return
   try{
-    await (await caches.open(bucket)).put(key,Response.json(report))
+    const {media,logo,...preferences}=report.preferences
+    await (await caches.open(bucket)).put(key,Response.json({...report,preferences}))
   }catch{ /* Storage quotas must not prevent live use. */ }
 }
 export async function readRecent(){

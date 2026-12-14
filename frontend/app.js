@@ -1,3 +1,5 @@
+import {showMedia,publicURL} from './media.js'
+import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
 import {t as tr,configure,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
 import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
@@ -108,14 +110,18 @@ function summary(k) {
   <div class="rail" style="background:linear-gradient(90deg,${color(kind(k),s.min)},${color(kind(k),s.max)})">${finite(val(k))?`<b style="left:${pos}%"></b>`:''}</div>
   <small>${tr('Observed range')} · ${d.label(stamp()-1)} ${tr('through selection')}</small></div>`
 }
+function heroKey(){
+  return keys.includes(d.preferences.primary)?d.preferences.primary:
+    keys.includes('outTemp')?'outTemp':keys.find(k=>d.sensors[k].section!=='Station')||metric
+}
 function hero(){
-  const k=keys.includes('outTemp')?'outTemp':keys.find(k=>d.sensors[k].section!=='Station')||metric
+  const k=heroKey()
   const feels=k==='outTemp' && finite(val('appTemp'))
   const detail=feels?`${tr('Feels like')} ${fmt('appTemp',val('appTemp'))} ${unit('appTemp')}`:''
   return `<section class="primary">
   <button data-key="${k}">${icon(kind(k))} ${title(k)}<strong>${reading(k)}</strong></button>
   <div class="context">${[detail,trend(k)].filter(Boolean).map(v=>`<span>${v}</span>`).join('')}</div>${summary(k)}</section>
-  <aside>${keys.includes('windSpeed')?wind():''}${keys.includes('rain')?rain():''}${!keys.includes('windSpeed') && !keys.includes('rain')?`<div class="historyStrip">${title(k)} · ${tr('recent 6 h')}${plot(d,k,recent(6))}</div>`:''}</aside>`
+  <aside>${k!=='windSpeed' && keys.includes('windSpeed')?wind():''}${k!=='rain' && keys.includes('rain')?rain():''}${!keys.includes('windSpeed') && !keys.includes('rain')?`<div class="historyStrip">${title(k)} · ${tr('recent 6 h')}${plot(d,k,recent(6))}</div>`:''}</aside>`
 }
 function wind() {
   const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
@@ -232,9 +238,52 @@ function station(){
   <div class="scroll"><table><thead><tr><th>${tr('Observation')}</th><th>${tr('WeeWX ID')}</th><th>${tr('Selected')}</th><th>${tr('Recent 6 h')}</th><th>${tr('Valid / retained')}</th></tr></thead>
   <tbody>${keys.slice().sort((a,b)=>Number(d.sensors[b].section==='Station')-Number(d.sensors[a].section==='Station')).map(k=>`<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button></td><td>${esc(k)}</td><td>${reading(k)}</td><td>${plot(d,k,recent(6))}</td><td>${num(d.series[k].filter(finite).length)} / ${num(d.times.length)}</td></tr>`).join('')}</tbody></table></div></section>`
 }
+let poll
+const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
+function configureStation(){
+  const p=d.preferences
+  const identity=$('#identity')
+  identity.replaceChildren()
+  const logo=publicURL(p.logo)
+  if(logo){
+    const img=new Image()
+    img.alt=''
+    img.referrerPolicy='no-referrer'
+    img.onerror=()=>img.remove()
+    img.src=logo
+    identity.append(img)
+  }
+  identity.append([p.description,p.location,p.owner].filter(Boolean).join(' - '))
+  if(publicURL(p.website)){
+    const a=document.createElement('a')
+    a.href=publicURL(p.website)
+    a.rel='noreferrer'
+    a.textContent=new URL(a.href).hostname||d.station
+    identity.append(' ',a)
+  }
+  identity.hidden=!identity.textContent&&!logo
+  const nav=$('nav')
+  const pages=p.pages||['overview','observations','archive','climate','almanac','station']
+  for(const a of [...nav.children]){
+    a.hidden=!pages.includes(a.hash.slice(1))||(a.hash==='#almanac'&&!d.sky)||(a.hash==='#climate'&&!d.archive)
+  }
+  for(const name of pages){
+    const a=[...nav.children].find(a=>a.hash==='#'+name)
+    if(a)nav.append(a)
+  }
+  if(hosted){
+    clearInterval(poll)
+    poll=setInterval(refresh,Math.max(15,Number(p.refresh_seconds)||60)*1000)
+  }
+}
+function currentMedia(){
+  showMedia(page==='overview'&&follow&&!playing&&!failed&&navigator.onLine&&d?.times.length?
+    d.preferences.media:null,d?.timeZone)
+}
 function render(){
   if(!d || !keys.length || !d.times.length)return
   if(!$('#unavailable').hidden)return
+  currentMedia()
   const overview=page==='overview'
   const analysis=overview || page==='observations'?analyze(d,selected):null
   showInsights($('#brief'),$('#context'),analysis?{data:d,selected,analysis,scales,color,
@@ -252,10 +301,10 @@ function render(){
   const seq=++revision
   const host=$('#scene')
   host.hidden=true
-  if(overview && d.demo && prefs.density==='experience'){
+  if(overview && d.demo && d.preferences.scene_mode!=='off' && prefs.density==='experience'){
     const temp=document.createElement('div')
     import('./scene.js').then(async ({WeatherScene})=>{
-      await WeatherScene(temp,{packageId:'robins-retreat',timestamp:stamp(),mode:'static',motion:false,
+      await WeatherScene(temp,{packageId:d.preferences.scene_package||'robins-retreat',timestamp:stamp(),mode:'static',motion:false,
         conditions:analysis.conditions})
       if(seq===revision && temp.childElementCount){
         host.replaceChildren(...temp.children)
@@ -269,7 +318,7 @@ function render(){
   $('#previous').disabled=selected===0
   $('#next').disabled=selected===d.times.length-1
   $('#latest').setAttribute('aria-pressed',String(follow))
-  const stale=Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1)
+  const stale=staleReport()
   $('#status').textContent=[d.demo?tr('Synthetic station'):stale?tr('Stale report'):null,
     follow?tr('Latest observation'):tr('Historical observation'),d.timeZone].filter(Boolean).join(' · ')
   const w=$('#workspace')
@@ -292,11 +341,13 @@ function render(){
   else {
     const visible=keys.filter(k=>d.sensors[k].section!=='Station')
     const more=matchMedia('(min-width:2100px), (min-width:1001px) and (max-width:1250px)').matches
-    const featured=['outTemp','windSpeed','rain']
-    if(keys.includes('outTemp')) featured.push('appTemp')
-    if(keys.includes('windSpeed')) featured.push('windDir','windGust')
-    if(keys.includes('rain')) featured.push('rainRate')
-    const list=overview?visible.filter(k=>!featured.includes(k)).slice(0,more?8:6):visible
+    const featured=[heroKey(),'windSpeed','rain']
+    if(heroKey()==='outTemp') featured.push('appTemp')
+    if(heroKey()!=='windSpeed' && keys.includes('windSpeed')) featured.push('windDir','windGust')
+    if(heroKey()!=='rain' && keys.includes('rain')) featured.push('rainRate')
+    const instruments=d.preferences.instruments?.filter(k=>keys.includes(k))??
+      visible.filter(k=>!featured.includes(k)).slice(0,more?8:6)
+    const list=overview?instruments:visible
     const rose=!overview && keys.includes('windSpeed') && keys.includes('windDir')
     w.innerHTML=`<div class="explore ${overview?'':'detail'} ${list.length<3?'sparse':''}"><section id="chart" tabindex="-1"></section>${rose?'<div id="rose"></div>':''}<div class="instruments">${list.map(instrument).join('')}</div></div>`
     chart()
@@ -319,7 +370,7 @@ function route(){
   stop()
   if(!d || !keys.length || !d.times.length)return
   const [name,query]=location.hash.slice(1).split('?')
-  page=['observations','archive','station',...(d.sky?['almanac']:[]),...(d.archive?['climate']:[])].includes(name)?name:'overview'
+  page=[...document.querySelectorAll('nav a')].some(a=>!a.hidden&&a.hash==='#'+name)?name:'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
   const notice=$('#unavailable')
   if(!notice.hidden){
@@ -393,6 +444,7 @@ async function assemble(manifest,signal) {
 }
 let saved=false
 function connection(){
+  currentMedia()
   const notice=$('#connection')
   notice.hidden=!hosted || (navigator.onLine && !failed)
   notice.textContent=[
@@ -424,7 +476,7 @@ async function load(){
       const manifest=await response.json()
       if(d && paused())return
       if(d && manifest.revision && manifest.revision===d.revision && !failed && keys.length && d.times.length){
-        if(!d.demo && !['archive','climate'].includes(page) && Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1))
+        if(!d.demo && !['archive','climate'].includes(page) && staleReport())
           $('#status').textContent=[tr('Stale report'),tr('Latest observation'),d.timeZone].join(' \u00b7 ')
         return
       }
@@ -439,13 +491,16 @@ async function load(){
     const next=prepare(raw)
     saved=failed=restored
     if(!restored && hosted)void saveRecent(raw)
+    if(!d){
+      hours=Number(next.preferences.chart_hours)||24
+      compare=next.preferences.compare===true
+    }
     d=next
-    $('#climateLink').hidden=!d.archive
+    configureStation()
     if(!d.archive || !d.times.length || !d.order.length){
       mountAtlas($('#atlas'),null)
       $('#atlas').hidden=true
     }
-    $('#skyLink').hidden=!d.sky
     keys=d.order
     $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
@@ -527,6 +582,6 @@ if(hosted){
   window.addEventListener('online',refresh)
   window.addEventListener('pageshow',event=>{if(event.persisted)refresh()})
   $('dialog').addEventListener('close',()=>{if(failed)refresh()})
-  setInterval(refresh,60000)
+  poll=setInterval(refresh,60000)
 }
 load()

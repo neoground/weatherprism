@@ -1,6 +1,6 @@
 # Configuring a station
 
-The generator reads the merged skin options. Start with [skin.conf](../skin/skin.conf) in a disposable installation. This example replaces its WeatherPrism section. Keep the generator and asset sections. Real WeeWX installation and merge behavior still require verification.
+The generator reads the merged skin options. Start with [skin.conf](../skin/skin.conf) in a disposable installation. This example replaces its WeatherPrism section. Keep the generator and asset sections. WeeWX 5.6.0 extension installation and merged report overrides have been tested with a disposable SQLite station on Windows. See [station settings](station-settings.md) for the full iteration 09 options and [examples](../examples) for partial overlays.
 
 ```ini
 [WeatherPrism]
@@ -35,7 +35,7 @@ The generator reads the merged skin options. Start with [skin.conf](../skin/skin
 ## Adding an observation
 
 1. Confirm a numeric archive column exists. Keys start with a letter and contain only ASCII letters, numbers and underscores. Computed-only XTypes, arrays, string states and live console packets need a separate adapter.
-2. Add the ID to publish in the desired order. Configuration alone never adds a value. The first six or eight supporting instruments follow this order. The chart selector includes every present published channel. Station groups technical channels first. Setting section to Station removes a supporting instrument from the environmental list. Dedicated temperature, wind and rain positions use their canonical IDs.
+2. Add the ID to publish in the desired order. Configuration alone never adds a value. In auto mode the first six or eight supporting instruments follow this order. Set instruments for an explicit list. The chart selector includes every present published channel. Station groups technical channels first. Setting section to Station removes a supporting instrument from the environmental list. Dedicated temperature, wind and rain positions use their canonical IDs.
 3. See [registry.py](../bin/user/weatherprism/registry.py) for built-ins and numbered families. Examples include extraTemp12, extraHumid7, leafWet2, leafTemp1, soilTemp3 and soilMoist4. Built-in display labels and decimal places can change. Physical definitions remain fixed.
 4. Unknown channels require a unit. Omit target only if stored values already use that unit across the archive. A raw channel rejects mixed WeeWX unit systems. With target, the station must register the observation group and support the requested WeeWX conversion. The operator must verify that the target and displayed unit agree. Missing or invalid conversion fails the report to preserve the previous publication.
 5. The default scalar kind displays samples without inferring an aggregation. Use state for discrete dot plots and technical for diagnostic signals. Recognized physical kinds include temperature (°C), humidity (%), pressure (hPa), wind (m/s), direction (° from north), amount (mm per interval), rate (mm/h), solar (W/m²), uv (UVI), soil, height and air. Never mark cumulative counters as interval amounts. Set digits from 0 to 6. Check one known sample, its unit and its chart before enabling a new sensor.
@@ -46,7 +46,7 @@ See [language and unit defaults](localization.md) for presets, overrides, transl
 
 ## Almanac
 
-The 0.4.0a1 report starts with almanac = false. To enable it, set almanac = true beside time_zone inside [WeatherPrism] in skin.conf. In weewx.conf the matching nested section is [StdReport] → [[WeatherPrism]] → [[[WeatherPrism]]]. Verify the IANA timezone and station coordinates first. PyEphem and timezone data must be available. Coordinates are used locally. Published events and angles can reveal approximate location. Disabling astronomy requires a successful regeneration and review of cached and remote files. The archive field for outdoor wet-bulb temperature in WeeWX 5.6.0 is outWetbulb.
+The report starts with almanac = false. To enable it, set almanac = true beside time_zone inside [WeatherPrism] in skin.conf. In weewx.conf the matching nested section is [StdReport] → [[WeatherPrism]] → [[[WeatherPrism]]]. Verify the IANA timezone and station coordinates first. PyEphem and timezone data must be available. Coordinates are used locally. Published events and angles can reveal approximate location. Disabling astronomy requires a successful regeneration and review of cached and remote files. The archive field for outdoor wet-bulb temperature in WeeWX 5.6.0 is outWetbulb.
 
 
 ## Historical publication

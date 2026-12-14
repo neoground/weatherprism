@@ -1,0 +1,59 @@
+# Internal station settings reference · 0.9.0a1
+
+The extension installs disabled. Start from [skin.conf](../skin/skin.conf). For a specific station put overrides in the existing report stanza of weewx.conf. Do not copy duplicate section headers into an existing stanza. The following example retains the disabled state for review.
+
+```ini
+[StdReport]
+    [[WeatherPrism]]
+        enable = false
+        [[[WeatherPrism]]]
+            public_name = Orchard station
+            time_zone = Europe/Berlin
+            description = "Garden, west slope"
+            language = de
+            primary = barometer
+            instruments = outTemp, outHumidity, radiation, UV
+            [[[[Webcam]]]]
+                enabled = true
+                source = media/garden.jpg
+                label = West garden
+                label_de = Westgarten
+                alt = Camera facing west over the orchard
+                alt_de = Blick nach Westen über die Obstwiese
+                refresh_seconds = 300
+            [[[[Radar]]]]
+                enabled = true
+                animated = true
+                source = media/radar.gif
+                poster = media/radar.png
+                attribution = Example operator
+                link = https://example.org/
+                refresh_seconds = 600
+```
+
+Skin configuration uses two fewer bracket levels. The [six profiles](../examples) are partial skin overlays, not standalone installations. Merge one into fresh defaults and review the allowed fields. Keep Generators and CopyGenerator intact. The generator does not copy custom media. Provision the files separately under the published station directory. Never point them at protected resources.
+
+## Precedence and publication
+
+WeeWX merges the report over the skin defaults. The generator reads the merged WeatherPrism section, checks known values and projects selected fields into public JSON. The browser applies saved visitor choices over station defaults for language, region, clock, units, downloads and appearance. Restore station defaults in Preferences to retest changes. Navigation and publication remain operator decisions. Chart period and comparison initialize on load. A replay URL can override them.
+
+- public_name and time_zone map to station and timeZone. UTC is the shipping default. Set an IANA zone before the first historical build. description, location, owner, website and logo are optional public identity fields. Quote any text containing commas. The WeatherPrism application identity stays visible.
+- publish is the only permission list for recent numeric channels. archive_fields further restricts long history. No display option revokes JSON access. Review existing files, other hosts and cached copies when withdrawing previously public data. See [sensor and archive rules](configuration.md) for registry metadata, conversion targets, archive_revision and corrections.
+- pages sets order and visibility. Include overview and observations for replay. station, archive, climate and almanac are optional. Climate needs Archive. Almanac and Climate also require the corresponding data. Hiding a page does not disable generation.
+- primary selects the lead reading and initial chart. If absent, the display falls back to available observations. A rain primary is interval rain. The dedicated rain summary normally shows the observed daily sum. instruments controls the supporting list on Overview only. Use auto for responsive selection, none to omit it, or unique published IDs in display order. Explicit lists can include telemetry. Absent archive columns are skipped. Data for available channels remains selectable in charts.
+- chart_hours accepts 3, 24 (default), 72 or 168. compare defaults to false and applies only to compatible pairs. refresh_seconds accepts 15–3600 with default 60. stale_intervals accepts 1–48 with default 2, multiplied by the last archive interval. These are browser settings and cannot change the WeeWX archive cadence.
+- theme accepts auto, light or dark. density accepts experience or compact. accent accepts teal, violet, rose or amber. [Localization](localization.md) covers language, region, clock, preset, per-group units and downloads. Keep settings.py choices aligned with frontend/locale.ts when extending profiles. Unknown language codes with valid syntax fall back to the available frontend choices.
+- almanac defaults to false. hemisphere, climate_profile and rain_break_minutes feed [weather analysis](conditions.md). Station coordinates are not passed as identity fields. Computed sky positions can reveal approximate location.
+- scene_package is a lowercase local ID, default robins-retreat. scene_mode accepts off, static or animated. These are reserved inputs for iteration 15. Only the synthetic preview has concept art today. Selecting animated does not install a renderer.
+
+## Media lifecycle
+
+Webcam and Radar are independent. Both default to disabled. Disabled sections omit all URLs from the manifest. Enabled slots appear in preferences.media under their case-sensitive names. The API uses source, refresh in seconds, optional attribution and link, label and alt with optional language suffixes such as _de. A poster indicates user-started animation. Set animated = true only for Radar and supply a distinct still poster. Supply a genuine still for all non-animated sources. Formats depend on browser image support. No live video, HTML embeds or provider integrations.
+
+The slots appear only on Overview while following Latest with a successful report. They can still show current imagery when a station report is old. Loaded indicates browser image load time displayed in the station zone, never capture time. The camera and radar do not contribute to condition inference. Selecting any historical interval, even the final sample, removes both slots. Leaving the viewport stops playback. Returning shows the still again. Images time out after 15 seconds and retry at their configured interval (30–86400 seconds, default 300, shipped radar override 600). Motion always requires an explicit action.
+
+Ordinary same-origin URLs without a query receive a wp_frame parameter. External URLs and existing queries remain unchanged and depend on provider cache headers. Use public HTTPS or station-relative paths, no credentials or private tokens. The browser requests media directly and suppresses the referrer. Providers may see visitor IP addresses. Review consent, attribution, image rights, allowed refresh rates and hosting policy. Offline snapshots omit media settings and logo. The worker does not precache custom media. Browser HTTP caches remain independent.
+
+## Diagnostics
+
+Check generator logs for WeatherPrism paths. Unknown keys generate warnings. Invalid known selections, unsafe URLs and invalid precision stop generation before replacing the current report. A missing published archive column logs a warning on a nonempty archive. A column containing only missing values differs from a missing column. Check case, data binding, schema, unit registration and recent samples. A failed generation can leave earlier public files online. Regenerate and verify the actual manifest and browser output after each change.

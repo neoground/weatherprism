@@ -34,6 +34,9 @@ def run(root, archive):
     report["WeatherPrism"] = {"almanac":"true", "time_zone":"Europe/Berlin",
                               "rain_break_minutes":"45", "hemisphere":"north","climate_profile":"temperate",
                               "language":"de", "preset":"marine","pressure":"inHg","clock":"12"}
+    report["WeatherPrism"].update({"instruments": ["rain", "windSpeed"],
+        "chart_hours": "72", "refresh_seconds": "120",
+        "Webcam": {"enabled": "true", "source": "cam.jpg", "alt_de": "Hof"}})
     output = root / report["HTML_ROOT"]
     assert output.resolve().is_relative_to(root)
     info = StationInfo(**cfg["Station"])
@@ -47,6 +50,9 @@ def run(root, archive):
     manifest = json.loads((output / "data/current.json").read_bytes())
     assert manifest["preferences"]["rain_break_minutes"] == 45
     assert manifest["preferences"]["climate_profile"] == "temperate"
+    assert manifest["preferences"]["instruments"] == ["rain", "windSpeed"]
+    assert manifest["preferences"]["refresh_seconds"] == 120
+    assert manifest["preferences"]["media"]["Webcam"]["alt_de"] == "Hof"
     assert manifest["preferences"]["language"] == "de"
     assert manifest["preferences"]["preset"] == "marine"
     assert manifest["preferences"]["pressure"] == "inHg"
@@ -81,6 +87,12 @@ def run(root, archive):
     assert "solarDays" not in updated and "positions" not in second
     assert not (output / "data/recent" / manifest["chunks"][0]["file"]).exists()
     from user.weatherprism.report import convert
+    from user.weatherprism.registry import CHANNELS
+    from math import isfinite
+    for field, (_, target, *_) in CHANNELS.items():
+        for system in (weewx.US, weewx.METRIC, weewx.METRICWX):
+            assert isfinite(convert({"usUnits": system, field: 1}, field, target)), (field, system)
+    print("Verified conversion availability for", len(CHANNELS), "named sensors")
     for system, speed, rain in [(weewx.METRIC,36,1),(weewx.METRICWX,10,10)]:
         row = dict(usUnits=system, windSpeed=speed, rain=rain)
         assert abs(convert(row,"windSpeed","meter_per_second")-10)<.001

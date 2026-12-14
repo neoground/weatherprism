@@ -30,6 +30,20 @@ group("technical", "%", "percent", 0, rxCheckPercent="Reception")
 group("technical", "V", "volt", 2, consBatteryVoltage="Console battery", supplyVoltage="Supply voltage")
 group("air", "µg/m³", "microgram_per_meter_cubed", 1, pm2_5="PM₂.₅", pm10_0="PM₁₀")
 
+group("air", "µg/m³", "microgram_per_meter_cubed", 1,
+      pm1_0="PM₁", no2="Nitrogen dioxide")
+group("scalar", "ppm", "ppm", 2, co="Carbon monoxide", so2="Sulfur dioxide")
+group("scalar", "ppm", "ppm", 0, co2="Carbon dioxide")
+group("scalar", "lux", "lux", 0, illuminance="Illuminance")
+group("scalar", "%", "percent", 0, cloudcover="Cloud cover", snowMoisture="Snow moisture")
+group("scalar", "s", "second", 0, sunshineDur="Sunshine duration", rainDur="Rain duration")
+group("scalar", "dB", "dB", 1, noise="Noise level")
+group("technical", "V", "volt", 2, referenceVoltage="Reference voltage", heatingVoltage="Heater voltage")
+group("temperature", "°C", "degree_C", 1, heatingTemp="Heater temperature", THSW="THSW index")
+group("distance", "km", "km", 2, windrun="Wind run")
+group("amount", "mm", "mm", 2, hail="Interval hail", snow="Interval snow")
+group("rate", "mm/h", "mm_per_hour", 1, hailRate="Hail rate", snowRate="Snow rate")
+
 SERIES = {
     "extraTemp": ("Auxiliary temperature", "outTemp"),
     "soilTemp": ("Soil temperature", "outTemp"),
