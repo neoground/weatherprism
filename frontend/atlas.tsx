@@ -160,13 +160,20 @@ function RainPath({years,all}:{years:string[];all:Record<string,Day[]>}){
   </section>
 }
 
-function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:string,m:number,k:string)=>void}){
+type Selection={year:string;month:number;channel:string}
+function navigate(view:'archive'|'climate',year:string,month:number,channel:string){
+  const period=month?year+'-'+pad(month):year
+  location.hash=view+'?'+new URLSearchParams({period,sensor:channel})
+}
+
+function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,Day[]>;p:Props;open:(year:string,m:number,k:string)=>void}){
   const months=monthLabels()
   const years=Object.keys(p.archive.years).sort()
   const rows=years.flatMap(y=>all[y])
   const temp=p.archive.sensors.outTemp
   const rain=p.archive.sensors.rain
-  const [channel,setChannel]=useState(temp?'outTemp':rain?'rain':Object.keys(p.archive.sensors)[0])
+  const {channel,year,month}=selection
+  const setChannel=(k:string)=>navigate('climate',year,month,k)
   const sensor=p.archive.sensors[channel]
   const {unit,fmt}=display(sensor,p)
   const amount=sensor.kind==='amount'
@@ -185,7 +192,7 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
     <p>{tr("Station history · complete days only for records and thresholds · not a climate normal")}</p>
     {amount?<p>{tr("Largest complete daily amount")} · {wet?fmt(wet.values[channel].sum)+' '+unit+' · '+isoDay(wet.date):tr("Unavailable")}</p>:
     <Totals s={records} expected={years.reduce((a,y)=>a+countDays(y),0)} sensor={sensor} p={p}/>}
-    <ClimateLens all={all} years={years} sensor={sensor} channel={channel} zone={p.zone} open={open}/>
+    <ClimateLens year={year} month={month} select={(y,m)=>navigate('climate',y,m,channel)} all={all} years={years} sensor={sensor} channel={channel} zone={p.zone} open={open}/>
     <div class="climatePair">
     <section class="atlasPanel"><h2>{sensorLabel(sensor)} · {amount?tr("monthly sum"):tr("monthly mean")} ({unit})</h2>
     <p>{tr("Select a month to inspect its days · incomplete months are hatched")}</p>
@@ -231,13 +238,21 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
 function Atlas(p:Props){
   const months=monthLabels()
   const years=Object.keys(p.archive.years).sort()
-  const [year,setYear]=useState(years.at(-1)!)
-  const [month,setMonth]=useState(0)
-  const [key,setKey]=useState(p.archive.sensors.outTemp?'outTemp':Object.keys(p.archive.sensors)[0])
+  const params=new URLSearchParams(location.hash.split('?')[1])
+  const period=params.get('period')??years.at(-1)!
+  const year=period.slice(0,4)
+  const month=Number(period.slice(5))
+  const sensors=p.archive.sensors
+  const key=params.get('sensor')??(sensors.outTemp?'outTemp':p.climate&&sensors.rain?'rain':Object.keys(sensors)[0])
+  const valid=/^[0-9]{4}(-(0[1-9]|1[0-2]))?$/.test(period) && years.includes(year) && Object.hasOwn(sensors,key)
+  const setYear=(y:string)=>navigate('archive',y,month,key)
+  const setMonth=(m:number)=>navigate('archive',year,m,key)
+  const setKey=(k:string)=>navigate('archive',year,month,k)
   const [all,setAll]=useState<Record<string,Day[]>>({})
   const [failure,setFailure]=useState(false)
   const [retry,setRetry]=useState(0)
   useEffect(()=>{
+    if(!valid)return
     let active=true
     setFailure(false)
     async function read(){
@@ -251,17 +266,17 @@ function Atlas(p:Props){
     }
     read().catch(()=>{if(active)setFailure(true)})
     return ()=>{active=false}
-  },[year,p.climate,retry,JSON.stringify(p.archive.years)])
-  const open=(y:string,m:number,k:string)=>{setYear(y);setMonth(m);setKey(k);location.hash='archive';window.scrollTo(0,0)}
+  },[valid,year,p.climate,retry,JSON.stringify(p.archive.years)])
+  const open=(y:string,m:number,k:string)=>{navigate('archive',y,m,k);window.scrollTo(0,0)}
+  if(!valid)return <p role="status">{tr('This period or observation is unavailable.')} <a href={p.climate?'#climate':'#archive'}>{tr('Show latest year')}</a></p>
   if(failure)return <p role="alert">{tr("Could not read the archive.")} <button onClick={()=>setRetry(retry+1)}>{tr("Retry")}</button></p>
   if(!all[year] || (p.climate && years.some(y=>!all[y])))return <p role="status">{tr("Reading station history…")}</p>
-  if(p.climate)return <Climate all={all} p={p} open={open}/>
+  if(p.climate)return <Climate selection={{year,month,channel:key}} all={all} p={p} open={open}/>
   const days=all[year].filter(d=>!month||mm(d)===month)
   const sensor=p.archive.sensors[key]
   const {fmt,unit}=display(sensor,p)
   const expected=month?size(year,month):countDays(year)
   const amount=sensor.kind==='amount'
-  const period=month?year+'-'+pad(month):year
   const cols=Array.from({length:month?expected:12},(_,i)=>{
     const id=period+'-'+pad(i+1)
     const future=year===years.at(-1) && id>all[year].at(-1)!.date

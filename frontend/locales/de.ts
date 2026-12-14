@@ -2,6 +2,9 @@ export default {
   name:'Deutsch',locale:'de-DE',
   directions:'N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW'.split(' '),
   messages:{
+  "This period or observation is unavailable.": "Dieser Zeitraum oder Messwert ist nicht verfügbar.",
+  "Show latest year": "Neuestes Jahr anzeigen",
+  "Reset explorer": "Klimaauswahl zurücksetzen",
   "Retained span through selection": "Zeitraum bis zur Auswahl",
   "Archive gaps": "Archivlücken",
   "Last reported": "Zuletzt erfasst",

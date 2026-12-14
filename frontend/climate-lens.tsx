@@ -5,6 +5,7 @@ import './climate-lens.css'
 
 type Sensor={label:string;kind:string;unit:string;digits:number}
 type Props={all:Record<string,Day[]>;years:string[];channel:string;sensor:Sensor;zone:string;
+  year:string;month:number;select:(year:string,month:number)=>void
   open:(year:string,m:number,key:string)=>void}
 
 function Rose({bins,count}:{bins:number[];count:number}){
@@ -33,10 +34,9 @@ function Rose({bins,count}:{bins:number[];count:number}){
     </div></section>
 }
 
-export function ClimateLens({all,years,channel,sensor,zone,open}:Props){
+export function ClimateLens({all,years,channel,sensor,zone,open,year,month,select}:Props){
   const newest=years.at(-1)!
-  const [year,setYear]=useState(newest)
-  const [month,setMonth]=useState(0)
+  const setMonth=(m:number)=>select(year,m)
   const [balance,setBalance]=useState(18)
   const [growth,setGrowth]=useState(10)
   function through(y:string){
@@ -48,9 +48,9 @@ export function ClimateLens({all,years,channel,sensor,zone,open}:Props){
   }
   const last=through(year)
   const finalDay=last.date
+  if(month>Number(finalDay.slice(5,7)))return <p role="status">{tr("This period or observation is unavailable.")} <a href="#climate">{tr("Show latest year")}</a></p>
   const choose=(y:string)=>{
-    if(month>Number(through(y).date.slice(5,7)))setMonth(0)
-    setYear(y)
+    select(y,month>Number(through(y).date.slice(5,7))?0:month)
   }
   const chart=measure(sensor),amount=sensor.kind==='amount'
   const cycle=annualCycle(all,year,channel,amount)
@@ -90,6 +90,7 @@ export function ClimateLens({all,years,channel,sensor,zone,open}:Props){
       <select aria-label={tr('Report month')} value={month} onChange={e=>setMonth(+e.currentTarget.value)}>
         <option value="0">{tr('Year to last observation')}</option>
         {months().map((m,i)=><option value={i+1} disabled={i+1>Number(finalDay.slice(5,7))}>{m}</option>)}</select>
+      <button onClick={()=>{setBalance(18);setGrowth(10);location.hash='climate'}}>{tr('Reset explorer')}</button>
       <button onClick={()=>open(year,month,channel)}>{tr('Inspect archive')} →</button></div>
     <p>{tr('Through')} {isoDay(new Date(windowFor(year,month,last).stop-86400000).toISOString().slice(0,10))} · {tr('Each index uses complete days only.')}</p>
     <div class="lensGrid">
