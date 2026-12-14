@@ -1,11 +1,21 @@
-import {t as tr,num} from './locale.ts'
+import {t as tr,num,date} from './locale.ts'
 import {render} from 'preact'
 
-type Day = {start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
-type Sky = {days:Day[]; positions:[number,number,number,number,boolean][]}
-type Props = {day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
+type Crossings = Record<'moonrise'|'moonset'|'moonTransit'|'nauticalDawn'|'nauticalDusk'|'astronomicalDawn'|'astronomicalDusk',number|null>
+type Day = Partial<Crossings> & {start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
+type SkyEvent = {kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
+type Sky = {events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean][]}
+type Props = {zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
 
-function SkyView({day,position,stamp,clock,expanded}:Props) {
+function SkyView({day,position,stamp,clock,expanded,events,zone}:Props) {
+  const names={new:tr('New moon'),first:tr('First quarter'),full:tr('Full moon'),last:tr('Last quarter'),
+    equinox:tr('Equinox'),solstice:tr('Solstice')}
+  const upcoming=events?.filter(e=>e.time>stamp)??[]
+  const crossings:[keyof Crossings,string][]=[
+    ['moonrise',tr('Moonrise')],['moonTransit',tr('Lunar transit')],['moonset',tr('Moonset')],
+    ['nauticalDawn',tr('Nautical dawn')],['nauticalDusk',tr('Nautical dusk')],
+    ['astronomicalDawn',tr('Astronomical dawn')],['astronomicalDusk',tr('Astronomical dusk')]
+  ]
   const [alt,az,lunar,lit,waxing]=position
   const phase=lit<0.5?'New moon':lit>99.5?'Full moon':
     (waxing?'Waxing':'Waning')+(lit<49?' crescent':lit>51?' gibbous':' half moon')
@@ -58,12 +68,25 @@ function SkyView({day,position,stamp,clock,expanded}:Props) {
       <p>{num(lit,1)}% {tr("illuminated")} · {tr("Elevation")} {num(lunar,1)}° · {tr(lunar>=0?'Above horizon':'Below horizon')}</p>
       {expanded && <small>{tr("Computed for the selected instant. Illumination describes the lit fraction of the Moon, independent of local cloud cover.")}</small>}
     </div>
+    {expanded && day.moonrise!==undefined && <details class="skyDetails">
+      <summary>{tr('Lunar events, twilight and upcoming dates')}</summary>
+      <div>
+        <section><h3>{tr('Selected station day')}</h3>
+          <dl>{crossings.map(([key,label])=><div key={key}><dt>{label}</dt>
+            <dd>{day[key]==null?tr('No event'):clock(day[key]!)}</dd></div>)}</dl>
+        </section>
+        <section><h3>{tr('After the selected observation')}</h3>
+          <dl>{upcoming.map(e=><div key={e.time}><dt>{names[e.kind]}</dt><dd>{date(e.time,zone,'full')}</dd></div>)}</dl>
+        </section>
+      </div>
+      <small>{tr('Calculated for an unobstructed horizon. Actual visibility depends on terrain and weather.')}</small>
+    </details>}
   </section>
 }
 
 export function showSky(host:HTMLElement, sky:Sky|undefined, index:number, stamp:number,
-                        clock:Props['clock'], expanded:boolean) {
+                        clock:Props['clock'], expanded:boolean, zone:string) {
   const day=sky?.days.find(d=>stamp>=d.start && stamp<d.stop)
   render(day && sky ? <SkyView day={day} position={sky.positions[index]} stamp={stamp}
-    clock={clock} expanded={expanded}/> : null,host)
+    clock={clock} expanded={expanded} zone={zone} events={sky.events}/> : null,host)
 }

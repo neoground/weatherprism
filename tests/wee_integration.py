@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+from unittest.mock import patch
 
 import weecfg
 from weecfg.extension import ExtensionEngine
@@ -68,6 +69,7 @@ def run(root, archive):
     assert abs(block["series"]["outTemp"][0]-10)<.001
     assert abs(block["series"]["rain"][0]-25.4)<.001
     assert "inTemp" not in block["series"]
+    assert "moonTransit" in manifest["solarDays"][0] and len(manifest["skyEvents"]) == 6
     assert len(block["positions"]) == 1 and len(manifest["solarDays"]) == 1
     for name in ("app.js","style.css","NOTICES.txt","prism.svg", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "maskable-512.png"):
         assert (output/name).is_file()
@@ -88,8 +90,14 @@ def run(root, archive):
     second = json.loads((output / "data/recent" / updated["chunks"][0]["file"]).read_bytes())
     assert second["series"]["outTemp"] == [10., 0.]
     assert abs(second["series"]["barometer"][-1]-1013.2)<.2
-    assert "solarDays" not in updated and "positions" not in second
+    assert "skyEvents" not in updated and "solarDays" not in updated and "positions" not in second
     assert not (output / "data/recent" / manifest["chunks"][0]["file"]).exists()
+    report["WeatherPrism"].update({"almanac":"true", "public_name":"Without astronomy"})
+    with patch.dict(sys.modules, {"ephem":None}):
+        StdReportEngine(cfg, info, gen_ts=end+600, first_run=False).run(["WeatherPrism"])
+    fallback = json.loads((output / "data/current.json").read_bytes())
+    assert fallback["station"] == "Without astronomy" and "solarDays" not in fallback
+    assert fallback["chunks"] == updated["chunks"]
     from user.weatherprism.report import convert, report_converter
     cached = report_converter()
     from user.weatherprism.registry import CHANNELS

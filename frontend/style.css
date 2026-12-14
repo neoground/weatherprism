@@ -273,3 +273,10 @@ dialog form>button:last-child{float:right;min-width:100px}
 .panorama #scene{width:100%;height:clamp(150px,21vw,320px);min-height:0}
 .panorama #conditions{display:none}
 .panorama #scene img{object-position:55% 78%}
+.skyDetails{grid-column:1/-1;border-top:1px solid var(--line);padding-top:1em}
+.skyDetails>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--gap)}
+.skyDetails h3{font-size:1em;margin:1.2em 0 .4em}
+.skyDetails dl{margin:0 0 .8em}
+.skyDetails dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2em 1em;border-bottom:1px solid var(--line);padding:.4em 0}
+.skyDetails dt{color:var(--muted)}
+.skyDetails dd{margin:0;font-family:var(--wp-font-data)}

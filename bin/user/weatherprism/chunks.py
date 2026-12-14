@@ -37,6 +37,8 @@ def publish_recent(root, report):
     sky = manifest.pop("sky", None)
     if sky:
         manifest["solarDays"] = sky["days"]
+        if "events" in sky:
+            manifest["skyEvents"] = sky["events"]
     times = report["times"]
     for _, indices in groupby(range(len(times)), key=lambda i: (times[i] - 1) // 86400):
         positions = list(indices)

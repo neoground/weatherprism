@@ -345,7 +345,7 @@ function render(){
     follow?tr('Latest observation'):tr('Historical observation'),d.timeZone].filter(Boolean).join(' · ')
   const w=$('#workspace')
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
-  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview)
+  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview,d.timeZone)
   $('#atlas').hidden=!atlas
   if(atlas){
     w.replaceChildren()
@@ -433,7 +433,7 @@ async function assemble(manifest,signal) {
   if(manifest.schemaVersion!==3 || !Array.isArray(chunks) || chunks.length>8)throw Error('Invalid manifest')
   const next=new Map()
   const data={...manifest,schemaVersion:2,times:[],durations:[],series:Object.fromEntries(order.map(k=>[k,[]]))}
-  if(manifest.solarDays)data.sky={days:manifest.solarDays,positions:[]}
+  if(manifest.solarDays)data.sky={days:manifest.solarDays,events:manifest.skyEvents,positions:[]}
   const blocks=await Promise.all(chunks.map(async ({file})=>{
     if(!/^wp3-[a-f0-9]{64}\.json$/.test(file))throw Error('Invalid chunk name')
     if(cached.has(file))return cached.get(file)

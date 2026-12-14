@@ -34,3 +34,29 @@ class Astronomy(unittest.TestCase):
         self.assertGreater(sky["positions"][0][0],87)
         day=sky["days"][0]
         self.assertAlmostEqual(day["set"]-day["rise"],43200,delta=600)
+
+    def test_extended_against_weewx(self):
+        from weewx.almanac import Almanac
+        stamp = noon(10,11)
+        native = Almanac(stamp,50.3,8.9,pressure=0,horizon=-34/60)
+        sky = almanac([stamp-7*86400,stamp],"Europe/Berlin",50.3,8.9)
+        day = sky["days"][-1]
+        for field, event in (("moonrise", native.moon.rise), ("moonset", native.moon.set),
+                             ("moonTransit",native.moon.transit)):
+            self.assertAlmostEqual(day[field], event.raw, delta=2)
+        self.assertLess(day["astronomicalDawn"],day["nauticalDawn"])
+        self.assertLess(day["nauticalDawn"],day["dawn"])
+        self.assertLess(day["dusk"],day["nauticalDusk"])
+        self.assertLess(day["nauticalDusk"],day["astronomicalDusk"])
+        events = sky["events"]
+        self.assertEqual(events,sorted(events,key=lambda e:e["time"]))
+        new = [e["time"] for e in events if e["kind"]=="new"]
+        self.assertLess(new[0],stamp)
+        self.assertAlmostEqual(new[1],native.next_new_moon.raw,delta=2)
+        full = next(e["time"] for e in events if e["kind"]=="full")
+        self.assertAlmostEqual(full,native.next_full_moon.raw,delta=2)
+
+    def test_no_polar_crossings(self):
+        day = almanac([noon(6,21)],"UTC",89,0)["days"][0]
+        for key in ("moonrise","moonset","nauticalDawn","astronomicalDusk"):
+            self.assertIsNone(day[key])
