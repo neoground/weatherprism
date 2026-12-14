@@ -1,4 +1,5 @@
 """WeeWX boundary. Requires validation on the target station runtime."""
+from functools import cache
 import time
 from pathlib import Path
 
@@ -17,8 +18,23 @@ def convert(record, field, target):
     return weewx.units.convert(reading, target)[0]
 
 
+def report_converter():
+    """Cache source metadata only within a run. Archives may mix unit systems."""
+    @cache
+    def units(system, field):
+        return weewx.units.StdUnitConverters[system].getTargetUnit(field)
+
+    def convert_value(record, field, target):
+        source, group = units(record["usUnits"], field)
+        reading = weewx.units.ValueTuple(record[field], source, group)
+        return weewx.units.convert(reading, target)[0]
+
+    return convert_value
+
+
 class WeatherPrism(weewx.reportengine.ReportGenerator):
     def run(self):
+        convert = report_converter()
         options = self.skin_dict["WeatherPrism"]
         manager = self.db_binder.get_manager(self.skin_dict["data_binding"])
         stamp = self.gen_ts if self.gen_ts is not None else manager.lastGoodStamp()

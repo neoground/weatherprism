@@ -86,11 +86,14 @@ def run(root, archive):
     assert abs(second["series"]["barometer"][-1]-1013.2)<.2
     assert "solarDays" not in updated and "positions" not in second
     assert not (output / "data/recent" / manifest["chunks"][0]["file"]).exists()
-    from user.weatherprism.report import convert
+    from user.weatherprism.report import convert, report_converter
+    cached = report_converter()
     from user.weatherprism.registry import CHANNELS
     from math import isfinite
     for field, (_, target, *_) in CHANNELS.items():
         for system in (weewx.US, weewx.METRIC, weewx.METRICWX):
+            row = {"usUnits": system, field: 1}
+            assert cached(row, field, target) == convert(row, field, target)
             assert isfinite(convert({"usUnits": system, field: 1}, field, target)), (field, system)
     print("Verified conversion availability for", len(CHANNELS), "named sensors")
     for system, speed, rain in [(weewx.METRIC,36,1),(weewx.METRICWX,10,10)]:
