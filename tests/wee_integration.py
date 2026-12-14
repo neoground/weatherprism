@@ -72,11 +72,15 @@ def run(root, archive):
     for name in ("app.js","style.css","NOTICES.txt","prism.svg", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "maskable-512.png"):
         assert (output/name).is_file()
     assert (output / "index.html").exists()
+    assets = {p:p.stat().st_mtime_ns for p in output.iterdir() if p.is_file()}
     with open_manager_with_config(cfg, "wx_binding") as db:
         db.addRecord(dict(dateTime=end+600, usUnits=weewx.US, interval=10,
                           outTemp=32., rain=0., windDir=359., barometer=29.92))
     report["WeatherPrism"]["almanac"] = "false"
     StdReportEngine(cfg, info, gen_ts=end+600, first_run=False).run(["WeatherPrism"])
+    repeated = [p for p,stamp in assets.items() if p.stat().st_mtime_ns != stamp]
+    print("Repeated asset writes", len(repeated), sum(p.stat().st_size for p in repeated))
+    assert not repeated
     updated = json.loads((output / "data/current.json").read_bytes())
     assert updated["archive"]["years"]["2025"] == older.name
     today=json.loads((output/"data/archive"/updated["archive"]["years"]["2026"]).read_bytes())[0]

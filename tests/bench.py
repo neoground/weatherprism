@@ -23,6 +23,8 @@ parser.add_argument("years", type=int, choices=[1, 10, 25])
 parser.add_argument("channels", type=int, choices=[10, 50, 150])
 parser.add_argument("--maria", action="store_true", help="isolated wp_lab container only")
 args = parser.parse_args()
+if args.maria and not (Path("/.dockerenv").exists() and Path("/tmp/wp-disposable").exists()):
+    parser.error("Use a fresh disposable container with the wp-disposable marker")
 step = args.minutes * 60
 end = 1791720000
 count = args.years * 365 * 86400 // step
@@ -62,6 +64,8 @@ with tempfile.TemporaryDirectory() as tmp:
         with weedb.Transaction(db.connection) as cursor:
             for row in records():
                 cursor.execute(sql, row)
+        fixture_peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # Linux process high-water mark includes setup. Reset only this process before each run.
         report = SimpleNamespace(skin_dict=dict(WeatherPrism=options, data_binding="lab", HTML_ROOT=tmp),
                                  config_dict={"WEEWX_ROOT":tmp}, gen_ts=end-step,
                                  db_binder=SimpleNamespace(get_manager=lambda _:db))
@@ -73,17 +77,24 @@ with tempfile.TemporaryDirectory() as tmp:
                 db.connection.execute("UPDATE archive SET outTemp=42 WHERE dateTime=?", (end-30*86400,))
                 options["archive_revision"] = 2
             before = files(root)
+            Path("/proc/self/clear_refs").write_text("5")
             wall, cpu = time.perf_counter(), time.process_time()
             with patch("user.weatherprism.report.time", SimpleNamespace(time=lambda:end+len(phase))):
                 WeatherPrism.run(report)
             elapsed = time.perf_counter()-wall
             cpu = time.process_time()-cpu
+            peak = int(next(line.split()[1] for line in Path("/proc/self/status").read_text().splitlines()
+                            if line.startswith("VmHWM:")))
             after = files(root)
             changed = [p for p in after if before.get(p)!=after[p]]
             manifest = json.loads((root/"data/current.json").read_bytes())
             assert manifest["chunks"][-1]["last"] == report.gen_ts and manifest["archive"]["years"]
+            if phase == "correction":
+                assert any(day["values"]["outTemp"]["high"] == 42
+                           for name in manifest["archive"]["years"].values()
+                           for day in json.loads((root/"data/archive"/name).read_bytes()))
             print(json.dumps(dict(**vars(args), phase=phase, wall=round(elapsed,3), cpu=round(cpu,3),
-                  peakKiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                  fixtureKiB=fixture_peak, peakKiB=peak,
                   total=sum(p.stat().st_size for p in after), writes=len(changed),
                   written=sum(p.stat().st_size for p in changed),
                   recentGzip=sum(len(gzip.compress(p.read_bytes(),6)) for p in after if p.parent.name!="archive"))), flush=True)

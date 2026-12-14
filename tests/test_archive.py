@@ -96,3 +96,19 @@ class HistoryTests(unittest.TestCase):
             redacted=run(2,["rain"])
             self.assertFalse(corrected.exists())
             self.assertNotIn("outTemp",redacted.read_text())
+
+
+class BufferedBackendTests(unittest.TestCase):
+    def test_week_boundary(self):
+        from types import SimpleNamespace
+        from user.weatherprism.archive import historical_records
+        week = 7 * 86400
+        calls = []
+
+        def records(start, stop):
+            calls.append((start, stop))
+            return (t for t in (0, week, week+1, 2*week, 2*week+1) if start<t<=stop)
+
+        manager = SimpleNamespace(connection=SimpleNamespace(dbtype="mysql"), genBatchRecords=records)
+        self.assertEqual(list(historical_records(manager, 0, 2*week+1)), [week, week+1, 2*week, 2*week+1])
+        self.assertEqual(calls, [(0,week), (week,2*week), (2*week,2*week+1)])

@@ -1,5 +1,6 @@
 """Station-calendar daily aggregates. Only the configured historical channels leave the station."""
 import hashlib
+from itertools import chain, groupby
 import json
 import re
 from datetime import datetime, timedelta
@@ -79,12 +80,10 @@ def daily(records, zone, channels, convert):
 def write_years(root, days, zone, channels, version):
     directory = Path(root) / "data/archive"
     directory.mkdir(parents=True, exist_ok=True)
-    years = {}
-    for day in days:
-        years.setdefault(day["date"][:4], []).append(day)
     entries = {}
-    for year, rows in years.items():
-        payload = json.dumps(rows, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
+    # daily() emits chronological station dates. Serialize one year at a time.
+    for year, rows in groupby(days, key=lambda day: day["date"][:4]):
+        payload = json.dumps(list(rows), sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
         name = "year-" + hashlib.sha256(payload).hexdigest() + ".json"
         path = directory / name
         if not path.exists() or path.read_bytes() != payload:
@@ -93,6 +92,17 @@ def write_years(root, days, zone, channels, version):
     return {"years": entries, "zone": zone, "version": version,
             "sensors": {key: {k: v for k, v in spec.items() if k != "target"}
                         for key, spec in channels.items() if key not in ("windDir", "sunshineDur")}}
+
+
+def historical_records(manager, since, stamp):
+    """PyMySQL buffers results. Keep each query to at most one elapsed week."""
+    if getattr(getattr(manager, "connection", None), "dbtype", None) != "mysql":
+        yield from manager.genBatchRecords(since, stamp)
+        return
+    while since < stamp:
+        stop = min(since + 7 * 86400, stamp)
+        yield from manager.genBatchRecords(since, stop)
+        since = stop
 
 
 def aggregate(root, manager, stamp, options, allowed, requested, convert):
@@ -146,8 +156,8 @@ def aggregate(root, manager, stamp, options, allowed, requested, convert):
         prefix = []
         reusable = {}
         since = first-1
-    prefix.extend(daily(manager.genBatchRecords(since, stamp), zone, fields, convert))
-    index = write_years(root, prefix, str(zone), fields, version)
+    days = daily(historical_records(manager, since, stamp), zone, fields, convert)
+    index = write_years(root, chain(prefix, days), str(zone), fields, version)
     index["years"] = {**reusable, **index["years"]}
     index["through"] = stamp
     return index
