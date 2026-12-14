@@ -36,15 +36,16 @@ root sh -c "echo '# local edit' >> $skin/skin.conf; touch $skin/operator.css"
 root sh -c 'sha256sum /etc/weewx/weewx.conf /etc/weewx/skins/WeatherPrism/skin.conf >/tmp/config.hash'
 install_pkg "/tmp/new.$format"
 root sha256sum -c /tmp/config.hash
-if root weectl extension install /tmp/prism.zip --yes >/tmp/wp-guard-"$format" 2>&1; then exit 1; fi
-grep -F 'managed by the OS' /tmp/wp-guard-"$format"
+if guard=$(root weectl extension install /tmp/prism.zip --yes 2>&1); then exit 1; fi
+grep -F 'managed by the OS' <<<"$guard"
 station python3 /tmp/station.py append
 station weectl report run WeatherPrism
 root sh -c 'sha256sum /var/lib/weewx/prism.sdb >/tmp/archive.hash'
 docker exec -u nobody -w "$output" "$cid" python3 -c '
 import json, pathlib, hashlib
 for f in ("index.html","sw.js","app.js"):
-    assert pathlib.Path(f).read_bytes()
+    published=pathlib.Path(f).read_bytes()
+    assert published and published==pathlib.Path("/etc/weewx/skins/WeatherPrism",f).read_bytes()
 d=json.load(open("data/current.json"))
 assert d["station"]=="Museum" and d["chunks"][-1]["last"]==1791720300
 for folder,names in [("recent",[x["file"] for x in d["chunks"]]),("archive",d["archive"]["years"].values())]:

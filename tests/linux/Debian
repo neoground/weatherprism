@@ -1,5 +1,7 @@
 FROM debian:13
 ENV DEBIAN_FRONTEND=noninteractive
+# WeeWX installs a SysV script when systemd is absent. Minimal Debian omits its parent.
+RUN mkdir -p /etc/init.d
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gpg \
  && curl -fsSL https://weewx.com/keys.html -o /tmp/key \
  && gpg --dearmor </tmp/key >/etc/apt/keyrings/weewx.gpg \
