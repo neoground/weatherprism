@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y rpm rpm2cpio cpio
-          python -m pip install -r packaging/requirements.txt
+          python -m pip install -r requirements-linux313.lock
           npm ci --ignore-scripts
       - name: Build and verify
         run: bash scripts/packages.sh

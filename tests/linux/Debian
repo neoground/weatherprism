@@ -1,0 +1,7 @@
+FROM debian:13
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gpg \
+ && curl -fsSL https://weewx.com/keys.html -o /tmp/key \
+ && gpg --dearmor </tmp/key >/etc/apt/keyrings/weewx.gpg \
+ && echo 'deb [arch=all signed-by=/etc/apt/keyrings/weewx.gpg] https://weewx.com/apt/python3 buster main' >/etc/apt/sources.list.d/weewx.list \
+ && apt-get update && apt-get install -y weewx=5.6.0-3

@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import io
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -23,6 +24,10 @@ CONF = SKIN + "/skin.conf"
 MARKER = "/usr/share/doc/weewx-weatherprism/report.conf"
 GUARD = """#!/bin/sh
 set -eu
+if [ -d /etc/weewx/bin/user/installer/WeatherPrism ]; then
+    echo "Remove the WeatherPrism extension with weectl before installing a native package." >&2
+    exit 1
+fi
 if [ ! -f /usr/share/doc/weewx-weatherprism/report.conf ] &&
    { [ -d /etc/weewx/bin/user/weatherprism ] || [ -d /etc/weewx/skins/WeatherPrism ]; }; then
     echo "Existing WeatherPrism installation. Back up overrides and remove the previous installer ownership first." >&2
@@ -50,6 +55,13 @@ def inventory():
 def compressed(files):
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        # dpkg does not synthesize missing parents. Own only our leaf directories.
+        for directory in sorted({str(Path(p).parent) for p in files if p.startswith("/")}):
+            item = tarfile.TarInfo("." + directory)
+            item.type = tarfile.DIRTYPE
+            item.mode = 0o755
+            item.uname = item.gname = "root"
+            tar.addfile(item)
         for path, data in sorted(files.items()):
             item = tarfile.TarInfo("./"+path.lstrip("/"))
             item.size = len(data)
@@ -119,8 +131,12 @@ tar -xzf "%{{SOURCE0}}" -C "%{{buildroot}}"
     if not build:
         return [spec, source]
     with tempfile.TemporaryDirectory() as work:
-        subprocess.run(["rpmbuild", "-bb", "--define", "_topdir "+work,
-                        "--define", "_sourcedir "+str(OUT), str(spec)], check=True)
+        subprocess.run(["rpmbuild", "-bb", "--define", "_dbpath "+work+"/db",
+                        "--define", "_buildhost localhost",
+                        "--define", "use_source_date_epoch_as_buildtime 1",
+                        "--define", "clamp_mtime_to_source_date_epoch 1", "--define", "_topdir "+work,
+                        "--define", "_sourcedir "+str(OUT), str(spec)], check=True,
+                       env={**os.environ, "SOURCE_DATE_EPOCH": "1797206400"})
         built, = Path(work).glob("RPMS/noarch/*.rpm")
         target = OUT / built.name
         target.write_bytes(built.read_bytes())

@@ -38,5 +38,7 @@ class PackageTests(unittest.TestCase):
                         self.assertEqual(archive.extractfile("./conffiles").read().decode().strip(),release.CONF)
                     else:
                         self.assertEqual(data, source.read_bytes())
-                        self.assertEqual({m.name[1:]:archive.extractfile(m).read() for m in archive}, files)
+                        self.assertEqual({m.name[1:]:archive.extractfile(m).read() for m in archive if m.isfile()}, files)
+                        self.assertEqual({m.name[1:] for m in archive if m.isdir()},
+                                         {str(Path(p).parent) for p in files})
             self.assertFalse(stream.read())

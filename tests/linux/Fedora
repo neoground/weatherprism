@@ -1,0 +1,4 @@
+FROM fedora:44
+RUN rpm --import https://weewx.com/keys.html \
+ && printf '[weewx]\nname=weewx\nbaseurl=https://weewx.com/yum/weewx/el9\nenabled=1\ngpgcheck=1\n' >/etc/yum.repos.d/weewx.repo \
+ && dnf -y install weewx-5.6.0-2.el9.noarch

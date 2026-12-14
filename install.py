@@ -1,9 +1,16 @@
+from pathlib import Path
+import sys
+
 from weecfg.extension import ExtensionInstaller
 
 
 def loader():
+    # WeeWX calls configure only after copying files. Check before returning inventory.
+    if (Path("/usr/share/doc/weewx-weatherprism/report.conf").is_file()
+            and any(Path(p).resolve() == Path("/etc/weewx/bin") for p in sys.path)):
+        raise RuntimeError("WeatherPrism is managed by the OS package manager. Remove it first.")
     return ExtensionInstaller(
-        version="0.10.0a1", name="WeatherPrism",
+        version="0.10.0a2", name="WeatherPrism",
         description="WeatherPrism experimental observation report",
         author="Neoground", author_email="",
         config={"StdReport": {"WeatherPrism": {
