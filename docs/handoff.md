@@ -1,24 +1,27 @@
-# Iteration 06 · 14 December 2026
+# Iteration 07 · Language and units · 14 December 2026
 
-**0.6.0a1** adds replay-safe interpretations, detailed instruments, a precipitation event log and historical rain spells. The [operator guide](configuration.md) describes the new preferences. See [methods](conditions.md) for assumptions, thresholds, missing-data policy and links to background references.
+WeatherPrism 0.7.0a1. The [operator and contributor guide](localization.md) covers language packs, presets, regional defaults, numerical conventions and optional display-unit exports. [Earlier setup](iteration-04.md) describes the verified Windows dependency kit. No new package is required.
 
-## Reproduce
+## Verification
 
-Use the [Windows offline setup](iteration-04.md) with the current package and lockfiles. The weather logic is TypeScript running over published columns. No new runtime or network service is required. The station publishes optional preferences in the existing schema 3 manifest. The same code works on the self-contained fixture. The natural-language briefing is currently English only.
+Run the following after restoring the local dependencies and making the isolated Python runtime and Playwright importable.
 
 ```powershell
 python scripts/build.py
 python -m unittest discover -s tests
 npm test
-python tests/wee_integration.py dist/weatherprism-0.6.0a1.zip
+python tests/wee_integration.py dist/weatherprism-0.7.0a1.zip
 $env:INTERCEPT="1"
 node tests/browser.cjs
+node tests/locale.cjs
 ```
 
-All commands passed using the local target-installed WeeWX 5.6.0 and CPython 3.14.11, Node 26.15.0, Chrome 159 and Playwright 1.62.1. The Python suite contains 23 tests. Additional checks cover north wrap and cancellation, coverage, exact and approximate changes, a barometer reversal, wet-bulb inference, low-light suppression, calendar discontinuities, changes to future readings, three rain events shrinking to one on replay, scene timestamps and sparse sensor publication. The Windows-only config test workaround and browser request interception from iteration 04 remain. The demo has 1,005 synthetic recent rows. Its clear-sky reference is illustrative.
+All passed. The Python suite exercised 23 tests. Additional checks covered 232 explicit translation lookups, placeholder consistency, six physical groups, differences versus absolute temperature, Swiss grouping, negative zero, trace rain, DST offsets, unexpected custom units, sensor names, chart geometry and export values. Generated and imported a starter French catalogue with 366 entries in an isolated folder. Only English and German are shipped.
 
-Two station builds matched SHA-256 2a2baf6844966e459e4ca180c4eeb96cf4eb747806e08c1bb1bbf00aec9e7179. Vite reported 33.97 kB gzip JavaScript and 96.82 kB gzip CSS including fonts. These are build measurements, not field performance.
+Chrome verified both the modular preview via intercepted requests and the standalone file. Reviewed German/US and German/metric views including navigation, preferences, archive, climate and observation panels. Tested station-supplied German defaults, individual overrides, region changes independent of language, 12/24-hour clocks, persisted settings, reset and replay continuity. The CSV and JSON tests inspect the blob and browser download event. OS-level save persistence is not verified.
 
-## Review and next work
+WeeWX 5.6.0 with SQLite passed install, report generation, preference propagation, canonical pressure output and uninstall through the extension engine. The Windows test-only configuration backup exception is unchanged. Repeated ZIP builds produced SHA-256 15c49c588ae93dea1745f9c7a58d65d8aced36310fc543d3125f50f81449196a. Vite gzip sizes were 43.06 kB JavaScript and 97.01 kB CSS including bundled Barlow.
 
-The static demo art is unchanged. The renderer now receives the selected structured condition object. Preserve the distinction between observations, inference and decoration when replacing it. The rain calendar in Climate uses all published archive dates. It must remain separate from causal highlights in replay. Review thresholds against representative station deployments before relying on them. Pressure labels describe net changes and reversals, not a standardized forecast product. Long histories, wide sensor profiles and very short intervals still need profiling. Linux CLI, upgrade, MariaDB, real HTTP, additional browser engines, full localization, PWA, final scenery and licensing remain open. No live archive or remote repository was changed.
+## Remaining limits
+
+Language packs target left-to-right interfaces and the shipped Barlow Latin subset. New scripts or more complex plurals need typography, layout and linguistic review. The date/number locale list does not imply additional translated UIs. API and download field names remain stable. The initial loading shell is English until settings are available. No live station, Linux CLI, upgrade, MariaDB or real HTTP validation in this iteration. Offline PWA, final scenery and licensing remain open.

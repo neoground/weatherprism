@@ -1,3 +1,4 @@
+import {t as tr,num,date,months as monthLabels,measure,threshold,rainScale,isoDay,sensorLabel,exportScale} from './locale.ts'
 import {render} from 'preact'
 import {useEffect,useState} from 'preact/hooks'
 import './atlas.css'
@@ -9,7 +10,6 @@ type Sensor={label:string;kind:string;unit:string;digits:number}
 type Index={years:Record<string,string>; sensors:Record<string,Sensor>}
 type Props={archive:Index; embedded?:Record<string,Day[]>; climate:boolean; temp:string;speed:string
   station:string;zone:string;demo:boolean; recent:Record<string,number>;color:(kind:string,v:number)=>string}
-const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 const pad=(n:number)=>String(n).padStart(2,'0')
 const size=(year:string,m:number)=>new Date(Date.UTC(+year,m,0)).getUTCDate()
 const countDays=(year:string)=>size(year,2)+337
@@ -57,28 +57,26 @@ function summarize(days:Day[],key:string){
 type Summary=ReturnType<typeof summarize>
 type Col=Summary & {name:string;id:string;expected:number;future:boolean}
 function display(sensor:Sensor,p:Props){
-  const fahrenheit=sensor.unit==='°C' && p.temp==='°F',km=sensor.unit==='m/s' && p.speed==='km/h'
-  const unit=fahrenheit?'°F':km?'km/h':sensor.unit
-  const nf=new Intl.NumberFormat(navigator.language,{minimumFractionDigits:sensor.digits,maximumFractionDigits:sensor.digits})
-  const fmt=(v:number)=>Number.isFinite(v)?nf.format(fahrenheit?v*1.8+32:km?v*3.6:v).replace('-','−'):'—'
-  return {unit,fmt}
+  const converted=measure(sensor)
+  return {unit:converted.unit,fmt:(v:number)=>converted.format(v),tick:converted.tick}
 }
-const stamp=(t:number,p:Props)=>t?new Date(t*1000).toLocaleString('en-GB',{timeZone:p.zone,dateStyle:'medium',timeStyle:'short'}):'No reading'
+const stamp=(t:number,p:Props)=>t?date(t,p.zone,'full'):tr('No reading')
+const periodLabel=(s:string)=>s.length===10?isoDay(s):monthLabels()[Number(s.slice(-2))-1]+' '+s.slice(0,4)
 function Columns({cols,sensor,p}:{cols:Col[];sensor:Sensor;p:Props}){
   const {unit,fmt}=display(sensor,p)
   const amount=sensor.kind==='amount'
   const [focus,setFocus]=useState(-1)
   const active=cols[focus]
   const included=cols.filter(c=>c.valid)
-  if(!included.length)return <p>No valid readings in this period.</p>
+  if(!included.length)return <p>{tr("No valid readings in this period.")}</p>
   const bottom=amount?0:Math.min(...included.map(c=>c.low))
   const top=Math.max(bottom+0.01,...included.map(c=>amount?c.total:c.high))
   const y=(n:number)=>100*(n-bottom)/(top-bottom)+'%'
   return <div class="rangePlot">
-    <div class="axis">{[4,3,2,1,0].map(n=><span>{fmt(bottom+(top-bottom)*n/4)}</span>)}</div>
+    <div class="axis">{[4,3,2,1,0].map(n=><span>{measure(sensor).tick(bottom+(top-bottom)*n/4,(top-bottom)/4)}</span>)}</div>
     <div class="columns">{cols.map((c,i)=>{
-      const label= c.future?'Beyond archive':!c.valid?'No data':amount?fmt(c.total):[c.low,c.mean,c.high].map(fmt).join(' / ')
-      return <button aria-label={c.id+' '+label+' '+unit} key={c.id}
+      const label= c.future?tr("Beyond archive"):!c.valid?tr("No data"):amount?fmt(c.total):[c.low,c.mean,c.high].map(fmt).join(' / ')
+      return <button aria-label={periodLabel(c.id)+' '+label+' '+unit} key={c.id}
         onFocus={()=>setFocus(i)} onClick={()=>setFocus(i)} onPointerEnter={()=>setFocus(i)}
         class={focus===i?'hotCol':''}>
         {c.future?<i class="beyond"/>:c.valid?(amount?<i class="amount" style={{height:y(c.total),background:p.color('amount',c.total/c.valid*86400)}}/>:
@@ -88,27 +86,28 @@ function Columns({cols,sensor,p}:{cols:Col[];sensor:Sensor;p:Props}){
         <small>{c.name}</small>
       </button>
     })}</div>
-    <div class="plotReadout">{active?<>{active.id} · {active.future?'Beyond latest observation':!active.valid?'No samples':amount?fmt(active.total)+' '+unit:
-      'Low '+fmt(active.low)+' · Mean '+fmt(active.mean)+' · High '+fmt(active.high)+' '+unit} · {active.complete}/{active.expected} complete days</>:
-      <>Select a column for details · {amount?'Observed sum':'Low to high · dot marks weighted mean'} · △ partial · × missing</>}</div>
+    <div class="plotReadout">{active?<>{periodLabel(active.id)} · {active.future?tr("Beyond latest observation"):!active.valid?tr("No samples"):amount?fmt(active.total)+' '+unit:
+      tr("Low")+' '+fmt(active.low)+' · '+tr('Mean')+' '+fmt(active.mean)+' · '+tr("High")+' '+fmt(active.high)+' '+unit} · {active.complete}/{active.expected} {tr("complete days")}</>:
+      <>{tr("Select a column for details")} · {amount?tr("Observed sum"):tr("Low to high · dot marks weighted mean")} · △ {tr("partial")} · × {tr("missing")}</>}</div>
   </div>
 }
 
 function Totals({s,expected,sensor,p}:{s:Summary;expected:number;sensor:Sensor;p:Props}){
   const {unit,fmt}=display(sensor,p)
-  const entries=sensor.kind==='amount'?[['Observed sum',s.total,'Valid intervals only'] as const]:
-    [['Lowest',s.low,stamp(s.lowAt,p)],['Weighted mean',s.mean,'By interval duration'],['Highest',s.high,stamp(s.highAt,p)]] as const
+  const entries=sensor.kind==='amount'?[[tr("Observed sum"),s.total,tr("Valid intervals only")] as const]:
+    [[tr("Lowest"),s.low,stamp(s.lowAt,p)],[tr("Weighted mean"),s.mean,tr("By interval duration")],[tr("Highest"),s.high,stamp(s.highAt,p)]] as const
   return <div class="totals">{entries.map(([label,value,note])=><div><span>{label}</span>
     <strong style={{color:p.color(sensor.kind,value)}}>{fmt(value)} <small>{unit}</small></strong><small>{note}</small></div>)}
-    <div><span>Complete days</span><strong>{s.complete} <small>/ {expected}</small></strong><small>{s.count.toLocaleString()} observations</small></div>
+    <div><span>{tr("Complete days")}</span><strong>{s.complete} <small>/ {expected}</small></strong><small>{num(s.count)} {tr("observations")}</small></div>
   </div>
 }
 
 function save(p:Props,cols:Col[],sensor:Sensor,key:string,period:string){
   const amount=sensor.kind==='amount'
+  const {convert,unit}=exportScale(sensor)
   const rows=cols.filter(c=>!c.future).map(c=>({period:c.id,seconds:c.valid,observations:c.count,completeDays:c.complete,calendarDays:c.expected,
-    ...(amount?{observedSum:c.total}:{min:c.low,max:c.high,mean:c.mean,minAt:c.lowAt||null,maxAt:c.highAt||null})}))
-  const data={station:p.station,demo:p.demo,timeZone:p.zone,observation:key,unit:sensor.unit,rows}
+    ...(amount?{observedSum:convert(c.total)}:{min:convert(c.low),max:convert(c.high),mean:convert(c.mean),minAt:c.lowAt||null,maxAt:c.highAt||null})}))
+  const data={station:p.station,demo:p.demo,timeZone:p.zone,observation:key,unit,rows}
   const link=document.createElement('a')
   link.download='weatherprism-'+period+'-'+key+'.json'
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
@@ -117,8 +116,9 @@ function save(p:Props,cols:Col[],sensor:Sensor,key:string,period:string){
 }
 
 function RainPath({years,all}:{years:string[];all:Record<string,Day[]>}){
+  const months=monthLabels()
   const compare=years.filter(y=>all[y].some(d=>d.values.rain)).slice(-3)
-  if(!compare.length)return <section class="atlasPanel"><h2>Accumulated rain</h2><p>No rainfall readings in the archive.</p></section>
+  if(!compare.length)return <section class="atlasPanel"><h2>{tr("Accumulated rain")}</h2><p>{tr("No rainfall readings in the archive.")}</p></section>
   const lines=compare.map(year=>{
     let total=0,complete=true
     const points:{x:number;y:number;ok:boolean;gap:boolean}[]=[]
@@ -140,10 +140,10 @@ function RainPath({years,all}:{years:string[];all:Record<string,Day[]>}){
   })
   const max=Math.max(1,...lines.map(l=>l.total))
   const inks=['#9175c4','#488eb8','var(--accent)'].slice(-lines.length)
-  return <section class="atlasPanel"><h2>Accumulated rain · mm</h2>
-    <p>Calendar year · dashed after the first gap, showing observed amounts only</p>
-    <svg class="rainPath" viewBox="0 0 680 216" role="img" aria-label="Cumulative observed rainfall by calendar year">
-      {[0,.5,1].map(f=><g><path stroke="var(--line)" d={`M52 ${184-167*f}H660`}/><text x="44" text-anchor="end" y={188-167*f}>{(max*f).toFixed(1)}</text></g>)}
+  return <section class="atlasPanel"><h2>{tr("Accumulated rain")} · {rainScale().unit}</h2>
+    <p>{tr("Calendar year · dashed after the first gap, showing observed amounts only")}</p>
+    <svg class="rainPath" viewBox="0 0 680 216" role="img" aria-label={tr("Cumulative observed rainfall by calendar year")}>
+      {[0,.5,1].map(f=><g><path stroke="var(--line)" d={`M52 ${184-167*f}H660`}/><text x="44" text-anchor="end" y={188-167*f}>{rainScale().format(max*f)}</text></g>)}
       {months.map((m,i)=><text x={52+608*i/12} y="207">{m}</text>)}
       {lines.map(({points},i)=>{
         const split=points.findIndex(q=>!q.ok)
@@ -154,12 +154,13 @@ function RainPath({years,all}:{years:string[];all:Record<string,Day[]>}){
         </g>
       })}
     </svg>
-    <div class="rainLegend">{lines.map((l,i)=><span style={{borderColor:inks[i]}}>{l.year} · {l.readings?l.total.toFixed(1)+' mm'+(!l.complete?'*':''):'Unavailable'}</span>)}</div>
-    <small>* Incomplete coverage · lines end at the last recorded rainfall interval, including dry intervals.</small>
+    <div class="rainLegend">{lines.map((l,i)=><span style={{borderColor:inks[i]}}>{l.year} · {l.readings?rainScale().format(l.total)+' '+rainScale().unit+(!l.complete?'*':''):tr("Unavailable")}</span>)}</div>
+    <small>{tr("* Incomplete coverage · lines end at the last recorded rainfall interval, including dry intervals.")}</small>
   </section>
 }
 
 function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:string,m:number,k:string)=>void}){
+  const months=monthLabels()
   const years=Object.keys(p.archive.years).sort()
   const rows=years.flatMap(y=>all[y])
   const temp=p.archive.sensors.outTemp
@@ -177,22 +178,22 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
   const cutoff=end.toISOString().slice(5,10)
   const wet=amount?[...valid].sort((a,b)=>b.values[channel].sum-a.values[channel].sum)[0]:null
   return <>
-    <div class="atlasHead"><h2>Station climate · {years[0]}–{years.at(-1)}</h2>
-    <select aria-label="Climate observation" value={channel} onChange={e=>setChannel(e.currentTarget.value)}>
-      {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{s.label}</option>)}</select></div>
-    <p>Station history · complete days only for records and thresholds · not a climate normal</p>
-    {amount?<p>Largest complete daily amount · {wet?fmt(wet.values[channel].sum)+' '+unit+' on '+wet.date:'Unavailable'}</p>:
+    <div class="atlasHead"><h2>{tr("Station climate")} · {years[0]}–{years.at(-1)}</h2>
+    <select aria-label={tr("Climate observation")} value={channel} onChange={e=>setChannel(e.currentTarget.value)}>
+      {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{sensorLabel(s)}</option>)}</select></div>
+    <p>{tr("Station history · complete days only for records and thresholds · not a climate normal")}</p>
+    {amount?<p>{tr("Largest complete daily amount")} · {wet?fmt(wet.values[channel].sum)+' '+unit+' · '+isoDay(wet.date):tr("Unavailable")}</p>:
     <Totals s={records} expected={years.reduce((a,y)=>a+countDays(y),0)} sensor={sensor} p={p}/>}
     <div class="climatePair">
-    <section class="atlasPanel"><h2>{sensor.label} · {amount?'monthly sum':'monthly mean'} ({unit})</h2>
-    <p>Select a month to inspect its days · incomplete months are hatched</p>
+    <section class="atlasPanel"><h2>{sensorLabel(sensor)} · {amount?tr("monthly sum"):tr("monthly mean")} ({unit})</h2>
+    <p>{tr("Select a month to inspect its days · incomplete months are hatched")}</p>
     <div class="scroll"><div class="heat" style={{'--years':years.length}}><span/>{months.map(m=><span>{m}</span>)}
     {years.map(y=><><button class="yearLabel" onClick={()=>open(y,0,channel)}>{y}</button>{months.map((m,i)=>{
       const s=summarize(all[y].filter(d=>mm(d)===i+1),channel)
       const value=amount?s.total:s.mean, ok=s.complete===size(y,i+1)
       const beyond=y+'-'+pad(i+1)>last.date.slice(0,7)
       const text=ok?fmt(value):beyond?'':'—'
-      if(beyond)return <span class="beyond" aria-label="Beyond latest observation"/>
+      if(beyond)return <span class="beyond" aria-label={tr("Beyond latest observation")}/>
       return <button class={ok?'':'incomplete'} aria-label={m+' '+y+' '+text+' '+unit}
         onClick={()=>open(y,i+1,channel)} style={ok?{'--cell':p.color(sensor.kind,amount?value/size(y,i+1):value)}:{}}>{text}</button>
     })}</>)}</div></div></section>
@@ -200,9 +201,9 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
     </div>
     {rain && <RainCalendar years={years} all={all} open={open}/>}
     {end.getUTCFullYear()===Number(years.at(-1)) && <section class="atlasPanel">
-    <h2>Through {end.getUTCDate()} {months[end.getUTCMonth()]} · {sensor.label}</h2>
-    <p>From 1 January to the same calendar date each year. Only complete periods are compared.</p>
-    <div class="scroll"><table><thead><tr><th>Year</th><th>Complete days</th><th>{amount?'Sum':'Weighted mean'} ({unit})</th><th>{amount?'Wettest day':'Minimum'}</th><th>{amount?'Wet days ≥ 1 mm':'Maximum'}</th></tr></thead>
+    <h2>{tr("Through")} {end.getUTCDate()} {months[end.getUTCMonth()]} · {sensorLabel(sensor)}</h2>
+    <p>{tr("From 1 January to the same calendar date each year. Only complete periods are compared.")}</p>
+    <div class="scroll"><table><thead><tr><th>{tr("Year")}</th><th>{tr("Complete days")}</th><th>{amount?tr("Sum"):tr("Weighted mean")} ({unit})</th><th>{amount?tr("Wettest day"):tr("Minimum")}</th><th>{amount?tr('Wet days')+' ≥ '+threshold('amount',1):tr("Maximum")}</th></tr></thead>
     <tbody>{years.map(y=>{
       const finish=y+'-'+cutoff
       const target=new Date(finish+'T00:00:00Z')
@@ -215,8 +216,8 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
         <td>{ok?fmt(amount?Math.max(...period.map(d=>d.values[channel].sum)):s.low):'—'}</td>
         <td>{ok?(amount?period.filter(d=>d.values[channel].sum>=1).length:fmt(s.high)):'—'}</td></tr>
     })}</tbody></table></div></section>}
-    {temp && <section class="atlasPanel"><h2>Temperature thresholds</h2><p>Counts use complete station days. Partial years are included with their denominator.</p>
-    <div class="scroll"><table><thead><tr><th>Year</th><th>Complete days</th><th>Frost · min &lt; {p.temp==='°F'?'32°F':'0°C'}</th><th>Ice · max &lt; {p.temp==='°F'?'32°F':'0°C'}</th><th>Summer · max ≥ {p.temp==='°F'?'77°F':'25°C'}</th><th>Hot · max ≥ {p.temp==='°F'?'86°F':'30°C'}</th></tr></thead>
+    {temp && <section class="atlasPanel"><h2>{tr("Temperature thresholds")}</h2><p>{tr("Counts use complete station days. Partial years are included with their denominator.")}</p>
+    <div class="scroll"><table><thead><tr><th>{tr("Year")}</th><th>{tr("Complete days")}</th><th>{tr("Frost · min")} &lt; {threshold('temperature',0)}</th><th>{tr("Ice · max")} &lt; {threshold('temperature',0)}</th><th>{tr("Summer · max")} ≥ {threshold('temperature',25)}</th><th>{tr("Hot · max")} ≥ {threshold('temperature',30)}</th></tr></thead>
     <tbody>{years.map(y=>{
       const v=all[y].filter(d=>d.values.outTemp?.valid===d.length&&!d.values.outTemp.crossing).map(d=>d.values.outTemp)
       return <tr><td><button onClick={()=>open(y,0,'outTemp')}>{y}</button></td><td>{v.length} / {countDays(y)}</td>
@@ -226,6 +227,7 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
 }
 
 function Atlas(p:Props){
+  const months=monthLabels()
   const years=Object.keys(p.archive.years).sort()
   const [year,setYear]=useState(years.at(-1)!)
   const [month,setMonth]=useState(0)
@@ -249,8 +251,8 @@ function Atlas(p:Props){
     return ()=>{active=false}
   },[year,p.climate,retry,JSON.stringify(p.archive.years)])
   const open=(y:string,m:number,k:string)=>{setYear(y);setMonth(m);setKey(k);location.hash='archive';window.scrollTo(0,0)}
-  if(failure)return <p role="alert">Could not read the archive. <button onClick={()=>setRetry(retry+1)}>Retry</button></p>
-  if(!all[year] || (p.climate && years.some(y=>!all[y])))return <p role="status">Reading station history…</p>
+  if(failure)return <p role="alert">{tr("Could not read the archive.")} <button onClick={()=>setRetry(retry+1)}>{tr("Retry")}</button></p>
+  if(!all[year] || (p.climate && years.some(y=>!all[y])))return <p role="status">{tr("Reading station history…")}</p>
   if(p.climate)return <Climate all={all} p={p} open={open}/>
   const days=all[year].filter(d=>!month||mm(d)===month)
   const sensor=p.archive.sensors[key]
@@ -265,21 +267,21 @@ function Atlas(p:Props){
       ...summarize(days.filter(d=>d.date.startsWith(id)),key)}
   })
   return <>
-    <div class="atlasHead"><h2>Weather archive</h2>
-      <select aria-label="Year" id="year" value={year} onChange={e=>setYear(e.currentTarget.value)}>{years.map(y=><option>{y}</option>)}</select>
-      <select aria-label="Month" id="month" value={month} onChange={e=>setMonth(+e.currentTarget.value)}>
-        <option value="0">Full year</option>{months.map((m,i)=><option value={i+1}>{m}</option>)}</select>
-      <select id="archiveKey" aria-label="Archive observation" value={key} onChange={e=>setKey(e.currentTarget.value)}>
-        {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{s.label}</option>)}</select>
-      <button onClick={()=>save(p,cols,sensor,key,period)}>JSON ↓</button></div>
+    <div class="atlasHead"><h2>{tr("Weather archive")}</h2>
+      <select aria-label={tr("Year")} id="year" value={year} onChange={e=>setYear(e.currentTarget.value)}>{years.map(y=><option>{y}</option>)}</select>
+      <select aria-label={tr("Month")} id="month" value={month} onChange={e=>setMonth(+e.currentTarget.value)}>
+        <option value="0">{tr("Full year")}</option>{months.map((m,i)=><option value={i+1}>{m}</option>)}</select>
+      <select id="archiveKey" aria-label={tr("Archive observation")} value={key} onChange={e=>setKey(e.currentTarget.value)}>
+        {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{sensorLabel(s)}</option>)}</select>
+      <button onClick={()=>save(p,cols,sensor,key,period)}>JSON · {exportScale(sensor).unit} ↓</button></div>
     <Totals s={summarize(days,key)} expected={expected} sensor={sensor} p={p}/>
-    <section class="atlasPanel"><h2>{sensor.label} · {month?months[month-1]+' ':''}{year} ({unit})</h2>
+    <section class="atlasPanel"><h2>{sensorLabel(sensor)} · {month?months[month-1]+' ':''}{year} ({unit})</h2>
       <Columns key={period+key} cols={cols} sensor={sensor} p={p}/>
-      <div class="scroll"><table><thead><tr><th>{month?'Day':'Month'}</th>{amount?<th>Observed sum ({unit})</th>:<><th>Low ({unit})</th><th>Weighted mean</th><th>High</th></>}<th>Valid hours</th><th>Complete days</th></tr></thead>
+      <div class="scroll"><table><thead><tr><th>{month?tr("Day"):tr("Month")}</th>{amount?<th>{tr("Observed sum")} ({unit})</th>:<><th>{tr("Low")} ({unit})</th><th>{tr("Weighted mean")}</th><th>{tr("High")}</th></>}<th>{tr("Valid hours")}</th><th>{tr("Complete days")}</th></tr></thead>
       <tbody>{cols.filter(c=>!c.future).map((c,i)=><tr><td>{!month?<button onClick={()=>setMonth(i+1)}>{c.name} ›</button>:
-        p.recent[c.id]!==undefined?<button data-day={p.recent[c.id]}>{c.id} · Replay</button>:c.id}</td>
+        p.recent[c.id]!==undefined?<button data-day={p.recent[c.id]}>{isoDay(c.id)} · {tr("Replay")}</button>:isoDay(c.id)}</td>
         {amount?<td>{fmt(c.total)}</td>:<><td>{fmt(c.low)}</td><td style={{color:p.color(sensor.kind,c.mean)}}>{fmt(c.mean)}</td><td>{fmt(c.high)}</td></>}
-        <td>{(c.valid/3600).toFixed(2)}</td><td>{c.complete} / {c.expected}</td></tr>)}</tbody></table></div>
+        <td>{num(c.valid/3600,2)}</td><td>{c.complete} / {c.expected}</td></tr>)}</tbody></table></div>
     </section>
   </>
 }

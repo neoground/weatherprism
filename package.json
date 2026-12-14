@@ -10,7 +10,8 @@
     "vite": "7.3.8"
   },
   "scripts": {
+    "language": "node scripts/language.mjs",
     "build": "tsc --noEmit && vite build",
-    "test": "node tests/analytics.mjs && node tests/conditions.mjs"
+    "test": "node tests/analytics.mjs && node tests/conditions.mjs && node tests/units.mjs"
   }
 }

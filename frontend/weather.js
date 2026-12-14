@@ -1,3 +1,4 @@
+import {measure,date,directions} from './locale.ts'
 export const esc = value => String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 export const finite = Number.isFinite
 export function prepare(data) {
@@ -6,20 +7,15 @@ export function prepare(data) {
       times.some((t,i)=>!finite(t) || !(durations[i]>0) || (i && t-durations[i]<times[i-1])) ||
       order.some(k=>!/^[A-Za-z][A-Za-z0-9_]*$/.test(k) || !sensors[k] || series[k].length !== times.length ||
         series[k].some(v=>v!==null && !finite(v)))) throw Error('Unsupported report')
-  const format = opts=>new Intl.DateTimeFormat('en-GB',{timeZone,...opts})
-  const date = format({day:'numeric', month:'short',year:'numeric'})
-  const clock = format({hour:'2-digit', minute:'2-digit'})
-  const label = format({weekday:'short',day:'numeric',month:'short'})
-  const day = t=>date.format(t*1000)
-  const days = new Map()
+  const day=t=>date(t,timeZone)
+  const days=new Map()
   times.forEach((t,i)=>{
-    const d=day(t-1)
-    if (!days.has(d)) days.set(d,[])
-    days.get(d).push(i)
+    const label=day(t-1)
+    if(!days.has(label))days.set(label,[])
+    days.get(label).push(i)
   })
-  return {...data,days,day,clock:t=>clock.format(t*1000),label:t=>label.format(t*1000)}
+  return {...data,days,day,clock:t=>date(t,timeZone,'clock'),label:t=>date(t,timeZone,'label')}
 }
-
 export function stats(data,key,indices) {
   const values=data.series[key]
   let lo,hi,total=0,seconds=0,weighted=0,count=0
@@ -37,22 +33,11 @@ export function stats(data,key,indices) {
     sum:count?total:null,seconds,count}
 }
 
-export function scale(sensor, prefs) {
-  let factor=1, offset=0, unit=sensor.unit
-  if(unit==='°C' && prefs.temperature==='°F') {factor=1.8; offset=32; unit='°F'}
-  if(unit==='m/s' && prefs.speed==='km/h') {factor=3.6;unit='km/h'}
-  const number=new Intl.NumberFormat(navigator.language,{
-    minimumFractionDigits:sensor.digits,maximumFractionDigits:sensor.digits
-  })
-  return {unit:esc(unit),tick:(v,step)=>{
-    const decimals=Math.max(0,Math.min(6,Math.ceil(-Math.log10(step*factor))+1))
-    return (v*factor+offset).toLocaleString(navigator.language,{maximumFractionDigits:decimals,useGrouping:false}).replace('-','−')
-  },format:(v,delta=false)=>{
-    if(!finite(v)) return '—'
-    const n=v*factor+(delta?0:offset)
-    if(n>0 && n<0.5*10**-sensor.digits) return '&lt;'+number.format(10**-sensor.digits)
-    return number.format(n).replace('-','−')
-  }}
+export function scale(sensor,prefs){
+  // Compatibility for callers with pre-registry sensor descriptors.
+  const kind=sensor.kind??({'°C':'temperature','m/s':'wind'})[sensor.unit]
+  const m=measure({...sensor,kind},prefs)
+  return {...m,unit:esc(m.unit),format:(v,delta)=>esc(m.format(v,delta))}
 }
 
 // Hue anchors are physical values. The surface theme supplies lightness.
@@ -77,5 +62,5 @@ export function color(kind,v) {
 }
 
 export function bearing(v) {
-  return finite(v)?['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(v/22.5)%16]:''
+  return finite(v)?directions()[Math.round(v/22.5)%16]:''
 }

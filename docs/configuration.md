@@ -42,7 +42,7 @@ The generator reads the merged skin options. Start with [skin.conf](../skin/skin
 
 ## Visitor preferences
 
-Station defaults are theme (auto, light, dark), density (experience, compact), accent (teal, violet, rose, amber) and primary (a channel ID). Compact suppresses the scene. The preview uses the same keys in fixtures/station.py. Visitors can override appearance, temperature and speed in Preferences. Choices persist in local storage by path when supported. Clear site storage to return to defaults. Color ramps use canonical measurements independently of preferences. Typography uses --wp-font-ui and --wp-font-data in frontend/style.css. Rebuild after stylesheet edits.
+See [language and unit defaults](localization.md) for presets, overrides, translated sensor labels and exports. The independent appearance options are theme (auto, light, dark), density (experience, compact), accent (teal, violet, rose, amber) and primary (a published observation ID). The static preview shares the defaults in fixtures/station.py. Typography uses --wp-font-ui and --wp-font-data in frontend/style.css.
 
 ## Almanac
 

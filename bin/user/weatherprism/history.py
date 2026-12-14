@@ -36,6 +36,10 @@ def history(records, *, options, fields, generated, convert, demo=False):
         durations.append(minutes * 60)
     public = {key: {k: v for k, v in selected[key].items() if k != "target"} for key in columns}
     prefs = {k: options[k] for k in ("primary", "accent", "theme", "density") if k in options}
+    for key in ("language", "region", "clock", "preset", "temperature", "speed",
+                "pressure", "rain", "height", "distance", "downloads"):
+        if key in options:
+            prefs[key] = str(options[key])
     prefs["rain_break_minutes"] = int(options.get("rain_break_minutes", 60))
     if not 1 <= prefs["rain_break_minutes"] <= 1440:
         raise ValueError("rain_break_minutes must be between 1 and 1440")

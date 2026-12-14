@@ -61,7 +61,7 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(json.loads(files[0].read_text(encoding="utf-8")), data)
 
     def test_bundle(self):
-        with ZipFile("dist/weatherprism-0.6.0a1.zip") as archive:
+        with ZipFile("dist/weatherprism-0.7.0a1.zip") as archive:
             self.assertIsNone(archive.testzip())
             self.assertIn("weatherprism/install.py", archive.namelist())
             self.assertIn("weatherprism/bin/user/weatherprism/report.py", archive.namelist())

@@ -1,3 +1,4 @@
+import {t as tr,num} from './locale.ts'
 import {render} from 'preact'
 
 type Day = {start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
@@ -12,13 +13,13 @@ function SkyView({day,position,stamp,clock,expanded}:Props) {
   const x=(t:number)=>16+608*(t-day.start)/(day.stop-day.start)
   const y=(a:number)=>115-a*1.13
   const points=day.path.map((v,i)=>x(Math.min(day.stop,day.start+i*1800))+','+y(v)).join(' ')
-  const event=(t:number|null)=>t===null?'No crossing':clock(t)
+  const event=(t:number|null)=>t===null?tr("No crossing"):clock(t)
   const duration=day.set!==null && day.rise!==null && day.set>day.rise ? Math.round((day.set-day.rise)/60) : null
   return <section class="sky">
     <div>
-      <h2>Solar journey</h2>
-      <p>Elevation {alt.toFixed(1)}° · Azimuth {az.toFixed(1)}°</p>
-      <svg viewBox="0 0 640 246" role="img" aria-label="Solar elevation over the station day">
+      <h2>{tr("Solar journey")}</h2>
+      <p>{tr("Elevation")} {num(alt,1)}° · {tr("Azimuth")} {num(az,1)}°</p>
+      <svg viewBox="0 0 640 246" role="img" aria-label={tr("Solar elevation over the station day")}>
         <defs>
           <linearGradient id="sunpath" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="230">
             <stop offset="0" stop-color="#f8a933"/><stop offset=".5" stop-color="#d68732"/>
@@ -40,13 +41,13 @@ function SkyView({day,position,stamp,clock,expanded}:Props) {
         <circle cx={x(stamp)} cy={y(alt)} r="8" fill={alt>=0?'#f7b347':'var(--muted)'} stroke="var(--panel)" stroke-width="2"/>
         <text x="20" y="106">0°</text>
       </svg>
-      <div class="events"><span>Sunrise {event(day.rise)}</span><span>Solar noon {event(day.noon)}</span><span>Sunset {event(day.set)}</span></div>
-      {expanded && <p>Civil dawn {event(day.dawn)} · Civil dusk {event(day.dusk)}
-        {duration!==null && ' · Daylight '+Math.floor(duration/60)+' h '+duration%60+' min'}</p>}
+      <div class="events"><span>{tr("Sunrise")} {event(day.rise)}</span><span>{tr("Solar noon")} {event(day.noon)}</span><span>{tr("Sunset")} {event(day.set)}</span></div>
+      {expanded && <p>{tr("Civil dawn")} {event(day.dawn)} · {tr("Civil dusk")} {event(day.dusk)}
+        {duration!==null && ' · '+tr('Daylight')+' '+Math.floor(duration/60)+' h '+duration%60+' min'}</p>}
     </div>
     <div class="lunar">
-      <h2>{phase}</h2>
-      <svg viewBox="0 0 112 112" role="img" aria-label={lit+' percent illuminated'}>
+      <h2>{tr(phase)}</h2>
+      <svg viewBox="0 0 112 112" role="img" aria-label={num(lit,1)+' '+tr('percent illuminated')}>
         <circle cx="56" cy="56" r="43" fill="#25394e" stroke="#90a5bb"/>
         <path transform={waxing?'':'translate(112 0) scale(-1 1)'} fill="#fff1d2"
           d={'M56 13 A43 43 0 0 1 56 99 A'+terminator+' 43 0 0 '+(lit>50?1:0)+' 56 13Z'}/>
@@ -54,8 +55,8 @@ function SkyView({day,position,stamp,clock,expanded}:Props) {
         <circle cx="56" cy="56" r="50" stroke="var(--accent)" stroke-width="2" fill="none"
           transform="rotate(-90 56 56)" pathLength="100" stroke-dasharray={lit+' 100'}/>
       </svg>
-      <p>{lit.toFixed(1)}% illuminated · Elevation {lunar.toFixed(1)}° · {lunar>=0?'Above':'Below'} horizon</p>
-      {expanded && <small>Computed for the selected instant. Illumination describes the lit fraction of the Moon, independent of local cloud cover.</small>}
+      <p>{num(lit,1)}% {tr("illuminated")} · {tr("Elevation")} {num(lunar,1)}° · {tr(lunar>=0?'Above horizon':'Below horizon')}</p>
+      {expanded && <small>{tr("Computed for the selected instant. Illumination describes the lit fraction of the Moon, independent of local cloud cover.")}</small>}
     </div>
   </section>
 }

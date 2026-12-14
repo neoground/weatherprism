@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {configure,measure,num,t,sensorLabel,profiles,units,languages,exportScale,date,threshold} from '../frontend/locale.ts'
+import {bearing} from '../frontend/weather.js'
+
+const check=(actual,expected,tol=1e-8)=>assert.ok(Math.abs(actual-expected)<tol,actual+' vs '+expected)
+const input=(kind,unit,digits=1)=>({kind,unit,digits})
+const air=input('temperature','°C')
+const pressure=input('pressure','hPa')
+const speed=input('wind','m/s')
+const rain=input('amount','mm',2)
+for(const profile of Object.values(profiles)){
+  for(const key of Object.keys(units)) assert.ok(units[key].includes(profile[key]))
+}
+configure({language:'de',region:'language',clock:'24',...profiles.us})
+assert.equal(num(12345.6,2),'12.345,60')
+assert.equal(num(-0.004,2),'0,00')
+assert.equal(num(-7.3,1),'−7,3')
+assert.equal(num(NaN),'—')
+assert.equal(bearing(90),'O')
+assert.equal(bearing(45),'NO')
+assert.equal(sensorLabel({label:'Soil temperature 2'}),'Bodentemperatur 2')
+assert.equal(sensorLabel({label:'Wind speed',customLabel:true}),'Wind speed')
+assert.equal(sensorLabel({label:'Custom',labels:{de:'Becken'}}),'Becken')
+assert.equal(t('New entry with {n}',{n:5}),'New entry with 5')
+assert.equal(measure(air).format(0),'32,0')
+assert.equal(measure(air).format(10,true),'18,0')
+check(measure(air).convert(-40),-40)
+check(measure(air,{temperature:'K'}).convert(0),273.15)
+check(measure(air,{temperature:'K'}).convert(5,true),5)
+assert.equal(measure(air,{temperature:'K'}).format(-273.15),'0,00')
+assert.equal(threshold('temperature',30),'86 °F')
+check(measure(speed).convert(1),2.236936292)
+check(measure(speed,profiles.marine).convert(1852/3600),1)
+check(measure(speed,profiles.european).convert(10),36)
+check(measure(pressure).convert(1013.25),29.92125,.0001)
+check(measure(pressure,{pressure:'mmHg'}).convert(1013.25),760,.001)
+check(measure(pressure,{pressure:'kPa'}).convert(1013.25),101.325)
+check(measure(pressure,{pressure:'mbar'}).convert(1013.25),1013.25)
+check(measure(input('height','m')).convert(.3048),1)
+check(measure(input('distance','km')).convert(1.609344),1)
+check(measure(input('distance','km'),profiles.marine).convert(1.852),1)
+assert.equal(measure(rain).format(25.4),'1,000')
+assert.equal(measure(rain).format(.001),'<0,001')
+assert.equal(measure(rain).format(0),'0,000')
+assert.equal(measure(input('rate','mm/h')).unit,'in/h')
+assert.equal(measure(input('scalar','mm')).unit,'mm')
+assert.equal(measure(input('temperature','°R')).unit,'°R')
+assert.equal(exportScale(air).unit,'°C')
+configure({language:'en',region:'de-CH',clock:'12',downloads:'display',...profiles.us})
+assert.equal(exportScale(air).unit,'°F')
+check(exportScale(air).convert(5),41)
+assert.match(num(1234.5,1),/^1['’]234\.5$/)
+assert.equal(bearing(90),'E')
+assert.notEqual(date(1792888200,'Europe/Berlin','full'),date(1792891800,'Europe/Berlin','full'))
+// Every explicit text lookup must have an entry in the complete German pack.
+const keys=new Set()
+for(const file of readdirSync('frontend').filter(f=>/\.(js|tsx)$/.test(f))){
+  const s=readFileSync('frontend/'+file,'utf8')
+  for(const [,key] of s.matchAll(/\btr\(['"]([^'"]+)['"]\s*[,)]/g))keys.add(key)
+}
+for(const key of keys)assert.ok(Object.hasOwn(languages.de.messages,key),'Missing German translation: '+key)
+const params=str=>str.match(/\{\w+\}/g)?.sort()??[]
+for(const file of readdirSync('frontend/locales').filter(f=>f.endsWith('.ts'))){
+  const pack=(await import('../frontend/locales/'+file)).default
+  assert.equal(new Intl.Locale(pack.locale).language,file.split('.')[0])
+  assert.equal(pack.directions.length,16)
+  for(const key of Object.keys(languages.de.messages)){
+    assert.ok(pack.messages[key]?.trim(),file+' missing '+key)
+    assert.deepEqual(params(key),params(pack.messages[key]),file+' wrong placeholders in '+key)
+  }
+}
+console.log(keys.size+' explicit translations, unit groups, labels, deltas and locale checks passed')

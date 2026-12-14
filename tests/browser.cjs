@@ -158,6 +158,16 @@ async function run() {
       }
     }
     await page.screenshot({path:'dist/explorer.png',fullPage:true})
+    await page.click('#settings')
+    await page.selectOption('#pref-downloads','display')
+    await page.keyboard.press('Escape')
+    const converted=page.waitForEvent('download')
+    await page.click('[data-export="json"]')
+    await converted
+    const fahrenheit=JSON.parse(await page.evaluate(()=>window.lastExport))
+    assert.equal(fahrenheit.unit,'°F')
+    const original=JSON.parse(fs.readFileSync('dist/fixture/data/current.json'))
+    assert.equal(fahrenheit.rows[0][2],original.series.pondTemp[0]*1.8+32)
     await page.click('#chart summary')
     await page.waitForSelector('#chart tbody tr',{state:'attached'})
     assert.equal(await page.locator('#chart tbody tr').count(),1005)
@@ -181,6 +191,15 @@ async function run() {
     assert.equal(await page.innerText('h1'),sample.station)
     assert.match(await page.innerText('#status'),/Stale/)
     await page.screenshot({path:'dist/sparse.png'})
+    sample.preferences={language:'de',region:'de-DE',preset:'marine',temperature:'°F',clock:'12'}
+    await page.evaluate(()=>localStorage.clear())
+    await page.reload()
+    await page.waitForSelector('.primary')
+    assert.equal(await page.getAttribute('html','lang'),'de')
+    assert.match(await page.innerText('.primary'),/56,4.*°F/)
+    await page.click('#settings')
+    assert.equal(await page.inputValue('#pref-speed'),'kn')
+    await page.keyboard.press('Escape')
     const varied=JSON.parse(fs.readFileSync('dist/fixture/data/current.json'))
     await page.route('**/current.json',r=>r.fulfill({json:varied}))
     await page.evaluate(()=>localStorage.clear())

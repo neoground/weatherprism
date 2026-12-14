@@ -112,9 +112,24 @@ td .spark{width:130px;margin-left:auto}
 .distribution{min-width:130px;background:var(--line)}
 .distribution i{position:absolute;height:100%}
 footer{padding:1.5em 0;font-size:.85em}
-dialog{border:none;border-radius:10px;color:var(--ink);width:min(380px,94%);padding:1.6em}
+dialog{border:none;border-radius:12px;color:var(--ink);width:min(740px,96%);max-height:92dvh;padding:1.5em}
 dialog::backdrop{background:#0b243866}
-dialog label{display:flex;align-items:center;justify-content:space-between;margin:1em 0;text-transform:capitalize}
+dialog label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:.45em 0}
+dialog form{display:flow-root}
+#options{display:grid;grid-template-columns:1fr 1fr;gap:1em 1.4em;margin:1em 0}
+#options fieldset{margin:0;padding:0;min-width:0;border:none;border-top:1px solid var(--line)}
+#options fieldset:nth-child(2){grid-column:2;grid-row:1/3}
+#options legend{font-weight:600;color:var(--accent);padding:0 10px 0 0}
+#options select{margin:0;max-width:57%;min-width:42%;padding:6px}
+#resetPrefs{grid-column:1/-1;justify-self:start;background:none;color:var(--accent);padding:0;height:auto}
+dialog form>button:last-child{float:right;min-width:100px}
+@media(max-width:680px){
+ #options{display:block}
+ #options fieldset{margin:.8em 0}
+ dialog{padding:1em}
+ #options select{font-size:16px}
+ nav{overflow-x:auto;gap:12px;white-space:nowrap}
+}
 .close{float:right;font-size:20px}
 [data-density=compact] #conditions{padding:14px}
 [data-density=compact] .primary .value{font-size:3.5em}

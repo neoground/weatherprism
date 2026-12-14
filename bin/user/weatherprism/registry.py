@@ -23,6 +23,7 @@ group("rate", "mm/h", "mm_per_hour", 1, rainRate="Rain rate")
 group("solar", "W/m²", "watt_per_meter_squared", 0, radiation="Solar irradiance", maxSolarRad="Clear-sky model")
 group("uv", "UVI", "uv_index", 1, UV="UV index")
 group("height", "m", "meter", 0, cloudbase="Cloud base")
+group("distance", "km", "km", 1, lightning_distance="Lightning distance")
 group("depth", "mm", "mm", 1, snowDepth="Snow depth")
 group("state", "count", "count", 0, lightning_strike_count="Lightning strikes")
 group("technical", "%", "percent", 0, rxCheckPercent="Reception")
@@ -73,6 +74,8 @@ def definition(key, overrides):
                  "amount": "mm", "rate": "mm/h"}
     if kind in canonical and unit != canonical[kind]:
         raise ValueError(f"{kind} requires {canonical[kind]} for physical scaling")
-    return dict(label=str(overrides.get("label", label)), unit=unit, kind=kind,
+    names = {k[6:]: str(v) for k,v in overrides.items() if re.fullmatch("label_[a-z]{2,3}",k)}
+    return dict(label=str(overrides.get("label", label)), labels=names,
+                customLabel=not builtin or "label" in overrides, unit=unit, kind=kind,
                 digits=digits, section=str(overrides.get("section", "Station" if kind == "technical" else "Environment")),
                 target=target)

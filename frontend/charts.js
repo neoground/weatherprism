@@ -1,3 +1,4 @@
+import {t as tr,num,directions,threshold,date} from './locale.ts'
 import {color, finite} from './weather.js'
 
 const paths={
@@ -22,7 +23,7 @@ export function compass(dir,trail) {
   return `<svg class="compass" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="44" stroke="var(--line)" fill="none"/>
     ${Array.from({length:36},(_,i)=>`<path ${turn(i*10)} d="M60 17v${i%3?3:7}" stroke="currentColor" opacity=".55"/>`).join('')}
-    <text x="60" y="12">N</text><text x="60" y="118">S</text><text x="6" y="64">W</text><text x="114" y="64">E</text>
+    <text x="60" y="12">N</text><text x="60" y="118">S</text><text x="6" y="64">W</text><text x="114" y="64">${directions()[4]}</text>
     ${trail.filter(finite).map(a=>`<circle ${turn(a)} cx="60" cy="29" r="2" fill="var(--accent)" opacity=".34"/>`).join('')}
     ${finite(dir)?`<g ${turn(dir)}><path d="M60 20L51 62L60 57L69 62Z" fill="var(--accent)"/><path d="M60 96L53 64L60 60L67 64Z" fill="var(--muted)" opacity=".45"/></g>`:''}
     <circle cx="60" cy="60" r="4" fill="var(--ink)"/></svg>`
@@ -34,7 +35,7 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   const kind=d.sensors[key].kind, bars=kind==='amount', dots=['direction','state'].includes(kind)
   const keys=compare?[key,compare]:[key]
   const all=keys.flatMap(k=>ids.map(i=>d.series[k][i])).filter(finite)
-  if(!all.length) return '<span class="empty">No samples</span>'
+  if(!all.length) return `<span class="empty">${tr("No samples")}</span>`
   let low=bars?Math.min(0,...all):Math.min(...all),high=Math.max(...all)
   if(kind==='direction'){low=0;high=360}
   if(high===low){high++;if(!bars)low--}
@@ -50,7 +51,7 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
     const ticks=Math.max(2,Math.min(end-start>86400?Math.ceil((end-start)/86400):12,Math.floor((R-L)/92)))
     for(let n=0;n<=ticks;n++){
       const t=start+(end-start)*n/ticks
-      marks+=`<text x="${x(t)}" y="${H-6}" text-anchor="${n===0?'start':n===ticks?'end':'middle'}">${end-start>86400?d.day(t).split(' ').slice(0,2).join(' '):d.clock(t)}</text>`
+      marks+=`<text x="${x(t)}" y="${H-6}" text-anchor="${n===0?'start':n===ticks?'end':'middle'}">${end-start>86400?date(t,d.timeZone,'short'):d.clock(t)}</text>`
     }
   }
   for(const k of keys){
@@ -95,9 +96,9 @@ export function windRose(d,ids) {
   const {bins,calm,unknown,total}=rose(d,ids)
   const sum=b=>b.reduce((a,x)=>a+x,0)
   const peak=Math.max(1,...bins.map(sum))
-  const percent=n=>(100*n/total).toFixed(1)+'%'
+  const percent=n=>num(100*n/total,1)+'%'
   const colors=[2,6,14].map(v=>color('wind',v))
-  const labels=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
+  const labels=directions()
   const point=r=>[r*Math.sin(Math.PI/18),r*Math.cos(Math.PI/18)]
   const petals=bins.map((b,i)=>{
     let radius=9
@@ -108,12 +109,12 @@ export function windRose(d,ids) {
       return n?`<path d="M-${x} -${y}L-${u} -${v}A${radius} ${radius} 0 0 1 ${u} -${v}L${x} -${y}Z" fill="${colors[j]}"/>`:''
     }).join('')}</g>`
   }).join('')
-  return `<section class="rose"><h2>Wind origins · plotted period</h2><div>
-    <svg viewBox="-124 -124 248 248" aria-label="Wind frequency by source direction" role="img">
+  return `<section class="rose"><h2>${tr('Wind origins · plotted period')}</h2><div>
+    <svg viewBox="-124 -124 248 248" aria-label="${tr('Wind frequency by source direction')}" role="img">
     ${[38,67,96].map(r=>`<circle r="${r}" fill="none" stroke="var(--line)"/>`).join('')}
     ${petals}${labels.map((l,i)=>i%2?'':`<text text-anchor="middle" x="${110*Math.sin(i*Math.PI/8)}" y="${4-110*Math.cos(i*Math.PI/8)}">${l}</text>`).join('')}</svg>
-    <div>${['Below 3','3 to <7','7 or more'].map((l,i)=>`<p><i style="background:${colors[i]}"></i> ${l} m/s</p>`).join('')}
-    <p>Calm ${percent(calm)}<br>Unknown ${percent(unknown)}</p></div></div>
-    <small>Outer ring ${percent(Math.max(...bins.map(sum)))} · ${(total/3600).toFixed(1)} recorded hours</small>
-    <details><summary>Directional frequencies</summary>${bins.map((b,i)=>labels[i]+' '+percent(sum(b))).join(' · ')}</details></section>`
+    <div>${['&lt; '+threshold('wind',3),threshold('wind',3)+' – &lt; '+threshold('wind',7),'≥ '+threshold('wind',7)].map((l,i)=>`<p><i style="background:${colors[i]}"></i> ${l}</p>`).join('')}
+    <p>${tr('Calm')} ${percent(calm)}<br>${tr('Unknown')} ${percent(unknown)}</p></div></div>
+    <small>${tr('Outer ring')} ${percent(Math.max(...bins.map(sum)))} · ${num(total/3600,1)} ${tr('recorded hours')}</small>
+    <details><summary>${tr('Directional frequencies')}</summary>${bins.map((b,i)=>labels[i]+' '+percent(sum(b))).join(' · ')}</details></section>`
 }

@@ -47,6 +47,12 @@ class RecentTests(unittest.TestCase):
             definition("pondTemp", {"unit": "°F", "kind": "temperature"})
 
     def test_analysis_config(self):
+        labels = definition("soilTemp1",dict(label_de="Garten", secret="test", label_internal="skip"))
+        self.assertEqual(labels["labels"], {"de":"Garten"})
+        settings = self.make([], language="de", region="de-CH", preset="marine",
+                             pressure="kPa", clock="12")["preferences"]
+        self.assertEqual(settings["region"],"de-CH")
+        self.assertEqual(settings["pressure"],"kPa")
         prefs = self.make([], rain_break_minutes="30", hemisphere="south",
                           climate_profile="temperate", secret="test")["preferences"]
         self.assertEqual(prefs["rain_break_minutes"], 30)

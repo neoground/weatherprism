@@ -1,4 +1,4 @@
-# Static data API · 0.5.0a1
+# Static data API · 0.7.0a1
 
 The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete [schema 2 document](schema-2.md). Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
 
@@ -13,7 +13,7 @@ Upload blocks before the manifest, avoid content rewriting, revalidate the manif
 
 ## Downloads
 
-The chart's CSV and JSON controls export the primary selected series for the whole plotted period, not the comparison overlay. Both include station, IANA timezone, demo flag, observation ID, canonical unit and interval end/duration in seconds. JSON adds a label and generation time. Missing values are null in JSON and empty in CSV. CSV metadata is quoted and formula-like prefixes receive a leading apostrophe. Negative numerical measurements remain numeric.
+The chart's CSV and JSON controls export the primary selected series for the whole plotted period, not the comparison overlay. Both include station, IANA timezone, demo flag, observation ID, export unit and interval end/duration in seconds. JSON adds a label and generation time. Missing values are null in JSON and empty in CSV. CSV metadata is quoted and formula-like prefixes receive a leading apostrophe. Negative numerical measurements remain numeric.
 
 ## Optional sky fields
 
@@ -30,4 +30,8 @@ The yearly JSON array contains station-local ISO dates, actual day length in sec
 - Intervals belong to the day of their end minus one second. A midnight stamp therefore belongs to the preceding day. Overlaps fail publication. A day qualifies as complete only with full duration and no crossing. Local-day length handles daylight-saving changes. Means use total weighted values divided by valid seconds across all constituent rows. Tied extrema keep the first observation.
 - Archive columns and JSON exports include partial periods with counts. Climate matrix cells require all days in the month. Record summaries and threshold counts use fully covered days. The calendar year denominator includes dates still ahead. Annual rainfall is the observed sum, with gaps broken and subsequent sections dashed. Equal-date comparisons suppress incomplete periods. Date cutoffs follow the last archive day, stepping back one day if that day is incomplete.
 - Temperature definitions in Celsius are frost (min < 0), ice (max < 0), summer (max ≥ 25), hot (max ≥ 30). Categories can overlap. Wet days for precipitation use ≥ 1 mm. No long-term reference normal or trend significance is implied.
-- The archive export preserves canonical units even when the screen converts to Fahrenheit or km/h. Year and month summaries include coverage and exclude dates beyond the latest available day.
+- Archive JSON and chart downloads use canonical units unless the display-unit export preference is selected. The static API is always canonical. Year and month summaries include coverage and exclude dates beyond the latest available day.
+
+## Presentation preferences
+
+Schema 3 accepts optional language, region, clock, preset, temperature, speed, pressure, rain, height, distance and downloads fields under preferences. Sensor metadata may include a labels map indexed by language code and a customLabel flag. Old reports still load. Regenerate for the new metadata. See [localization](localization.md).

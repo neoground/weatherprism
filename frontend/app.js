@@ -1,3 +1,4 @@
+import {t as tr,configure,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
 import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
@@ -7,21 +8,26 @@ import {showInsights} from './insights.tsx'
 import './insights.css'
 import './style.css'
 
+// Vite discovers additional locale packs without requiring any route or UI changes.
+for(const [path,pack] of Object.entries(import.meta.glob('./locales/*.ts',{eager:true,import:'default'}))){
+  const code=path.split('/').pop().slice(0,-3)
+  if(/^[a-z]{2,3}$/.test(code) && code!=='en')languages[code]=pack
+}
 const $=s=>document.querySelector(s)
 const choices={theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
-  temperature:['°C','°F'],speed:['m/s','km/h']}
+  language:[...Object.keys(languages),'auto'],region:regions,clock:['24','12','auto'],downloads:['canonical','display'],...units}
 const prefs={}
 let d,keys,selected,metric,page,scales,playing,compare=false,hours=24,follow=true
 let revision=0, failed=false
 const storage='weatherprism:'+location.pathname
 const pick=(label,id,items,value)=>`<label>${esc(label)}<select id="${id}">${items.map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`
-const title=k=>esc(d.sensors[k].label)
+const title=k=>esc(sensorLabel(d.sensors[k]))
 const kind=k=>d.sensors[k].kind
 const val=(k,i=selected)=>keys.includes(k)?d.series[k][i]:undefined
 const stamp=()=>d.times[selected]
 const unit=k=>scales[k].unit
 const fmt=(k,v)=>scales[k].format(v)
-const reading=(k,v=val(k))=>finite(v)?`<span class="value" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}</small></span>`:'<span class="missing">Unavailable</span>'
+const reading=(k,v=val(k))=>finite(v)?`<span class="value" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}</small></span>`:`<span class="missing">${tr('Unavailable')}</span>`
 const recent=h=>d.times.flatMap((t,i)=>t>stamp()-h*3600 && i<=selected?[i]:[])
 const dayRows=()=>d.days.get(d.day(stamp()-1)).filter(i=>i<=selected)
 const time=i=>d.label(d.times[i])+' · '+d.clock(d.times[i])
@@ -30,27 +36,67 @@ const trend=k=>{
   const delta=change(d,k,selected,3)
   if(!delta)return ''
   const v=delta.delta
-  return `${v>0?'+':''}${scales[k].format(v,true)} ${kind(k)==='humidity'?'pp':unit(k)} / ${delta.approximate?'≈':''}3 h`
+  const amount=scales[k].format(v,true)
+  return `${v>0 && amount!==scales[k].format(0,true)?'+':''}${amount} ${kind(k)==='humidity'?tr('pp'):unit(k)} / ${delta.approximate?'≈':''}3 h`
 }
-function options() {
-  let saved={}
-  try {saved=JSON.parse(localStorage.getItem(storage))||{}} catch {}
+const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a')].map(el=>[el,el.textContent])
+const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.getAttribute('aria-label')])
+const groups=[
+  ['Language & region',['language','region','clock']],
+  ['Measurements',['preset',...Object.keys(units),'downloads']],
+  ['Appearance',['theme','accent','density']]
+]
+const labels={language:'Language',region:'Number & date format',clock:'Clock',preset:'Unit preset',
+  temperature:'Temperature',speed:'Wind speed',pressure:'Pressure',rain:'Precipitation',height:'Height',distance:'Distance',
+  theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
+let overrides={}
+function options(){
+  try{overrides=JSON.parse(localStorage.getItem(storage))||{}}catch{}
+  const station=d.preferences
+  const base=Object.hasOwn(profiles,station.preset)?profiles[station.preset]:profiles.metric
+  const defaults={...station,...base}
+  for(const k of Object.keys(units))if(units[k].includes(station[k]))defaults[k]=station[k]
   for(const [k,list] of Object.entries(choices)){
-    const value=saved[k]??d.preferences[k]
-    prefs[k]=list.includes(value)?value:list[0]
-  }
-  $('#options').innerHTML=Object.entries(choices).map(([k,list])=>pick(k,'pref-'+k,list.map(v=>[v,v]),prefs[k])).join('')
-  $('#options').onchange=e=>{
-    prefs[e.target.id.slice(5)]=e.target.value
-    try {localStorage.setItem(storage,JSON.stringify(prefs))} catch {}
-    apply()
-    render()
+    prefs[k]=[overrides[k],defaults[k],list[0]].find(v=>list.includes(v))
   }
   apply()
 }
 function apply(){
+  configure(prefs)
   Object.assign(document.documentElement.dataset,{theme:prefs.theme,accent:prefs.accent,density:prefs.density})
+  d=prepare(d)
   scales=Object.fromEntries(keys.map(k=>[k,scale(d.sensors[k],prefs)]))
+  const matched=Object.keys(profiles).find(id=>Object.entries(profiles[id]).every(([k,v])=>v===prefs[k]))
+  const field=k=>{
+    const values=k==='preset'?[...Object.keys(profiles),...(!matched?['custom']:[])]:choices[k]
+    const name=v=>k==='language'&&languages[v]?languages[v].name:k==='region'&&v==='language'?tr('Match language'):
+      k==='clock'&&v!=='auto'?tr(v+'-hour'):units[k]?v:tr(v)
+    return pick(tr(labels[k]),'pref-'+k,values.map(v=>[v,name(v)]),k==='preset'?matched||'custom':prefs[k])
+  }
+  $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
+    `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
+  for(const [el,key] of staticText)el.textContent=tr(key)
+  for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
+  document.title='WeatherPrism · '+tr('Observations')
+  $('#settings').innerHTML=icon('settings')+' '+esc(tr('Preferences'))
+  $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${rows.at(-1)}" title="${day}" aria-label="${esc(tr('Last interval of {day}',{day}))}">${date(d.times[rows[0]]-1,d.timeZone,'weekday')}</button>`).join('')
+  $('#resetPrefs').onclick=()=>{
+    try{localStorage.removeItem(storage)}catch{}
+    options()
+    render()
+    $('#pref-language').focus()
+  }
+}
+$('#options').onchange=e=>{
+  const id=e.target.id,k=id.slice(5),v=e.target.value
+  const update=k==='preset'?profiles[v]:{[k]:v}
+  if(!update)return
+  Object.assign(overrides,update)
+  Object.assign(prefs,update)
+  try{localStorage.setItem(storage,JSON.stringify(overrides))}catch{}
+  apply()
+  render()
+  $('#'+id).focus({preventScroll:true})
 }
 function summary(k) {
   const s=stats(d,k,dayRows())
@@ -58,47 +104,48 @@ function summary(k) {
   const pos=s.max>s.min?(val(k)-s.min)/(s.max-s.min)*100:50
   return `<div class="range"><div><span>↓ ${fmt(k,s.min)} ${unit(k)} · ${d.clock(d.times[s.lo])}</span><span>↑ ${fmt(k,s.max)} ${unit(k)} · ${d.clock(d.times[s.hi])}</span></div>
   <div class="rail" style="background:linear-gradient(90deg,${color(kind(k),s.min)},${color(kind(k),s.max)})">${finite(val(k))?`<b style="left:${pos}%"></b>`:''}</div>
-  <small>Observed range · ${d.label(stamp()-1)} through selection</small></div>`
+  <small>${tr('Observed range')} · ${d.label(stamp()-1)} ${tr('through selection')}</small></div>`
 }
 function hero(){
   const k=keys.includes('outTemp')?'outTemp':keys.find(k=>d.sensors[k].section!=='Station')||metric
   const feels=k==='outTemp' && finite(val('appTemp'))
-  const detail=feels?`Feels like ${fmt('appTemp',val('appTemp'))} ${unit('appTemp')}`:''
+  const detail=feels?`${tr('Feels like')} ${fmt('appTemp',val('appTemp'))} ${unit('appTemp')}`:''
   return `<section class="primary">
   <button data-key="${k}">${icon(kind(k))} ${title(k)}<strong>${reading(k)}</strong></button>
   <div class="context">${[detail,trend(k)].filter(Boolean).map(v=>`<span>${v}</span>`).join('')}</div>${summary(k)}</section>
-  <aside>${keys.includes('windSpeed')?wind():''}${keys.includes('rain')?rain():''}${!keys.includes('windSpeed') && !keys.includes('rain')?`<div class="historyStrip">${title(k)} · recent 6 h${plot(d,k,recent(6))}</div>`:''}</aside>`
+  <aside>${keys.includes('windSpeed')?wind():''}${keys.includes('rain')?rain():''}${!keys.includes('windSpeed') && !keys.includes('rain')?`<div class="historyStrip">${title(k)} · ${tr('recent 6 h')}${plot(d,k,recent(6))}</div>`:''}</aside>`
 }
 function wind() {
   const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
-  const label=val('windSpeed')===0?'Calm':finite(dir)?`From ${bearing(dir)} · ${fmt('windDir',dir)}°`:'Direction unavailable'
-  return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} Wind<strong>${reading('windSpeed')}</strong>
-  ${keys.includes('windGust')?`Gust ${fmt('windGust',val('windGust'))} ${unit('windGust')}<br>`:''}${label}</div>
+  const label=val('windSpeed')===0?tr('Calm'):finite(dir)?`${tr('From')} ${bearing(dir)} · ${fmt('windDir',dir)}°`:tr('Direction unavailable')
+  return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
+  ${keys.includes('windGust')?`${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}<br>`:''}${label}</div>
   ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)))}</button>`
 }
 function rain() {
   const s=stats(d,'rain',dayRows())
-  return `<button class="rain" data-key="rain"><div>${icon('amount')} Rain · ${d.label(stamp()-1)}
-  <strong>${reading('rain',s.sum)}</strong>Observed sum · ${(s.seconds/3600).toFixed(1)} h</div>
-  <div>${plot(d,'rain',recent(6))}${keys.includes('rainRate')?`Rate ${fmt('rainRate',val('rainRate'))} ${unit('rainRate')}`:'Last 6 h'}</div></button>`
+  return `<button class="rain" data-key="rain"><div>${icon('amount')} ${tr('Rain')} · ${d.label(stamp()-1)}
+  <strong>${reading('rain',s.sum)}</strong>${tr('Observed sum')} · ${num(s.seconds/3600,1)} h</div>
+  <div>${plot(d,'rain',recent(6))}${keys.includes('rainRate')?`${tr('Rate')} ${fmt('rainRate',val('rainRate'))} ${unit('rainRate')}`:tr('Last 6 h')}</div></button>`
 }
 function instrument(k){
   return `<button class="instrument" data-key="${k}" aria-pressed="${metric===k}">
     <span>${icon(kind(k))} ${title(k)}</span><strong>${reading(k)}</strong>
-    ${plot(d,k,recent(6))}<small>${trend(k)||'Recent 6 h'}</small></button>`
+    ${plot(d,k,recent(6))}<small>${trend(k)||tr('Recent 6 h')}</small></button>`
 }
 function downloadPeriod(key,points,format){
   const channel=d.sensors[key]
-  const rows=points.map(i=>[d.times[i],d.durations[i],val(key,i)])
+  const output=exportScale(channel)
+  const rows=points.map(i=>[d.times[i],d.durations[i],finite(val(key,i))?output.convert(val(key,i)):null])
   const payload={schemaVersion:1,station:d.station,timeZone:d.timeZone,demo:d.demo,
-    generatedAt:d.generatedAt,observation:key,unit:channel.unit,label:channel.label,
+    generatedAt:d.generatedAt,observation:key,unit:output.unit,label:channel.label,
     columns:['endUnixSeconds','durationSeconds','value'],rows}
   const quote=value=>{
     let s=String(value)
     if(/^[\s]*[=+@-]/.test(s))s="'"+s
     return '"'+s.replaceAll('"','""')+'"'
   }
-  const meta=[d.station,d.timeZone,d.demo,key,channel.unit].map(quote).join(',')
+  const meta=[d.station,d.timeZone,d.demo,key,output.unit].map(quote).join(',')
   const contents=format==='json'?JSON.stringify(payload,null,2):
     ['endUnixSeconds,durationSeconds,value,station,timeZone,demo,observation,unit',
      ...rows.map(row=>row.join(',')+','+meta)].join('\r\n')
@@ -123,18 +170,18 @@ function chart(){
   const end=Math.min(d.times.at(-1),Math.max(stamp()+hours*1800,d.times[0]+hours*3600))
   const points=d.times.flatMap((t,i)=>t>end-hours*3600 && t<=end?[i]:[])
   const s=stats(d,k,points)
-  const info=!s.count?'No valid readings':kind(k)==='amount'?`Observed sum ${fmt(k,s.sum)} ${unit(k)}`:
-    ['direction','state'].includes(kind(k))?'Individual observations':
-    `Low ${fmt(k,s.min)} &nbsp; · &nbsp; High ${fmt(k,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; Mean ${fmt(k,s.mean)}`} ${unit(k)}`
-  $('#chart').innerHTML=`<div class="chartHead">${pick('Chart','metric',keys.map(k=>[k,d.sensors[k].label]),k)}
+  const info=!s.count?tr('No valid readings'):kind(k)==='amount'?`${tr('Observed sum')} ${fmt(k,s.sum)} ${unit(k)}`:
+    ['direction','state'].includes(kind(k))?tr('Individual observations'):
+    `${tr('Low')} ${fmt(k,s.min)} &nbsp; · &nbsp; ${tr('High')} ${fmt(k,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; ${tr('Mean')} ${fmt(k,s.mean)}`} ${unit(k)}`
+  $('#chart').innerHTML=`<div class="chartHead">${pick(tr('Chart'),'metric',keys.map(k=>[k,sensorLabel(d.sensors[k])]),k)}
     <div>${[3,24,72,168].map(h=>`<button data-hours="${h}" aria-pressed="${hours===h}">${h<48?h+'h':h/24+'d'}</button>`).join('')}</div></div>
     <div class="legend">${reading(k)}<span>${time(selected)}</span>
     ${pair?`<label><input id="compare" type="checkbox" ${compare?'checked':''}> ${title(partner)} ${compare?fmt(partner,val(partner))+' '+unit(partner):''}</label>`:''}</div>
     <div id="graphic"></div>
-    <div class="stats">${info} <span>${s.count}/${points.length} samples · plotted period</span></div>
-    <div class="exports"><a id="permalink" href="${esc(link)}" title="Bookmark this exact observation or copy its link">Replay link</a>Canonical units · ${esc(d.sensors[k].unit)}
+    <div class="stats">${info} <span>${num(s.count)}/${num(points.length)} ${tr('samples · plotted period')}</span></div>
+    <div class="exports"><a id="permalink" href="${esc(link)}" title="${tr('Bookmark this exact observation or copy its link')}">${tr('Replay link')}</a>${tr(prefs.downloads==='display'?'Downloads':'Canonical units')} · ${esc(exportScale(d.sensors[k]).unit)}
     <button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button></div>
-    <details><summary>Observation table</summary><div class="scroll"></div></details>`
+    <details><summary>${tr('Observation table')}</summary><div class="scroll"></div></details>`
   for(const button of document.querySelectorAll('[data-export]'))
     button.onclick=()=>downloadPeriod(k,points,button.dataset.export)
   if($('#rose')) $('#rose').innerHTML=windRose(d,points)
@@ -161,7 +208,7 @@ function chart(){
   $('#metric').onchange=e=>{metric=e.target.value;render();$('#metric').focus()}
   if(pair) $('#compare').onchange=e=>{compare=e.target.checked;chart();$('#compare').focus()}
   $('#chart details').ontoggle=e=>{
-    if(e.currentTarget.open)e.currentTarget.querySelector('.scroll').innerHTML=`<table><thead><tr><th>Station time</th><th>${title(k)} (${unit(k)})</th></tr></thead><tbody>${points.map(i=>`<tr><td>${time(i)}</td><td>${fmt(k,val(k,i))}</td></tr>`).join('')}</tbody></table>`
+    if(e.currentTarget.open)e.currentTarget.querySelector('.scroll').innerHTML=`<table><thead><tr><th>${tr('Station time')}</th><th>${title(k)} (${unit(k)})</th></tr></thead><tbody>${points.map(i=>`<tr><td>${date(d.times[i],d.timeZone,'full')}</td><td>${fmt(k,val(k,i))}</td></tr>`).join('')}</tbody></table>`
   }
 }
 function archive(){
@@ -170,18 +217,18 @@ function archive(){
   const values=d.series[k].filter(finite)
   const top=Math.max(...values),bottom=Math.min(...values)
   const position=v=>top===bottom?50:100*(v-bottom)/(top-bottom)
-  return `<section class="sheet"><h2>Recent archive</h2><p>Station days · available intervals only, including partial days. Choose a day to inspect its last observation.</p>
-    ${pick('Observation','archiveKey',keys.map(k=>[k,d.sensors[k].label]),k)}
-    <div class="scroll"><table><thead><tr><th>Day</th>${amount?`<th>Sum (${unit(k)})</th>`:measures?`<th>Low (${unit(k)})</th><th>Range</th><th>High</th><th>Mean</th>`:''}<th>Valid hours</th><th>Samples</th></tr></thead>
+  return `<section class="sheet"><h2>${tr('Recent archive')}</h2><p>${tr('Station days · available intervals only, including partial days. Choose a day to inspect its last observation.')}</p>
+    ${pick(tr('Observation'),'archiveKey',keys.map(k=>[k,sensorLabel(d.sensors[k])]),k)}
+    <div class="scroll"><table><thead><tr><th>${tr('Day')}</th>${amount?`<th>${tr('Sum')} (${unit(k)})</th>`:measures?`<th>${tr('Low')} (${unit(k)})</th><th>${tr('Range')}</th><th>${tr('High')}</th><th>${tr('Mean')}</th>`:''}<th>${tr('Valid hours')}</th><th>${tr('Samples')}</th></tr></thead>
     <tbody>${days.map(s=>`<tr><td><button data-day="${s.rows.at(-1)}">${s.label}</button></td>
     ${amount?`<td>${fmt(k,s.sum)}</td>`:measures?`<td>${fmt(k,s.min)}</td><td><div class="distribution">${s.count?`<i style="left:${position(s.min)}%;width:${position(s.max)-position(s.min)}%;background:linear-gradient(90deg,${color(kind(k),s.min)},${color(kind(k),s.max)})"></i><b style="left:${position(s.mean)}%"></b>`:''}</div></td><td>${fmt(k,s.max)}</td><td>${fmt(k,s.mean)}</td>`:''}
-    <td>${(s.seconds/3600).toFixed(2)}</td><td>${s.count}/${s.rows.length}</td></tr>`).join('')}</tbody></table></div></section>`
+    <td>${num(s.seconds/3600,2)}</td><td>${s.count}/${s.rows.length}</td></tr>`).join('')}</tbody></table></div></section>`
 }
 function station(){
-  return `<section class="sheet"><h2>Station & telemetry</h2><p>${esc(d.timeZone)} · ${d.durations[selected]/60} min archive interval · ${keys.length} published channels · ${d.times.length} intervals</p>
-  <p>Generated ${d.day(d.generatedAt)} ${d.clock(d.generatedAt)} · <a href="./data/current.json">${d.revision?'JSON manifest v3':'JSON v2'}</a></p>
-  <div class="scroll"><table><thead><tr><th>Observation</th><th>WeeWX ID</th><th>Selected</th><th>Recent 6 h</th><th>Valid / retained</th></tr></thead>
-  <tbody>${keys.slice().sort((a,b)=>Number(d.sensors[b].section==='Station')-Number(d.sensors[a].section==='Station')).map(k=>`<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button></td><td>${esc(k)}</td><td>${reading(k)}</td><td>${plot(d,k,recent(6))}</td><td>${d.series[k].filter(finite).length} / ${d.times.length}</td></tr>`).join('')}</tbody></table></div></section>`
+  return `<section class="sheet"><h2>${tr('Station & telemetry')}</h2><p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr('min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(d.times.length)} ${tr('intervals')}</p>
+  <p>${tr('Generated')} ${d.day(d.generatedAt)} ${d.clock(d.generatedAt)} · <a href="./data/current.json">${d.revision?tr('JSON manifest v3'):'JSON v2'}</a></p>
+  <div class="scroll"><table><thead><tr><th>${tr('Observation')}</th><th>${tr('WeeWX ID')}</th><th>${tr('Selected')}</th><th>${tr('Recent 6 h')}</th><th>${tr('Valid / retained')}</th></tr></thead>
+  <tbody>${keys.slice().sort((a,b)=>Number(d.sensors[b].section==='Station')-Number(d.sensors[a].section==='Station')).map(k=>`<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button></td><td>${esc(k)}</td><td>${reading(k)}</td><td>${plot(d,k,recent(6))}</td><td>${num(d.series[k].filter(finite).length)} / ${num(d.times.length)}</td></tr>`).join('')}</tbody></table></div></section>`
 }
 function render(){
   if(!d || !keys.length || !d.times.length)return
@@ -221,21 +268,21 @@ function render(){
   $('#next').disabled=selected===d.times.length-1
   $('#latest').setAttribute('aria-pressed',String(follow))
   const stale=Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1)
-  $('#status').textContent=[failed?'Refresh failed':null,d.demo?'Synthetic station':stale?'Stale report':null,
-    follow?'Latest observation':'Historical observation',d.timeZone].filter(Boolean).join(' · ')
+  $('#status').textContent=[failed?tr('Refresh failed'):null,d.demo?tr('Synthetic station'):stale?tr('Stale report'):null,
+    follow?tr('Latest observation'):tr('Historical observation'),d.timeZone].filter(Boolean).join(' · ')
   const w=$('#workspace')
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
   if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview)
   $('#atlas').hidden=!atlas
   if(atlas){
     w.replaceChildren()
-    $('#status').textContent=[failed?'Refresh failed':null,d.demo?'Synthetic station':null,'Station history',d.timeZone].filter(Boolean).join(' · ')
+    $('#status').textContent=[failed?tr('Refresh failed'):null,d.demo?tr('Synthetic station'):null,tr('Station history'),d.timeZone].filter(Boolean).join(' · ')
     const iso=new Intl.DateTimeFormat('sv-SE',{timeZone:d.timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
     const recent=Object.fromEntries(d.times.map((t,i)=>[iso.format((t-1)*1000),i]))
     mountAtlas($('#atlas'),{archive:d.archive,embedded:d.embeddedYears,climate:page==='climate',
       temp:prefs.temperature,speed:prefs.speed,station:d.station,zone:d.timeZone,demo:d.demo,recent,color})
   }else if(page==='almanac'){
-    w.innerHTML=`<h2>${d.day(stamp())} · ${d.clock(stamp())}</h2><p>Computed positions · station time · full local day</p>`
+    w.innerHTML=`<h2>${d.day(stamp())} · ${d.clock(stamp())}</h2><p>${tr('Computed positions · station time · full local day')}</p>`
   }else if(page==='archive'){
     w.innerHTML=archive()
     $('#archiveKey').onchange=e=>{metric=e.target.value;render();$('#archiveKey').focus()}
@@ -257,7 +304,7 @@ function stop(){
   clearInterval(playing)
   playing=null
   $('#play').textContent='▷'
-  $('#play').setAttribute('aria-label','Play observations')
+  $('#play').setAttribute('aria-label',tr('Play observations'))
 }
 function seek(i,auto=false,latest=false){
   if(!auto) stop()
@@ -284,12 +331,12 @@ function route(){
     const sensor=params.get('sensor')
     if(i<0 || !keys.includes(sensor)){
       follow=false
-      $('#status').textContent='Replay unavailable'
+      $('#status').textContent=tr('Replay unavailable')
       $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
       showInsights($('#brief'),$('#context'),null)
       notice.hidden=false
-      $('#reason').textContent=i<0?'This observation has expired or was never recorded.':'This sensor is no longer published.'
+      $('#reason').textContent=i<0?tr('This observation has expired or was never recorded.'):tr('This sensor is no longer published.')
       return
     }
     selected=i
@@ -348,13 +395,13 @@ async function load(){
     const manifest=await response.json()
     if(d && manifest.revision && manifest.revision===d.revision && !failed && keys.length){
       if(!d.demo && Date.now()/1000-d.times.at(-1)>2*d.durations.at(-1))
-        $('#status').textContent='Stale report · Latest observation · '+d.timeZone
+        $('#status').textContent=[tr('Stale report'),tr('Latest observation'),d.timeZone].join(' · ')
       return
     }
     const next=prepare(await assemble(manifest))
     const prior=d && !follow?stamp():null
     if(prior && !next.times.includes(prior)){
-      $('#status').textContent='Historical selection expired · reload to view latest'
+      $('#status').textContent=tr('Historical selection expired · reload to view latest')
       stop()
       return
     }
@@ -369,7 +416,7 @@ async function load(){
     keys=d.order
     $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
-      $('#status').textContent='No published observations available.'
+      $('#status').textContent=tr('No published observations available.')
       showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()
       $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
@@ -379,18 +426,18 @@ async function load(){
     if(!keys.includes(metric)) metric=keys.includes(d.preferences.primary)?d.preferences.primary:keys[0]
     $('#timeline').hidden=false
     $('#cursor').max=d.times.length-1
-    $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${rows.at(-1)}" title="${day}" aria-label="Last interval of ${day}">${d.label(d.times[rows[0]]-1).slice(0,3)}</button>`).join('')
+
     options()
     route()
   }catch(error){
     failed=true
     if(d) render()
-    else $('#status').textContent='Unable to read the station report. Check schema and reload.'
+    else $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')
     console.error(error)
   }finally{loading=false}
 }
 $('#settings').innerHTML=icon('settings')+' Preferences'
-$('#settings').onclick=()=>$('dialog').showModal()
+$('#settings').onclick=()=>{stop();$('dialog').showModal()}
 $('#cursor').oninput=e=>seek(+e.target.value)
 $('#previous').onclick=()=>seek(selected-1)
 $('#next').onclick=()=>seek(selected+1)
@@ -399,7 +446,7 @@ $('#play').onclick=()=>{
   if(playing)return stop()
   if(selected===d.times.length-1)seek(0)
   $('#play').textContent='Ⅱ'
-  $('#play').setAttribute('aria-label','Pause observations')
+  $('#play').setAttribute('aria-label',tr('Pause observations'))
   playing=setInterval(()=>{
     seek(selected+1,true)
     if(selected===d.times.length-1)stop()

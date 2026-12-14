@@ -4,8 +4,9 @@ from random import Random
 
 END = 1791720000
 OPTIONS = dict(public_name="Wetterau", time_zone="Europe/Berlin", primary="outTemp",
-               Sensors={"pondTemp": dict(label="Pond temperature", unit="°C", kind="temperature", digits=1),
-                        "soilTemp1": dict(label="Soil · 10 cm"), "soilMoist1": dict(label="Soil tension · 10 cm")})
+               Sensors={"pondTemp": dict(label="Pond temperature", label_de="Teichtemperatur", unit="°C", kind="temperature", digits=1),
+                        "soilTemp1": dict(label="Soil · 10 cm", label_de="Boden · 10 cm"),
+                        "soilMoist1": dict(label="Soil tension · 10 cm", label_de="Bodensaugspannung · 10 cm")})
 
 
 def samples():
