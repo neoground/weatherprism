@@ -134,7 +134,7 @@ tar -xzf "%{{SOURCE0}}" -C "%{{buildroot}}"
         subprocess.run(["rpmbuild", "-bb", "--define", "_dbpath "+work+"/db",
                         "--define", "_buildhost localhost",
                         "--define", "use_source_date_epoch_as_buildtime 1",
-                        "--define", "clamp_mtime_to_source_date_epoch 1", "--define", "_topdir "+work,
+                        "--define", "build_mtime_policy clamp_to_source_date_epoch", "--define", "_topdir "+work,
                         "--define", "_sourcedir "+str(OUT), str(spec)], check=True,
                        env={**os.environ, "SOURCE_DATE_EPOCH": "1797206400"})
         built, = Path(work).glob("RPMS/noarch/*.rpm")

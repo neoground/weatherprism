@@ -27,6 +27,15 @@ jobs:
           npm ci --ignore-scripts
       - name: Build and verify
         run: bash scripts/packages.sh
+      - name: Check reproducibility and release tag
+        run: |
+          cp dist/SHA256SUMS "$RUNNER_TEMP/first-build"
+          python scripts/release.py
+          diff -u "$RUNNER_TEMP/first-build" dist/SHA256SUMS
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$(python -c 'from scripts.release import VERSION; print(VERSION)')
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: weatherprism-packages
