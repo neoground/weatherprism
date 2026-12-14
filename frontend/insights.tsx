@@ -231,7 +231,7 @@ function Instruments(p:Props){
       {a.rain.events.slice().reverse().map(e=><EventRow key={e.start} p={p} event={e}/>)}
     </details>}
     <details id="evidence" tabIndex={-1}><summary>{tr("How to read these conditions")}</summary>
-      {notes.map(note=>note&&<p>{note}</p>)}
+      <ul>{notes.map(note=>note&&<li>{note}</li>)}</ul>
       <p>{tr("Changes compare available endpoints. Gaps interrupt traces and dry spells. A dash means insufficient evidence. Estimates are local interpretations of station readings.")}</p>
     </details>
   </div>

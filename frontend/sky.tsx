@@ -1,13 +1,13 @@
-import {t as tr,num,date} from './locale.ts'
+import {t as tr,num,date,bearing} from './locale.ts'
 import {render} from 'preact'
 
 type Crossings = Record<'moonrise'|'moonset'|'moonTransit'|'nauticalDawn'|'nauticalDusk'|'astronomicalDawn'|'astronomicalDusk',number|null>
 type Day = Partial<Crossings> & {start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
 type SkyEvent = {kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
-type Sky = {events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean][]}
-type Props = {zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
+type Sky = {events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean,number?][]}
+type Props = {snapshot?:Snapshot; zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
 
-function SkyView({day,position,stamp,clock,expanded,events,zone}:Props) {
+function SkyView({snapshot,day,position,stamp,clock,expanded,events,zone}:Props) {
   const names={new:tr('New moon'),first:tr('First quarter'),full:tr('Full moon'),last:tr('Last quarter'),
     equinox:tr('Equinox'),solstice:tr('Solstice')}
   const upcoming=events?.filter(e=>e.time>stamp)??[]
@@ -16,7 +16,7 @@ function SkyView({day,position,stamp,clock,expanded,events,zone}:Props) {
     ['nauticalDawn',tr('Nautical dawn')],['nauticalDusk',tr('Nautical dusk')],
     ['astronomicalDawn',tr('Astronomical dawn')],['astronomicalDusk',tr('Astronomical dusk')]
   ]
-  const [alt,az,lunar,lit,waxing]=position
+  const [alt,az,lunar,lit,waxing,moonAz]=position
   const phase=lit<0.5?'New moon':lit>99.5?'Full moon':
     (waxing?'Waxing':'Waning')+(lit<49?' crescent':lit>51?' gibbous':' half moon')
   const terminator=Math.abs(1-lit/50)*43
@@ -65,7 +65,7 @@ function SkyView({day,position,stamp,clock,expanded,events,zone}:Props) {
         <circle cx="56" cy="56" r="50" stroke="var(--accent)" stroke-width="2" fill="none"
           transform="rotate(-90 56 56)" pathLength="100" stroke-dasharray={lit+' 100'}/>
       </svg>
-      <p>{num(lit,1)}% {tr("illuminated")} · {tr("Elevation")} {num(lunar,1)}° · {tr(lunar>=0?'Above horizon':'Below horizon')}</p>
+      <p>{num(lit,1)}% {tr("illuminated")} · {tr("Elevation")} {num(lunar,1)}°{expanded && moonAz!=null && ' · '+tr("Azimuth")+' '+num(moonAz,1)+'° '+bearing(moonAz)} · {tr(lunar>=0?'Above horizon':'Below horizon')}</p>
       {expanded && <small>{tr("Computed for the selected instant. Illumination describes the lit fraction of the Moon, independent of local cloud cover.")}</small>}
     </div>
     {expanded && day.moonrise!==undefined && <details class="skyDetails">
@@ -81,12 +81,57 @@ function SkyView({day,position,stamp,clock,expanded,events,zone}:Props) {
       </div>
       <small>{tr('Calculated for an unobstructed horizon. Actual visibility depends on terrain and weather.')}</small>
     </details>}
+    {expanded && snapshot && (snapshot.time===stamp ? <Ephemeris data={snapshot} zone={zone}/> :
+      <p class="ephemeris">{tr('Return to Latest for planetary positions.')}</p>)}
   </section>
 }
 
 export function showSky(host:HTMLElement, sky:Sky|undefined, index:number, stamp:number,
-                        clock:Props['clock'], expanded:boolean, zone:string) {
+                        clock:Props['clock'], expanded:boolean, zone:string, snapshot?:Snapshot) {
   const day=sky?.days.find(d=>stamp>=d.start && stamp<d.stop)
   render(day && sky ? <SkyView day={day} position={sky.positions[index]} stamp={stamp}
-    clock={clock} expanded={expanded} zone={zone} events={sky.events}/> : null,host)
+    clock={clock} expanded={expanded} snapshot={snapshot} zone={zone} events={sky.events}/> : null,host)
+}
+
+type Pair=[number|null,number|null]
+type Body=Record<'alt'|'az'|'mag'|'earth_distance'|'phase'|'ra'|'dec'|'elong'|'radius',number>
+  & Record<'rising'|'transit'|'setting'|'antitransit',Pair>
+type Snapshot={time:number; sidereal:number; bodies:Record<string,Body>; dates:Record<string,Pair>}
+
+function Ephemeris({data,zone}:{data:Snapshot;zone:string}){
+  const names:Record<string,string>={sun:tr('Sun'),moon:tr('Moon'),mercury:tr('Mercury'),venus:tr('Venus'),
+    mars:tr('Mars'),jupiter:tr('Jupiter'),saturn:tr('Saturn'),uranus:tr('Uranus'),neptune:tr('Neptune'),pluto:tr('Pluto')}
+  const calendar:Record<string,string>={new_moon:tr('New moon'),first_quarter_moon:tr('First quarter'),
+    full_moon:tr('Full moon'),last_quarter_moon:tr('Last quarter'),vernal_equinox:tr('March equinox'),
+    summer_solstice:tr('June solstice'),autumnal_equinox:tr('September equinox'),winter_solstice:tr('December solstice')}
+  const sidereal=Math.round(data.sidereal*240)%86400
+  const clock=[Math.floor(sidereal/3600),Math.floor(sidereal/60)%60,sidereal%60].map(n=>String(n).padStart(2,'0')).join(':')
+  const pair=(label:string,times:Pair)=><div class="skyPair"><b>{label}</b>
+    {times.map(t=><span>{t==null?tr('No event'):date(t,zone,'full')}</span>)}</div>
+  const header=<div class="skyPair"><b/><b>{tr('Previous')}</b><b>{tr('Next')}</b></div>
+  return <section class="ephemeris">
+    <h2>{tr('Solar system')}</h2>
+    <p>{date(data.time,zone,'full')} · {tr('Local sidereal time')} {clock} · {num(data.sidereal,2)}°</p>
+    <small>{tr('Select a body for orbital details and horizon events. Elevation does not imply visibility.')}</small>
+    <div class="bodyLine"><b>{tr('Body')}</b><b>{tr('Elevation')}</b><b>{tr('Azimuth')}</b></div>
+    {Object.keys(names).map(key=>{
+      const v=data.bodies[key]
+      return v &&
+      <details key={key}>
+        <summary class="bodyLine"><strong>{names[key]}</strong><span>{num(v.alt,1)}°</span><span>{num(v.az,1)}° {bearing(v.az)}</span>
+          <i aria-hidden="true"><em style={{left:(v.alt+90)/1.8+'%',background:v.alt>=0?'var(--accent)':'var(--muted)'}}/></i>
+        </summary>
+        <div class="bodyData">
+          <p>{tr('Distance from Earth')} {num(v.earth_distance,6)} AU · {tr('Magnitude')} {num(v.mag,2)}
+            {key!=='sun' && ' · '+num(v.phase,1)+'% '+tr('illuminated')}</p>
+          <p>{tr('Right ascension')} {num(v.ra,3)}° · {tr('Declination')} {num(v.dec,3)}° · {tr('Elongation')} {num(v.elong,2)}° · {tr('Angular radius')} {num(v.radius*3600,1)}″</p>
+          {header}
+          {pair(tr('Rise'),v.rising)}{pair(tr('Transit'),v.transit)}
+          {pair(tr('Set'),v.setting)}{pair(tr('Lower transit'),v.antitransit)}
+        </div>
+      </details>})}
+    <details class="calendar"><summary>{tr('Lunar phases and seasons')}</summary>
+      {header}{Object.entries(calendar).map(([key,label])=>pair(label,data.dates[key]))}
+    </details>
+  </section>
 }

@@ -1,10 +1,12 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.10.0a5
+**Weather in all its dimensions.** Neoground · local engineering preview 0.11.0
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
 Open Weather in context and inspect the three rain events. Select a peak to jump to the rate chart. Climate now includes daily rainfall stripes and continuous wet and dry spells. See [the methods guide](docs/conditions.md) for calculation rules and uncertainty.
+
+At Latest, open Almanac and expand a body under Solar system. The example uses WeeWX with PyEphem. For a real station review the [location disclosure and astronomy settings](docs/configuration.md). The [station settings guide](docs/station-settings.md) covers footer links and five-minute publication from a one-minute archive.
 
 In Preferences, choose English or German independently of regional formats, clock and physical units. See [language and unit defaults](docs/localization.md) for station settings and translation contributions.
 

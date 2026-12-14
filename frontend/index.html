@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#163853">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>WeatherPrism · Observations</title>
+<title>WeatherPrism</title>
 <link rel="icon" href="./prism.svg">
 <link rel="stylesheet" href="./style.css">
 <a class="skip" href="#content">Skip to observations</a>
@@ -15,11 +15,10 @@
 <button id="settings" aria-haspopup="dialog">Preferences</button>
 </div></header>
 <main class="wrap" id="content" tabindex="-1">
-<div class="byline"><h1></h1><span id="status" role="status">Reading station report…</span></div>
+<div class="byline"><h1></h1><div class="reportStatus"><span id="status" role="status">Reading station report…</span><button id="refresh" hidden>Refresh</button></div></div>
 <div id="identity" hidden></div>
 <p role="status" id="connection" hidden></p>
 <section class="sheet" id="unavailable" hidden><p id="reason"></p><a href="#overview">Return to latest observation</a></section>
-<button id="sceneToggle" aria-controls="scene" aria-pressed="false" hidden></button>
 <div id="hero"><div id="scene" hidden></div><div id="conditions"></div></div>
 <div id="timeline" hidden>
 <button id="previous" aria-label="Previous observation">‹</button>
@@ -35,7 +34,14 @@
 <div id="atlas" hidden></div>
 <div id="sky" hidden></div>
 </main>
-<footer class="wrap">WeatherPrism · Neoground <a href="./data/current.json">Station data ↗</a> <button id="refresh" hidden>Refresh</button> <button id="install" hidden>Install app</button></footer>
+<footer class="wrap">
+<span id="copyright"></span><span id="footerLinks" hidden></span>
+<a href="./data/current.json">Station data ↗</a><button id="install" hidden>Install app</button>
+<details id="credits"><summary>Credits</summary>
+<div>Powered by WeatherPrism for WeeWX · Neoground
+<small id="versions"></small><a href="./NOTICES.txt" download="NOTICES.txt">NOTICES.txt</a></div>
+</details>
+</footer>
 <dialog aria-labelledby="prefs"><form method="dialog"><button class="close" aria-label="Close preferences">×</button><h2 id="prefs">Preferences</h2><div id="options"></div><button>Done</button></form></dialog>
 <script type="module" src="./app.js"></script>
 </html>

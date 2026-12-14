@@ -47,7 +47,7 @@ const trend=k=>{
   const amount=scales[k].format(v,true)
   return `${v>0 && amount!==scales[k].format(0,true)?'+':''}${amount} ${kind(k)==='humidity'?tr('pp'):unit(k)} / ${delta.approximate?'≈':''}3 h`
 }
-const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a,footer button')].map(el=>[el,el.textContent])
+const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a:not([download]),footer button,#credits summary,#refresh')].map(el=>[el,el.textContent])
 const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.getAttribute('aria-label')])
 const groups=[
   ['Language & region',['language','region','clock']],
@@ -86,7 +86,7 @@ function apply(){
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
   for(const [el,key] of staticText)el.textContent=tr(key)
   for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
-  document.title='WeatherPrism · '+tr('Observations')
+  updateTitle()
   $('#settings').innerHTML=icon('settings')+' '+esc(tr('Preferences'))
   $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${rows.at(-1)}" title="${day}" aria-label="${esc(tr('Last interval of {day}',{day}))}">${date(d.times[rows[0]]-1,d.timeZone,'weekday')}</button>`).join('')
   $('#resetPrefs').onclick=()=>{
@@ -271,17 +271,42 @@ function station(){
       <td>${last===null?tr('Unavailable'):last===stamp()?d.clock(last):date(last,d.timeZone,'full')}</td></tr>`
   }).join('')
   return `<section class="sheet telemetry"><h2>${tr('Station & telemetry')}</h2>
-  <p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr('min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(selected+1)} ${tr('intervals')}</p>
+  <p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr(d.preferences.publish_minutes===5?'min published interval':'min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(selected+1)} ${tr('intervals')}</p>
+  ${d.preferences.publish_minutes===5?`<p>${tr('Recent data combines five one-minute records per interval. Daily summaries use the original archive.')}</p>`:''}
   <p>${tr('Generated')} <span id="publication">${date(d.generatedAt,d.timeZone,'full')}</span> · <a href="./data/current.json">${d.revision?tr('JSON manifest v3'):'JSON v2'}</a></p>
-  <p>${tr('Retained span through selection')} · ${hours(recorded)} / ${hours(span)} · ${tr('Archive gaps')} ${num((span-recorded)/60)} min</p>
+  <p>${tr('Retained span through selection')} · ${hours(recorded)} / ${hours(span)} · ${tr(d.preferences.publish_minutes===5?'Publication gaps':'Archive gaps')} ${num((span-recorded)/60)} min</p>
   <div class="scroll" tabindex="0"><table><thead><tr><th>${tr('Observation')}</th><th>${tr('Selected')}</th><th>${tr('Recent 6 h')}</th><th>${tr('Valid / retained')}</th><th>${tr('Last reported')}</th></tr></thead>
   <tbody>${rows}</tbody></table></div>
   <p>${tr('WeeWX archive values may be measured or calculated. Constant temperature or pressure for six hours can be genuine. Missing intervals are excluded from sample counts.')}</p></section>`
 }
 let poll
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
+function updateTitle(){
+  const view=$('nav [aria-current=page]')||$('nav a[href="#overview"]')
+  document.title=[view.textContent,d.station,'WeatherPrism'].join(' · ')
+}
+function observationStatus(){
+  $('#status').textContent=[d.demo?tr('Synthetic station'):staleReport()?tr('Stale report'):null,
+    follow?tr('Latest observation'):tr('Historical observation'),
+    follow?date(stamp(),d.timeZone,'full'):d.timeZone].filter(Boolean).join(' · ')
+}
 function configureStation(){
   const p=d.preferences
+  $('#copyright').textContent=p.copyright||'© '+(p.owner||d.station)
+  const links=$('#footerLinks')
+  links.replaceChildren()
+  for(const n of [1,2]){
+    const url=publicURL(p['footer_url_'+n]),label=p['footer_label_'+n]
+    if(!url||!label)continue
+    const a=document.createElement('a')
+    a.textContent=label
+    a.href=url
+    a.rel='noreferrer'
+    links.append(a)
+  }
+  links.hidden=!links.childElementCount
+  $('#versions').textContent=p.show_versions?
+    ['WeatherPrism '+__SKIN_VERSION__,p.weewx_version&&'WeeWX '+p.weewx_version].filter(Boolean).join(' · '):''
   const identity=$('#identity')
   identity.replaceChildren()
   const logo=publicURL(p.logo)
@@ -336,17 +361,11 @@ function render(){
     }}:null)
   const sceneAllowed=d.demo && prefs.density==='experience' && d.preferences.scene_mode!=='off' &&
     (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
-  const toggle=$('#sceneToggle')
-  toggle.hidden=page!=='observations' || !sceneAllowed
-  const panorama=!toggle.hidden && overrides.observationScene===true
-  toggle.textContent=tr('Show concept art')
-  toggle.setAttribute('aria-pressed',String(panorama))
-  $('#hero').classList.toggle('panorama',panorama)
-  $('#hero').hidden=!overview && !panorama
+  $('#hero').hidden=!overview
   const atlas=(page==='archive'||page==='climate') && d.archive
   $('#timeline').hidden=page==='archive'||page==='climate'
   $('#conditions').innerHTML=overview?hero():''
-  WeatherScene($('#scene'), sceneAllowed && (overview || panorama) ? {
+  WeatherScene($('#scene'), sceneAllowed && overview ? {
     packageId:d.preferences.scene_package||'robins-retreat', timestamp:stamp(),
     mode:'static', motion:false, conditions:analysis.conditions
   } : null)
@@ -367,12 +386,10 @@ function render(){
   $('#previous').disabled=selected===0
   $('#next').disabled=selected===d.times.length-1
   $('#latest').setAttribute('aria-pressed',String(follow))
-  const stale=staleReport()
-  $('#status').textContent=[d.demo?tr('Synthetic station'):stale?tr('Stale report'):null,
-    follow?tr('Latest observation'):tr('Historical observation'),d.timeZone].filter(Boolean).join(' · ')
+  observationStatus()
   const w=$('#workspace')
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
-  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview,d.timeZone)
+  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview,d.timeZone,d.ephemeris)
   $('#atlas').hidden=!atlas
   if(atlas){
     w.replaceChildren()
@@ -422,6 +439,7 @@ function route(){
   const [name,query]=location.hash.slice(1).split('?')
   page=[...document.querySelectorAll('nav a')].some(a=>!a.hidden&&a.hash==='#'+name)?name:'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
+  updateTitle()
   const notice=$('#unavailable')
   if(!notice.hidden){
     notice.hidden=true
@@ -437,7 +455,7 @@ function route(){
       follow=false
       connection()
       $('#status').textContent=tr('Replay unavailable')
-      $('#sceneToggle').hidden=$('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
+      $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
       showInsights($('#brief'),$('#context'),null)
       notice.hidden=false
@@ -542,7 +560,7 @@ async function load(){
         d.revision=manifest.revision
         if(page==='station')updatePublication()
         if(!d.demo && !['archive','climate'].includes(page) && staleReport())
-          $('#status').textContent=[tr('Stale report'),tr('Latest observation'),d.timeZone].join(' \u00b7 ')
+          observationStatus()
         return
       }
       raw=await assemble(manifest,controller.signal)
@@ -573,7 +591,7 @@ async function load(){
       $('#status').textContent=tr('No published observations available.')
       showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()
-      $('#sceneToggle').hidden=$('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
+      $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
       return
     }
     selected=d.times.length-1
@@ -595,11 +613,6 @@ async function load(){
 }
 $('#settings').innerHTML=icon('settings')+' Preferences'
 $('#settings').onclick=()=>{stop();$('dialog').showModal()}
-$('#sceneToggle').onclick=()=>{
-  overrides.observationScene=overrides.observationScene!==true
-  try{localStorage.setItem(storage,JSON.stringify(overrides))}catch{}
-  render()
-}
 $('.skip').onclick=e=>{
   e.preventDefault()
   $('#content').focus({preventScroll:true})
@@ -620,6 +633,7 @@ $('#play').onclick=()=>{
   },500)
 }
 document.addEventListener('click',e=>{
+  if(!e.target.closest('#credits'))$('#credits').open=false
   if($('#sample') && e.target.closest('#workspace a[href="./data/current.json"]')){
     e.preventDefault()
     $('#sample').click()
@@ -637,6 +651,12 @@ document.addEventListener('click',e=>{
   if(index)seek(+index)
   if(h){hours=+h;chart();$(`[data-hours="${h}"]`).focus()}
 })
+$('#credits').onkeydown=e=>{
+  if(e.key==='Escape'){
+    $('#credits').open=false
+    $('#credits summary').focus()
+  }
+}
 window.onhashchange=route
 let resize,viewportWidth=innerWidth
 window.onresize=()=>{

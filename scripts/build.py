@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "bin"))
 from user.weatherprism.publication import publish
 from user.weatherprism.chunks import publish_recent
 from user.weatherprism.history import history
-from user.weatherprism.sky import almanac
+from user.weatherprism.sky import almanac, ephemeris
 sys.path.insert(0, str(ROOT))
 from fixtures.station import END, OPTIONS, samples
 from fixtures.climate import older
@@ -41,7 +41,7 @@ def standalone(preview):
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
     html = html.replace("./style.css", uri("text/css", (preview / "style.css").read_bytes()))
     notices = uri("text/plain", (preview / "NOTICES.txt").read_bytes())
-    html = html.replace("</footer>", f'<a download="NOTICES.txt" href="{notices}">NOTICES.txt</a></footer>')
+    html = html.replace('href="./NOTICES.txt"', f'href="{notices}"')
     html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"')
     loader = '<script type="module" src="' + uri("text/javascript", (preview / "app.js").read_bytes()) + '"></script>'
     html = html.replace('<title>', f'<meta id="concept" name="concept" content="{art}"><title>')
@@ -61,6 +61,7 @@ def main():
                        generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
     document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)
+    document["ephemeris"] = ephemeris(document["times"][-1], 50.3, 8.9)
     zone = ZoneInfo(document["timeZone"])
     channels = {k: definition(k, {}) for k in ("outTemp","rain","windSpeed","windGust","barometer","outHumidity","windDir","rainRate","sunshineDur")}
     days = daily(chain(older(rows[0]["dateTime"]), rows), zone, channels, lambda row,k,target: row[k])

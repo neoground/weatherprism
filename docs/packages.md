@@ -1,8 +1,12 @@
 # Package builds and disposable Linux checks
 
+## Versioning
+
+Starting with 0.11.0, advance the middle number for each iteration and reset the last number to zero. Use plain numeric versions without alpha suffixes. The native packaging revision is separate. This does not authorize publication. Check [0.11.0 digests](evidence/SHA256SUMS-0.11.0) before upgrade comparisons. Older examples below retain their original artifact names.
+
 ## Standalone build
 
-One source of version identity in install.py. scripts/build.py creates the compiled extension ZIP. scripts/release.py calls that build and uses the ZIP inventory for both Linux package formats. The ZIP remains the installer for virtual environments and custom layouts. Native packages target the [standard WeeWX 5.6 package layout](https://weewx.com/docs/5.6/usersguide/where/) only. All three are local alpha artifacts. WeatherPrism code uses MIT. The skin includes NOTICES.txt with the project, Preact and Barlow license texts. No signing, package repository or automatic publication.
+One source of version identity in install.py. scripts/build.py creates the compiled extension ZIP. scripts/release.py calls that build and uses the ZIP inventory for both Linux package formats. The ZIP remains the installer for virtual environments and custom layouts. Native packages target the [standard WeeWX 5.6 package layout](https://weewx.com/docs/5.6/usersguide/where/) only. All three are local engineering builds. WeatherPrism code uses MIT. The skin includes NOTICES.txt with the project, Preact and Barlow license texts. No signing, package repository or automatic publication.
 
 A Debian build VM with Python 3.13, Node 26 and npm can run the entire build. Install Node separately if the system version is older. Run the following in a fresh checkout as a normal user.
 

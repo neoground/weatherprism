@@ -68,7 +68,8 @@ These are reported symptoms and requested improvements. Reproduce the issues bef
 - [ ] **Climate recovery.** Keep a visible, keyboard-accessible reset or return action even when a comparison has no eligible data. Restore a browsable selection without reloading. Test incomplete months, a first year without prior data and a station with no eligible comparison at all.
 - [ ] **Wind direction at a glance.** Pair numeric bearings with a localized compass abbreviation or clearly defined source-direction arrow wherever space allows, including chart inspection. Check north wrap, calm, missing bearings and the distinction between wind and gust direction.
 - [ ] **Motion and atmosphere.** Review chart changes, instrument updates, theme changes and navigation together. Use subtle transitions where they help the eye follow a change. Keep rapid scrubbing responsive, avoid implying intermediate readings or bridging data gaps, and respect reduced motion. Review the overall premium feel in both themes on phone, tablet and desktop.
-- [ ] **Optional scenery in Observations.** Let visitors show weather-responsive art alongside the observation timeline when the station permits it. Share Overview’s renderer, selected timestamp and condition evidence. Preserve usable chart space with the scene on or off. Verify replay, Latest, reduced motion and unavailable artwork with the iteration 15 contract.
+- **Scene placement updated in 0.11.0.** The maintainer chose Overview only. Keep Observations focused on measurement and replay. The future renderer should fit a 16:9 viewport with safe margins. Earlier panorama notes below are historical.
+
 
 ## 15 · Scene component and authoring contract
 

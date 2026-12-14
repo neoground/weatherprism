@@ -1,4 +1,15 @@
-# Current handoff · 0.10.0a5
+# Current handoff · 0.11.0
+
+This is a local engineering build. Use [numeric iteration versions](packages.md) from now on. No release authorization. The compiled preview is dist/WeatherPrism.html and the three [verified artifacts](evidence/SHA256SUMS-0.11.0) are in dist.
+
+- Titles track the localized view and public station name. The hosted header includes the latest station-local observation time and refresh action. Footer copyright, two optional links and version disclosure are documented in [station settings](station-settings.md). The stable credits string and license download live under Credits.
+- Overview keeps the preview at 16:9. The old Observations scene override is ignored. Both views use a clearer conditions explanation. Keep the scene contract focused on Overview.
+- Five-minute publishing is opt-in. WeeWX scheduling, recent sample resolution and browser polling are separate controls. Daily historical extrema retain native resolution. Recheck previously published data when changing privacy settings.
+- The [extended ephemeris](current.md) is in the preview and optional on real stations. Precise angles can disclose location. The solar-system snapshot appears only at its matching timestamp. The seven-day Sun and Moon series remains available in replay.
+- Verified 31 Python tests, JS checks, TypeScript/Vite, WeeWX 5.6.0 with disposable SQLite, ZIP lifecycle, native payload equivalence and checksums. The one-minute integration fixture includes a missing minute and trailing partial period. WeeWX ReportTiming triggered at minutes 5 and 10 in a ten-minute check. Chromium main workflow and German locale passed. Inspected desktop, tablet and phone captures, including the final tablet inset. The earlier native OS lifecycle and cross-engine results have not been repeated for this version.
+- Next continue the scene contract and the remaining manual browser and release qualification. No production station was modified.
+
+## Previous handoff · 0.10.0a5
 
 The iteration 14 pass adds an active station day, progress rail, chart probe, clearer period and instrument selection and short context changes. See [motion settings](roadmap.md). The static preview remains interim artwork. Local builds only.
 

@@ -43,8 +43,11 @@
 .uvLevel{display:flex;align-items:center;gap:1em}
 .uvLevel div{flex:1}
 .uvLevel i{border-radius:50%;border:2px solid var(--panel);background:var(--ink);width:13px;height:13px;top:-4px;position:absolute;transform:translateX(-50%)}
-#evidence{font-size:.95em;padding:.35em 0}
-#evidence p{margin:.3em 0}
+#evidence{font-size:.95em;margin-top:1em;border-block:1px solid var(--line)}
+#evidence summary{margin:0;padding:1em 0;font-weight:600}
+#evidence ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1em 1.6em;margin:0;padding:0;list-style:none}
+#evidence li{border-left:3px solid var(--accent);padding-left:1em;line-height:1.55}
+#evidence p{margin:1.2em 0;padding:1em 1.25em;background:var(--tint);border-radius:6px;line-height:1.6}
 @media(max-width:1100px){
  .investigate{grid-template-columns:repeat(2,minmax(0,1fr))}
  .brief{display:flex;overflow-x:auto;scroll-snap-type:x proximity}
