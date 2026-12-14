@@ -3,7 +3,8 @@
 import base64
 import hashlib
 from icons import render_icons
-from release import ZIP
+from release import EPOCH, ZIP
+import time
 import subprocess
 import shutil
 import sys
@@ -93,7 +94,7 @@ def main():
         files[source.relative_to(ROOT).as_posix()] = source
     with ZipFile(ZIP, "w") as archive:
         for path, source in sorted(files.items()):
-            info = ZipInfo("weatherprism/" + path)
+            info = ZipInfo("weatherprism/" + path, time.gmtime(EPOCH)[:6])
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             payload = source.read_bytes()

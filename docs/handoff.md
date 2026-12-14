@@ -1,4 +1,10 @@
-# Current handoff · 0.11.0
+# Current handoff · 0.11.1
+
+Local maintenance build for [interval recovery](station-settings.md) and [package timestamps](packages.md). No station database changes or publication. The Debian upgrade from 0.11.0 passed in a disposable container. A separate minimal WeatherPrismReport configuration published a synthetic one-minute SQLite archive to /var/www/weatherprism, logged the overlapping row and preserved the following valid reading. The minimal image required a temporary syslog listener to inspect the warning. No access to the affected production records.
+
+The package suite covered 31 Python tests, JS checks, WeeWX 5.6.0 report and ZIP lifecycle, native payload equivalence and embedded timestamps. Rebuilding with the first build epoch reproduced all three package digests. Native RPM installation was not repeated for this patch.
+
+## Previous handoff · 0.11.0
 
 This is a local engineering build. Use [numeric iteration versions](packages.md) from now on. No release authorization. The compiled preview is dist/WeatherPrism.html and the three [verified artifacts](evidence/SHA256SUMS-0.11.0) are in dist.
 

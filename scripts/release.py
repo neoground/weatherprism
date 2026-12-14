@@ -10,8 +10,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from zipfile import ZipFile
 
+# One UTC instant for all archive headers, payloads and child builds.
+EPOCH = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
+if not 315532800 <= EPOCH <= 0xffffffff:
+    raise ValueError("SOURCE_DATE_EPOCH must fit ZIP and gzip timestamps (1980 through early 2106)")
+BUILD_ENV = {**os.environ, "SOURCE_DATE_EPOCH": str(EPOCH)}
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
 NAME = "weewx-weatherprism"
@@ -61,15 +67,17 @@ def compressed(files):
             item = tarfile.TarInfo("." + directory)
             item.type = tarfile.DIRTYPE
             item.mode = 0o755
+            item.mtime = EPOCH
             item.uname = item.gname = "root"
             tar.addfile(item)
         for path, data in sorted(files.items()):
             item = tarfile.TarInfo("./"+path.lstrip("/"))
             item.size = len(data)
             item.mode = 0o755 if path == "preinst" else 0o644
+            item.mtime = EPOCH
             item.uname = item.gname = "root"
             tar.addfile(item, io.BytesIO(data))
-    return gzip.compress(stream.getvalue(), mtime=0)
+    return gzip.compress(stream.getvalue(), mtime=EPOCH)
 
 
 def deb(files):
@@ -92,7 +100,7 @@ Description: WeatherPrism static observation report for WeeWX
         stream.write(b"!<arch>\n")
         for name, data in (("debian-binary", b"2.0\n"), ("control.tar.gz", compressed(metadata)),
                            ("data.tar.gz", compressed(files))):
-            stream.write(f"{name:<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n".encode())
+            stream.write(f"{name:<16}{EPOCH:<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n".encode())
             stream.write(data)
             if len(data)%2:
                 stream.write(b"\n")
@@ -137,7 +145,7 @@ tar -xzf "%{{SOURCE0}}" -C "%{{buildroot}}"
                         "--define", "use_source_date_epoch_as_buildtime 1",
                         "--define", "build_mtime_policy clamp_to_source_date_epoch", "--define", "_topdir "+work,
                         "--define", "_sourcedir "+str(OUT), str(spec)], check=True,
-                       env={**os.environ, "SOURCE_DATE_EPOCH": "1797206400"})
+                       env=BUILD_ENV)
         built, = Path(work).glob("RPMS/noarch/*.rpm")
         target = OUT / built.name
         target.write_bytes(built.read_bytes())
@@ -149,7 +157,7 @@ def main():
     parser.add_argument("--formats", nargs="+", choices=["zip","deb","rpm","rpm-source"],
                         default=["zip","deb","rpm"])
     args = parser.parse_args()
-    subprocess.run([sys.executable, "scripts/build.py"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "scripts/build.py"], cwd=ROOT, check=True, env=BUILD_ENV)
     files = inventory()
     targets = [ZIP]
     if "deb" in args.formats:

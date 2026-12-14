@@ -4,6 +4,12 @@
 
 Starting with 0.11.0, advance the middle number for each iteration and reset the last number to zero. Use plain numeric versions without alpha suffixes. The native packaging revision is separate. This does not authorize publication. Check [0.11.0 digests](evidence/SHA256SUMS-0.11.0) before upgrade comparisons. Older examples below retain their original artifact names.
 
+## Package timestamps from 0.11.1
+
+Each build uses its start time in UTC unless SOURCE_DATE_EPOCH is set to Unix seconds. This single timestamp covers the tar entries and gzip headers, Debian ar members and both inner archives, RPM build time and installed payload, and ZIP entries. ZIP rounds down to even seconds. The common timestamp must fit ZIP and gzip (315532800 through 4294967295). Filesystem copy dates are independent.
+
+To reproduce the [0.11.1 packages](evidence/SHA256SUMS-0.11.1) with the same toolchain, run `SOURCE_DATE_EPOCH=1797284225 bash scripts/packages.sh`. The package check inspects internal timestamps. CI shares one epoch across both builds. A normal later build will have different hashes.
+
 ## Standalone build
 
 One source of version identity in install.py. scripts/build.py creates the compiled extension ZIP. scripts/release.py calls that build and uses the ZIP inventory for both Linux package formats. The ZIP remains the installer for virtual environments and custom layouts. Native packages target the [standard WeeWX 5.6 package layout](https://weewx.com/docs/5.6/usersguide/where/) only. All three are local engineering builds. WeatherPrism code uses MIT. The skin includes NOTICES.txt with the project, Preact and Barlow license texts. No signing, package repository or automatic publication.

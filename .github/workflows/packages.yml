@@ -25,6 +25,8 @@ jobs:
           sudo apt-get install -y rpm rpm2cpio cpio
           python -m pip install -r requirements-linux313.lock
           npm ci --ignore-scripts
+      - name: Share the build timestamp across both package runs
+        run: echo "SOURCE_DATE_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
       - name: Build and verify
         run: bash scripts/packages.sh
       - name: Check reproducibility and release tag

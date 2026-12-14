@@ -18,6 +18,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 rpm --dbpath "$work/db" -qip "$rpm"
 rpm --dbpath "$work/db" -K --nosignature "$rpm"
+python tests/package_times.py "$zip" "$deb" "$rpm" "$work/db"
 dpkg-deb --extract "$deb" "$work/deb"
 mkdir "$work/rpm"
 # cpio can close a pipe at the trailer before rpm2cpio writes its final padding.
