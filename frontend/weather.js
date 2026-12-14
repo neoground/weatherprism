@@ -1,4 +1,4 @@
-import {measure,date,directions} from './locale.ts'
+import {measure,date,bearing} from './locale.ts'
 export const esc = value => String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 export const finite = Number.isFinite
 export function prepare(data) {
@@ -61,8 +61,12 @@ export function color(kind,v) {
   return `oklch(var(--level) .125 ${hue})`
 }
 
-export function bearing(v) {
-  return finite(v)?directions()[Math.round(v/22.5)%16]:''
+export {bearing}
+
+export function windLabel(series,key,i){
+  const speed=key==='windDir'?'windSpeed':key==='windGustDir'?'windGust':null
+  if(!speed || (series[speed] && !(series[speed][i]>0)))return ''
+  return bearing(series[key]?.[i])
 }
 
 // Availability describes archived values, independent of calibration or device health.

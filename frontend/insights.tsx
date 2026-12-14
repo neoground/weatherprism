@@ -1,4 +1,4 @@
-import {t as tr,num,sensorLabel} from './locale.ts'
+import {t as tr,num,sensorLabel,bearing} from './locale.ts'
 import {render} from 'preact'
 import {analyze, type Fact, type Report, type Event} from './analysis'
 import './insights.css'
@@ -164,7 +164,7 @@ function Wind(p:Props){
       <span>{[tr("Mean speed"),tr("Peak speed"),tr("Peak gust")][i]}</span><b>{display(p,i===2?'windGust':'windSpeed',v)}</b>
       <i>{v!==null && <em style={{width:100*v/max+'%',background:p.color('wind',v)}}/>}</i>
     </div>)}</div>
-    <p>{from!==null?tr('Vector mean from')+' '+(Math.round(from)%360)+'°':wind.calm===3600?tr("Calm throughout"):tr("No reliable mean direction")}
+    <p>{from!==null?tr('Vector mean from')+' '+(Math.round(from)%360)+'° '+bearing(from):wind.calm===3600?tr("Calm throughout"):tr("No reliable mean direction")}
     {consistency!==null && wind.covered>=2880?' · '+Math.round(consistency*100)+'% '+tr('directional persistence'):''}</p></section>
 }
 

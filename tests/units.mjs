@@ -71,3 +71,13 @@ for(const file of readdirSync('frontend/locales').filter(f=>f.endsWith('.ts'))){
   }
 }
 console.log(keys.size+' explicit translations, unit groups, labels, deltas and locale checks passed')
+
+import {windLabel} from '../frontend/weather.js'
+const windSeries={windSpeed:[0,1,null,1],windDir:[50,360,90,359],windGust:[5],windGustDir:[45]}
+assert.equal(windLabel(windSeries,'windDir',0),'')
+assert.equal(windLabel(windSeries,'windGustDir',0),'NE')
+assert.equal(windLabel(windSeries,'windDir',1),'N')
+assert.equal(windLabel(windSeries,'windDir',2),'')
+assert.equal(windLabel(windSeries,'windDir',3),'N')
+assert.equal(bearing(-1),'')
+assert.equal(bearing(361),'')

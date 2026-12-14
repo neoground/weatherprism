@@ -3,7 +3,7 @@ import {showMedia,publicURL} from './media.js'
 import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
 import {t as tr,configure,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
-import {availability,prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
+import {availability,prepare,esc,finite,stats,scale,color,bearing,windLabel} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
 import {mountAtlas} from './atlas.tsx'
@@ -31,7 +31,11 @@ const val=(k,i=selected)=>keys.includes(k)?d.series[k][i]:undefined
 const stamp=()=>d.times[selected]
 const unit=k=>scales[k].unit
 const fmt=(k,v)=>scales[k].format(v)
-const reading=(k,v=val(k))=>finite(v)?`<span class="value" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}</small></span>`:`<span class="missing">${tr('Unavailable')}</span>`
+const compassSuffix=(k,i=selected)=>{
+  const label=windLabel(d.series,k,i)
+  return label?' '+esc(label):''
+}
+const reading=(k,v=val(k))=>finite(v)?`<span class="value" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}${compassSuffix(k)}</small></span>`:`<span class="missing">${tr('Unavailable')}</span>`
 const recent=h=>d.times.flatMap((t,i)=>t>stamp()-h*3600 && i<=selected?[i]:[])
 const dayRows=()=>d.days.get(d.day(stamp()-1)).filter(i=>i<=selected)
 const time=i=>d.label(d.times[i])+' · '+d.clock(d.times[i])
@@ -208,7 +212,7 @@ function chart(){
     g.append(tip)
     svg.onpointermove=e=>{
       const i=nearest(e)
-      tip.innerHTML=time(i)+' · '+fmt(k,val(k,i))+' '+unit(k)
+      tip.innerHTML=time(i)+' · '+fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i)
       tip.style.left=Math.max(0,Math.min(g.clientWidth-tip.offsetWidth,e.clientX-g.getBoundingClientRect().left))+'px'
     }
     svg.onpointerleave=()=>tip.textContent=''
@@ -217,7 +221,7 @@ function chart(){
   $('#metric').onchange=e=>{metric=e.target.value;render();$('#metric').focus()}
   if(pair) $('#compare').onchange=e=>{compare=e.target.checked;chart();$('#compare').focus()}
   $('#chart details').ontoggle=e=>{
-    if(e.currentTarget.open)e.currentTarget.querySelector('.scroll').innerHTML=`<table><thead><tr><th>${tr('Station time')}</th><th>${title(k)} (${unit(k)})</th></tr></thead><tbody>${points.map(i=>`<tr><td>${date(d.times[i],d.timeZone,'full')}</td><td>${fmt(k,val(k,i))}</td></tr>`).join('')}</tbody></table>`
+    if(e.currentTarget.open)e.currentTarget.querySelector('.scroll').innerHTML=`<table><thead><tr><th>${tr('Station time')}</th><th>${title(k)} (${unit(k)})</th></tr></thead><tbody>${points.map(i=>`<tr><td>${date(d.times[i],d.timeZone,'full')}</td><td>${fmt(k,val(k,i))}${compassSuffix(k,i)}</td></tr>`).join('')}</tbody></table>`
   }
 }
 function archive(){
@@ -314,13 +318,21 @@ function render(){
       $('#chart').focus({preventScroll:true})
       $('#chart').scrollIntoView({block:'nearest'})
     }}:null)
-  $('#hero').hidden=!overview
+  const sceneAllowed=d.demo && prefs.density==='experience' && d.preferences.scene_mode!=='off' &&
+    (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
+  const toggle=$('#sceneToggle')
+  toggle.hidden=page!=='observations' || !sceneAllowed
+  const panorama=!toggle.hidden && overrides.observationScene===true
+  toggle.textContent=tr('Show concept art')
+  toggle.setAttribute('aria-pressed',String(panorama))
+  $('#hero').classList.toggle('panorama',panorama)
+  $('#hero').hidden=!overview && !panorama
   const atlas=(page==='archive'||page==='climate') && d.archive
   $('#timeline').hidden=page==='archive'||page==='climate'
   $('#conditions').innerHTML=overview?hero():''
-  WeatherScene($('#scene'), overview && d.demo && prefs.density==='experience' ? {
+  WeatherScene($('#scene'), sceneAllowed && (overview || panorama) ? {
     packageId:d.preferences.scene_package||'robins-retreat', timestamp:stamp(),
-    mode:d.preferences.scene_mode==='off'?'off':'static', motion:false, conditions:analysis.conditions
+    mode:'static', motion:false, conditions:analysis.conditions
   } : null)
   $('#cursor').value=selected
   $('#cursor').setAttribute('aria-valuetext',time(selected))
@@ -397,7 +409,7 @@ function route(){
       follow=false
       connection()
       $('#status').textContent=tr('Replay unavailable')
-      $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
+      $('#sceneToggle').hidden=$('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
       showInsights($('#brief'),$('#context'),null)
       notice.hidden=false
@@ -527,7 +539,7 @@ async function load(){
       $('#status').textContent=tr('No published observations available.')
       showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()
-      $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
+      $('#sceneToggle').hidden=$('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
       return
     }
     selected=d.times.length-1
@@ -549,6 +561,11 @@ async function load(){
 }
 $('#settings').innerHTML=icon('settings')+' Preferences'
 $('#settings').onclick=()=>{stop();$('dialog').showModal()}
+$('#sceneToggle').onclick=()=>{
+  overrides.observationScene=overrides.observationScene!==true
+  try{localStorage.setItem(storage,JSON.stringify(overrides))}catch{}
+  render()
+}
 $('#cursor').oninput=e=>seek(+e.target.value)
 $('#previous').onclick=()=>seek(selected-1)
 $('#next').onclick=()=>seek(selected+1)

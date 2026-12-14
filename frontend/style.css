@@ -266,3 +266,10 @@ dialog form>button:last-child{float:right;min-width:100px}
   #scene img{animation:scene-arrive .24s ease-out}
   @keyframes scene-arrive{from{opacity:.75}to{opacity:1}}
 }
+#sceneToggle{display:flex;align-items:center;margin:0 0 .7em auto;gap:.45em;color:var(--accent);min-height:32px}
+#sceneToggle:before{content:'';width:1.9em;height:1.1em;border-radius:1em;background:radial-gradient(circle at .55em 50%,var(--panel) .36em,transparent .4em),var(--muted)}
+#sceneToggle[aria-pressed=true]:before{background:radial-gradient(circle at 1.35em 50%,var(--panel) .36em,transparent .4em),var(--accent)}
+#hero.panorama{display:block}
+.panorama #scene{width:100%;height:clamp(150px,21vw,320px);min-height:0}
+.panorama #conditions{display:none}
+.panorama #scene img{object-position:55% 78%}

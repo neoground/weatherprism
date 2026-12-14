@@ -33,6 +33,7 @@ let active=languages.en,region='en-GB',clock='24',settings:Settings=profiles.met
 const numbers=new Map<string,Intl.NumberFormat>()
 const dates=new Map<string,Intl.DateTimeFormat>()
 export const directions=()=>active.directions
+export const bearing=(v:number)=>Number.isFinite(v)&&v>=0&&v<=360?directions()[Math.round(v/22.5)%16]:''
 export const t=(key:string,args:Record<string,string|number>={})=>{
   const text=Object.hasOwn(active.messages,key)?active.messages[key]:key.split('::').at(-1)!
   return text.replace(/\{(\w+)\}/g,(token,k)=>Object.hasOwn(args,k)?String(args[k]):token)
