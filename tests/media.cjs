@@ -1,4 +1,4 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const root='dist/preview/',base='https://station.test/garden/'
@@ -7,10 +7,20 @@ const Webcam={source:'camera.png',label_de:'Gartenblick',alt_de:'Testbild',refre
 const Radar={source:'motion.gif',poster:'still.png',attribution:'Test',refresh:30}
 
 async function run(){
-  const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
+  const browser=await launch()
   try{
     const page=await browser.newPage({serviceWorkers:'block',reducedMotion:'reduce'})
     page.setDefaultTimeout(5000)
+    // Inspect the actual write on this navigation. The loopback PWA suite tests
+    // persistence separately, without a mocked origin or a blocked worker.
+    await page.addInitScript(()=>{
+      const put=Cache.prototype.put
+      Cache.prototype.put=async function(key,response){
+        const copy=String(key).endsWith('/data/last-complete.json')?response.clone():null
+        await put.call(this,key,response)
+        if(copy)window.snapshotPreferences=(await copy.json()).preferences
+      }
+    })
     const errors=[],requests=[]
     page.on('pageerror',e=>errors.push(e.message))
     const p={...report.preferences,language:'de',primary:'barometer',instruments:['radiation','outHumidity'],
@@ -83,14 +93,14 @@ async function run(){
     assert.equal(await page.locator('#media img').count(),0)
     await open({Webcam,Radar})
     await page.waitForSelector('#media img')
+    await page.waitForFunction(()=>window.snapshotPreferences)
+    assert(!('media' in await page.evaluate(()=>window.snapshotPreferences)))
     await page.context().setOffline(true)
     await page.waitForSelector('#media',{state:'hidden'})
     const count=requests.length
     await page.context().setOffline(false)
     await page.waitForSelector('#media img')
     assert(requests.length>count)
-    const snapshot=await page.evaluate(async()=>await (await caches.match(new URL('data/last-complete.json',location.href))).json())
-    assert(!('media' in snapshot.preferences))
     assert.deepEqual(await page.evaluate(()=>caches.keys().then(async names=>
       (await Promise.all(names.map(async name=>(await caches.open(name)).keys()))).flat()
         .filter(req=>/camera|motion|still/.test(req.url)))),[])

@@ -1,4 +1,15 @@
-# Current handoff · 0.10.0a3
+# Current handoff · 0.10.0a4
+
+Work from main in the nested repository. The local alpha changed keyboard navigation and accessible descriptions without changing the report schema. See the [browser instructions](roadmap.md) and [package qualification](packages.md). No release authorization.
+
+- Built the [three a4 artifacts](evidence/SHA256SUMS-a4). The package script passed 31 Python tests, JS checks, TypeScript/Vite, WeeWX 5.6.0 integration, weectl and matching native payload checks.
+- Built both Dockerfiles and exercised a2 → a3 and a3 → a4 with disposable data in all three formats. Use the verified a2 ZIP identified in packages.md. Native tests included conflicts, configuration retention, rollback, service-account reports, published assets and database preservation. The a3 scheduled runner stopped early. Direct reads confirmed advancing timestamps in both containers. Both a4 scheduled tests exited successfully after two publications 60 seconds apart.
+- Chromium keyboard and axe checks passed across the tested routes. Manually check contrast and assistive technology. The audit used light desktop and dark phone viewports.
+- Chromium, Firefox and Playwright WebKit passed the main workflow, climate, localization, media, offline and refresh suites across individual runs. Each refresh check recorded 61 manifest requests, eight block requests and zero redundant workspace changes. Firefox used a simulated online event. WebKit on Linux leaves Safari and iOS unqualified.
+- Mocked station tests block workers to keep fixture replacement deterministic. The WebKit media mock completed Cache.put but subsequent reads on the intercepted origin returned no entries. The media test now inspects the payload of a completed write. The separate loopback test verifies the persisted preferences after offline reload with a real service worker. Both passed on all three engines.
+- Next prioritize long labels and zoom, sparse climate comparisons, motion with reduced-motion alternatives and manual accessibility checks. Keep the scene contract separate from final artwork. Native VM qualification and longer performance runs remain open.
+
+## Previous handoff · 0.10.0a3
 
 Continue from main in the nested WeatherPrism repository. Use the Linux setup below. No release authorization. The current [artifact checksums](evidence/SHA256SUMS-a3) cover the three local builds in dist. Older artifacts remain for upgrade comparisons.
 
@@ -8,7 +19,7 @@ Continue from main in the nested WeatherPrism repository. Use the Linux setup be
 - Archive and Climate use [shareable period and sensor hashes](climate.md). Reset explorer restores the latest year and default bases. Verified the April outage, March 2026 rain link in a fresh tab, reload, history navigation and invalid month recovery. Direction labels use localized compass points, with separate gust and speed checks.
 - Expand Almanac for [lunar and twilight details](evidence/sky-events.png). [Schema 3 additions](current.md) are optional and astronomy remains opt-in. The selected time filters upcoming events. Verify the station time zone before use.
 - Passed 31 Python tests, JavaScript checks, TypeScript/Vite, WeeWX 5.6.0 SQLite integration and ZIP CLI lifecycle. Two builds matched checksums. The native payload comparison passed after the extraction fix. Chromium overview, climate, locale and media suites passed. The combined browser process stopped after PWA output. PWA and refresh passed again separately with 61 polls, eight block fetches and zero redundant workspace changes. Native OS install and scheduled daemon tests below apply to a2 only.
-- Next qualify a2 to a3 upgrades on disposable hosts. Follow the open [roadmap checks](roadmap.md) for broader layout, accessibility, chart motion and scene work. The longer term Linux and performance backlog below still applies.
+- Follow the open [roadmap checks](roadmap.md) for broader layout, accessibility, chart motion and scene work. The longer term Linux and performance backlog below still applies.
 
 ---
 
@@ -39,9 +50,9 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 
 ## Next work and known limits
 
-1. Rebuild the recorded Dockerfiles from scratch. Provisioning was run interactively and the lifecycle harness used snapshots of those containers. Confirm systemd restart, SELinux, repository tooling and deployed HTTP policy on independent native VMs. Fedora 44 used the EL9 upstream RPM after el44 returned 404. Minimal images lacked syslog. Check reinstall after residual configuration, ZIP-to-ZIP upgrades and old installer conflicts. Never test on live data. The new copy_once default requires a first-run report to refresh restored or upgraded assets.
+1. Confirm systemd restart, SELinux, repository tooling and deployed HTTP policy on independent native VMs. Fedora 44 used the EL9 upstream RPM after el44 returned 404. Minimal images lacked syslog. Check reinstall after residual configuration and old installer conflicts. Never test on live data. The new copy_once default requires a first-run report to refresh restored or upgraded assets.
 2. Run a longer refresh soak, low-memory hardware tests and larger MariaDB cases. Current timings include VM contention. Hardware fault classification and precise per-channel upstream provenance cannot be inferred from archive numbers alone. Computed-only XTypes remain unsupported.
-3. Reconcile remaining internal reference material before visual accessibility and scene work. Firefox, Safari, physical devices, screen readers, remote GitHub Actions and publication remain unverified. Licensing and final art still require review. No push, upload or production station changes.
+3. Reconcile remaining internal reference material before visual accessibility and scene work. Safari, physical devices, screen readers, remote GitHub Actions and publication remain unverified. Licensing and final art still require review. No push, upload or production station changes.
 
 ---
 

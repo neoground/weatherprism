@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict')
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const {pathToFileURL}=require('node:url')
 async function run(){
-  const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
+  const browser=await launch()
   try{
     const page=await browser.newPage()
     page.setDefaultTimeout(5000)

@@ -1,5 +1,5 @@
 // Simulate repeated successful generations with identical readings, over loopback HTTP.
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const fs=require('node:fs'), http=require('node:http'), assert=require('node:assert/strict')
 const crypto=require('node:crypto')
 const manifest=JSON.parse(fs.readFileSync('dist/preview/data/current.json'))
@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
   res.end(data)
 })
 async function run(){
-  const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
+  const browser=await launch()
   try{
     const page=await browser.newPage({serviceWorkers:'block'})
     const start=performance.now()
@@ -32,13 +32,13 @@ async function run(){
     const stats=await page.evaluate(async()=>{
       let changes=0
       new MutationObserver(()=>changes++).observe(document.querySelector('#workspace'),{subtree:true,childList:true})
-      const start=performance.now(),heap=performance.memory.usedJSHeapSize
+      const start=performance.now(),heap=performance.memory?.usedJSHeapSize??null
       const btn=document.querySelector('#refresh')
       for(let i=0;i<60;i++){
         btn.click()
         do{await new Promise(requestAnimationFrame)}while(btn.disabled)
       }
-      return {changes,ms:performance.now()-start,heapBefore:heap,heapAfter:performance.memory.usedJSHeapSize}
+      return {changes,ms:performance.now()-start,heapBefore:heap,heapAfter:performance.memory?.usedJSHeapSize??null}
     })
     console.log({ready,initialBytes,polls,blocks,refreshBytes:bytes-initialBytes,...stats})
     assert.equal(polls,61)

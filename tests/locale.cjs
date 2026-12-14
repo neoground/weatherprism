@@ -1,11 +1,11 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const fs=require('node:fs')
 
 async function test(){
- const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
+ const browser=await launch()
  try{
   const p=await browser.newPage({locale:'en-US',timezoneId:'America/New_York',viewport:{width:1440,height:1000}})
   p.setDefaultTimeout(5000)
@@ -26,8 +26,8 @@ async function test(){
   assert.match(await p.innerText('.primary'),/56,4.*°F/)
   assert.match(await p.innerText('.rain'),/0,268.*in/)
   assert.match(await p.innerText('.pressureDetail'),/inHg/)
-  assert.match(await p.innerText('#metric'),/Teichtemperatur/)
-  assert.match(await p.innerText('#metric'),/Boden · 10 cm/)
+  assert.match(await p.textContent('#metric'),/Teichtemperatur/)
+  assert.match(await p.textContent('#metric'),/Boden · 10 cm/)
   assert.match(await p.innerText('time'),/14:00/)
   await p.reload()
   await p.waitForSelector('.primary')

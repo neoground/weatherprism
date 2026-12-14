@@ -1,7 +1,9 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
+const http=require('node:http')
+const path=require('node:path')
 const base='https://station.test/garden/'
 const root='dist/preview/'
 
@@ -36,7 +38,10 @@ async function worker(){
 
 async function test(){
   await worker()
-  const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
+  const browser=await launch()
+  const server=http.createServer()
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  const base='http://127.0.0.1:'+server.address().port+'/garden/'
   try{
     const context=await browser.newContext({locale:'en-GB',viewport:{width:390,height:844}})
     let page=await context.newPage()
@@ -44,22 +49,28 @@ async function test(){
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(6000)
     await page.clock.install()
-    let count=0,mode='first',hold
+    let count=0,mode='first',hold,notify
     const report=JSON.parse(fs.readFileSync(root+'data/current.json'))
-    const serve=async route=>{
-      const file=route.request().url().slice(base.length)||'index.html'
-      if(mode==='down')return route.abort()
+    report.preferences.media={}
+    const types={'.html':'text/html','.js':'text/javascript','.css':'text/css',
+      '.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'}
+    server.on('request',async(req,res)=>{
+      if(mode==='down')return res.destroy()
+      if(!req.url.startsWith('/garden/'))return res.writeHead(404).end()
+      const file=req.url.slice('/garden/'.length)||'index.html'
+      if(!/^(data\/(recent\/)?)?[a-z0-9-]+\.[a-z]+$/.test(file))return res.writeHead(404).end()
+      res.setHeader('content-type',types[path.extname(file)]||'application/octet-stream')
+      res.setHeader('cache-control','no-store')
       if(file==='data/current.json'){
         count++
         const data={...report,demo:false,revision:mode,station:mode}
         if(mode==='broken')data.chunks=[{file:'wp3-'+'0'.repeat(64)+'.json'}]
-        if(mode==='late')await new Promise(resolve=>hold=resolve)
-        return route.fulfill({json:data})
+        if(mode==='late')await new Promise(resolve=>{hold=resolve;notify()})
+        return res.end(JSON.stringify(data))
       }
-      if(!fs.existsSync(root+file))return route.abort()
-      return route.fulfill({path:root+file})
-    }
-    await page.context().route(base+'**',serve)
+      if(!fs.existsSync(root+file))return res.writeHead(404).end()
+      fs.createReadStream(root+file).pipe(res)
+    })
     const station=name=>page.waitForFunction(n=>document.querySelector('h1').textContent===n,name)
     const visibility=value=>page.evaluate(hidden=>{
       Object.defineProperty(document,'hidden',{value:hidden,configurable:true})
@@ -80,7 +91,10 @@ async function test(){
     await visibility(false)
     await station('Wetterau')
     mode='late'
-    const pending=page.waitForRequest('**/current.json')
+    const pending=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('Delayed manifest never requested')),6000)
+      notify=()=>{clearTimeout(timer);resolve()}
+    })
     await online()
     await pending
     await page.click('#previous')
@@ -95,7 +109,6 @@ async function test(){
     await page.waitForSelector('#connection')
     assert.equal(await page.textContent('h1'),'Wetterau')
     mode='down'
-    await page.context().unroute(base+'**',serve)
     await page.context().setOffline(true)
     await page.close()
     page=await context.newPage()
@@ -106,16 +119,22 @@ async function test(){
     await station('Wetterau')
     await page.reload()
     await station('Wetterau')
+    const saved=await page.evaluate(async()=>{
+      const hit=await caches.match(new URL('data/last-complete.json',location.href).href)
+      return (await hit.json()).preferences
+    })
+    assert(!('media' in saved))
     assert.match(await page.textContent('#connection'),/saved observations/)
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await page.screenshot({path:'dist/offline.png'})
     mode='recovered'
-    await page.context().route(base+'**',serve)
     await page.context().setOffline(false)
+    // Playwright Firefox can restore transport without firing the online event.
+    if(process.env.BROWSER==='firefox')await online()
     await station(mode)
     assert(await page.isHidden('#connection'))
     assert.deepEqual(errors,[])
     console.log('Polling, visibility, replay race, partial failure, saved reload and recovery passed')
-  }finally{await browser.close()}
+  }finally{server.close();await browser.close()}
 }
 test().catch(error=>{console.error(error);process.exitCode=1})

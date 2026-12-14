@@ -1,4 +1,4 @@
-const { chromium } = require('playwright')
+const launch=require('./launch.cjs')
 const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
@@ -14,9 +14,9 @@ const server = http.createServer((req,res) => {
   fs.createReadStream('dist'+name).pipe(res)
 })
 async function run() {
-  const browser = await chromium.launch({downloadsPath:path.resolve('dist/downloads'),channel:process.env.BROWSER || 'chrome'})
+  const browser = await launch({downloadsPath:path.resolve('dist/downloads')})
   try {
-    const page = await browser.newPage({ timezoneId:'America/New_York' })
+    const page = await browser.newPage({ serviceWorkers:'block', timezoneId:'America/New_York' })
     const errors = []
     page.on('pageerror', err => {console.error(err); errors.push(err.message)})
     page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())})
@@ -223,6 +223,7 @@ async function run() {
     await page.keyboard.press("ArrowLeft")
     await page.click('a[href="#overview"]')
     await page.waitForSelector('.primary')
+    assert.match(page.url(),/sensor=pondTemp/)
     const sample=JSON.parse(fs.readFileSync('dist/fixture/data/current.json'))
     sample.demo=false
     sample.station='<b>Station</b>'

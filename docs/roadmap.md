@@ -97,3 +97,22 @@ Automate local lint, types, tests, packaging, inventory checks, checksums and re
 The maintainer review now has browser coverage for stable preview image identity and timeline/chart position at 390, 768, 1024 and 1440 px, month and channel permalinks, an unavailable link, climate reset during the April outage, and the optional Observations panorama. Wind labels use the matching wind speed or gust when published. Extended Almanac details include lunar events, twilight, phases and seasonal events. See [the API notes](current.md).
 
 Continue with long labels and missing values across more languages, stationary chart controls during rapid input, motion design, first-year and entirely sparse comparison cases, physical devices, keyboard and screen-reader review. Concept imagery is still static and preview-only. Weather-driven rendering belongs to the scene cycle.
+
+### 0.10.0a4 keyboard and browser review
+
+The skip link moves focus to main without overwriting the current hash. The replay slider announces the station date, local time with offset, sensor and displayed value or unavailable state. The Climate grid names future and incomplete months separately. The automated keyboard path exercises Observations, Enter and ArrowLeft. It checks focus, route retention and the updated reading.
+
+After building, use the local Playwright installation and run each engine separately because the screenshot filenames are shared. AgentLab exposes Playwright via NODE_PATH. The optional accessibility test loads a local audit library into the compiled file preview only.
+
+```bash
+export NODE_PATH=/usr/local/lib/node_modules
+BROWSER=chromium bash scripts/browser.sh
+BROWSER=firefox bash scripts/browser.sh
+BROWSER=webkit bash scripts/browser.sh
+npm install --prefix dist/audit --ignore-scripts --no-save axe-core@4.10.3
+NODE_PATH="$PWD/dist/audit/node_modules:$NODE_PATH" node tests/accessibility.cjs
+```
+
+The Chromium audit covered 1280 px light and 390 px dark, reduced motion, six routes and Preferences. No violations in the selected WCAG 2.0 and 2.1 A/AA rules. Axe left contrast checks unresolved on each main route. Review chart colors, labels over art, keyboard-only operation and assistive technology on real devices. These results cannot establish conformance.
+
+The PWA harness uses a real loopback server and a subdirectory scope. Firefox needs an explicit online event after Playwright restores networking in this test. Check automatic reconnect on real networks. Missing browser heap measurements are recorded as null.
