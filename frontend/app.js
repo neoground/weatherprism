@@ -18,7 +18,7 @@ for(const [path,pack] of Object.entries(import.meta.glob('./locales/*.ts',{eager
   if(/^[a-z]{2,3}$/.test(code) && code!=='en')languages[code]=pack
 }
 const $=s=>document.querySelector(s)
-const choices={theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
+const choices={motion:['auto','Reduced'],theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
   language:[...Object.keys(languages),'auto'],region:regions,clock:['24','12','auto'],downloads:['canonical','display'],...units}
 const prefs={}
 let d,keys,selected,metric,page,scales,playing,compare=false,hours=24,follow=true
@@ -52,11 +52,11 @@ const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.g
 const groups=[
   ['Language & region',['language','region','clock']],
   ['Measurements',['preset',...Object.keys(units),'downloads']],
-  ['Appearance',['theme','accent','density']]
+  ['Appearance',['theme','accent','density','motion']]
 ]
 const labels={language:'Language',region:'Number & date format',clock:'Clock',preset:'Unit preset',
   temperature:'Temperature',speed:'Wind speed',pressure:'Pressure',rain:'Precipitation',height:'Height',distance:'Distance',
-  theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
+  motion:'Motion',theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
 let overrides={}
 function options(){
   try{overrides=JSON.parse(localStorage.getItem(storage))||{}}catch{}
@@ -72,7 +72,7 @@ function options(){
 function apply(){
   configure(prefs)
   connection()
-  Object.assign(document.documentElement.dataset,{theme:prefs.theme,accent:prefs.accent,density:prefs.density})
+  Object.assign(document.documentElement.dataset,{motion:prefs.motion,theme:prefs.theme,accent:prefs.accent,density:prefs.density})
   d=prepare(d)
   scales=Object.fromEntries(keys.map(k=>[k,scale(d.sensors[k],prefs)]))
   const matched=Object.keys(profiles).find(id=>Object.entries(profiles[id]).every(([k,v])=>v===prefs[k]))
@@ -173,6 +173,8 @@ function replayLink(){
   if(compare)params.set('compare','1')
   return '#'+page+'?'+params
 }
+// Only animate deliberate context changes. Seeking and polling stay immediate.
+let chartContext
 function chart(){
   const link=replayLink()
   const hash=follow?'#'+page:link
@@ -200,6 +202,9 @@ function chart(){
   if($('#rose')) $('#rose').innerHTML=windRose(d,points)
   const g=$('#graphic')
   g.innerHTML=plot(d,k,points,selected,scales[k],g.clientWidth,compare && pair?partner:null)
+  const context=[page,k,hours,compare].join('/')
+  if(chartContext && context!==chartContext)g.classList.add('changed')
+  chartContext=context
   const svg=g.querySelector('svg')
   if(svg){
     const nearest=e=>{
@@ -209,13 +214,24 @@ function chart(){
       return points.reduce((a,b)=>Math.abs(d.times[a]-t)<=Math.abs(d.times[b]-t)?a:b)
     }
     const tip=document.createElement('output')
-    g.append(tip)
+    const guide=document.createElement('i')
+    guide.className='probe'
+    guide.hidden=true
+    g.append(guide,tip)
+    let inspected
     svg.onpointermove=e=>{
       const i=nearest(e)
-      tip.innerHTML=time(i)+' · '+fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i)
-      tip.style.left=Math.max(0,Math.min(g.clientWidth-tip.offsetWidth,e.clientX-g.getBoundingClientRect().left))+'px'
+      if(inspected===i)return
+      inspected=i
+      const ratio=(d.times[i]-svg.dataset.start)/(svg.dataset.end-svg.dataset.start)
+      const x=56+ratio*(svg.dataset.width-69)
+      guide.hidden=false
+      guide.style.left=x+'px'
+      const value=finite(val(k,i))?fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i):tr('Unavailable')
+      tip.innerHTML=time(i)+' · '+value
+      tip.style.left=Math.max(0,Math.min(g.clientWidth-tip.offsetWidth,x-tip.offsetWidth/2))+'px'
     }
-    svg.onpointerleave=()=>tip.textContent=''
+    svg.onpointerleave=()=>{inspected=null;guide.hidden=true;tip.textContent=''}
     svg.onclick=e=>seek(nearest(e))
   }
   $('#metric').onchange=e=>{metric=e.target.value;render();$('#metric').focus()}
@@ -335,6 +351,13 @@ function render(){
     mode:'static', motion:false, conditions:analysis.conditions
   } : null)
   $('#cursor').value=selected
+  $('#cursor').style.setProperty('--progress',(d.times.length===1?50:selected*100/(d.times.length-1))+'%')
+  const activeDay=d.day(stamp()-1)
+  for(const button of $('#dates').children){
+    const active=button.title===activeDay
+    if(active)button.setAttribute('aria-current','date')
+    else button.removeAttribute('aria-current')
+  }
   const sample=finite(val(metric))
     ? [fmt(metric,val(metric)),unit(metric),windLabel(d.series,metric,selected)].filter(Boolean).join(' ')
     : tr('Unavailable')
@@ -395,6 +418,7 @@ function seek(i,auto=false,latest=false){
 function route(){
   stop()
   if(!d || !keys.length || !d.times.length)return
+  const previousPage=page
   const [name,query]=location.hash.slice(1).split('?')
   page=[...document.querySelectorAll('nav a')].some(a=>!a.hidden&&a.hash==='#'+name)?name:'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
@@ -429,6 +453,12 @@ function route(){
   }
   connection()
   render()
+  if(previousPage && previousPage!==page && prefs.motion!=='Reduced' &&
+    matchMedia('(prefers-reduced-motion: no-preference)').matches){
+    const target=$(page==='almanac'?'#sky':['archive','climate'].includes(page)?'#atlas':'#workspace')
+    target.animate([{opacity:.78,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
+      {duration:170,easing:'ease-out'})
+  }
 }
 let cached=new Map(),loading=false
 async function assemble(manifest,signal) {

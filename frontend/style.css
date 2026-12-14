@@ -261,10 +261,27 @@ dialog form>button:last-child{float:right;min-width:100px}
 
 /* Reserve both context lines when the three-hour comparison is unavailable. */
 .primary .context{min-height:2lh}
+/* Replay rail and chart inspection */
+#dates button[aria-current=date]{color:var(--accent);font-weight:600;background:var(--tint);border-radius:4px}
+@media(forced-colors:none){
+ #cursor{appearance:none;height:20px;background:linear-gradient(to right,var(--accent) var(--progress),var(--line) var(--progress)) center / calc(100% - 14px) 4px no-repeat}
+ #cursor::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:3px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+ #cursor::-moz-range-thumb{width:8px;height:8px;border:3px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+}
+.chartHead>div{display:flex;padding:3px;border-radius:9px;background:var(--paper)}
+.chartHead button{background:transparent;color:var(--muted);height:32px}
+.chartHead button[aria-pressed=true]{color:var(--accent);background:var(--panel);box-shadow:0 1px 3px #10283824;font-weight:600}
+.instrument[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
+.probe{position:absolute;top:6.42%;bottom:14%;border-left:1px dashed var(--accent);pointer-events:none}
+#graphic output{box-shadow:0 3px 12px #10283826;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:no-preference){
-  #timeline button,.brief>*,.instrument,nav a{transition:background-color .16s ease,color .16s ease}
-  #scene img{animation:scene-arrive .24s ease-out}
-  @keyframes scene-arrive{from{opacity:.75}to{opacity:1}}
+ :root:not([data-motion=Reduced]) :is(#timeline button,.brief>*,.instrument,nav a,.chartHead button){
+   transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .12s ease}
+ :root:not([data-motion=Reduced]) :is(#timeline button,.chartHead button):enabled:active{transform:scale(.96)}
+ :root:not([data-motion=Reduced]) :is(#scene img,#graphic.changed){animation:scene-arrive .2s ease-out}
+ :root:not([data-motion=Reduced]) dialog[open]{animation:open-panel .18s ease-out}
+ @keyframes scene-arrive{from{opacity:.75}to{opacity:1}}
+ @keyframes open-panel{from{opacity:.6;transform:translateY(7px)}}
 }
 #sceneToggle{display:flex;align-items:center;margin:0 0 .7em auto;gap:.45em;color:var(--accent);min-height:32px}
 #sceneToggle:before{content:'';width:1.9em;height:1.1em;border-radius:1em;background:radial-gradient(circle at .55em 50%,var(--panel) .36em,transparent .4em),var(--muted)}

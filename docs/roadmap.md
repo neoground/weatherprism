@@ -116,3 +116,9 @@ NODE_PATH="$PWD/dist/audit/node_modules:$NODE_PATH" node tests/accessibility.cjs
 The Chromium audit covered 1280 px light and 390 px dark, reduced motion, six routes and Preferences. No violations in the selected WCAG 2.0 and 2.1 A/AA rules. Axe left contrast checks unresolved on each main route. Review chart colors, labels over art, keyboard-only operation and assistive technology on real devices. These results cannot establish conformance.
 
 The PWA harness uses a real loopback server and a subdirectory scope. Firefox needs an explicit online event after Playwright restores networking in this test. Check automatic reconnect on real networks. Missing browser heap measurements are recorded as null.
+
+### 0.10.0a5 interaction pass
+
+Preferences → Appearance → Motion defaults to auto. The operating system's reduced-motion preference always wins. Choose Reduced on a kiosk to suppress decorative transitions even if the device has no motion setting. This preference is stored in this browser for this station path. Compact layout also removes the preview panorama. Manual replay and user-started media remain available.
+
+View changes use a single short entrance. Chart emphasis runs on sensor, comparison or period changes. Seeking keeps values and graph geometry immediate. The inspection line snaps to a real sample, with missing readings shown as unavailable. The day marker follows the station archive interval ending at the selected timestamp, including the preceding day at midnight. There is no continuous decorative animation.

@@ -1,4 +1,12 @@
-# Current handoff · 0.10.0a4
+# Current handoff · 0.10.0a5
+
+The iteration 14 pass adds an active station day, progress rail, chart probe, clearer period and instrument selection and short context changes. See [motion settings](roadmap.md). The static preview remains interim artwork. Local builds only.
+
+WeatherPrism code uses MIT with Neoground as copyright holder. Keep third-party notices and check rights for reference imagery separately before publication. The [a5 builds](evidence/SHA256SUMS-a5) include the license texts. The local package script covered Python, JS, TypeScript, WeeWX, ZIP lifecycle and native payload agreement. Chromium smoke checks covered desktop light, phone dark, inspection, selection and saved reduced motion. The wider browser and installed native qualification below applies to a4. Physical kiosk performance remains unmeasured.
+
+Next continue the scene component boundary and review the remaining interaction work. No release authorization.
+
+## Previous handoff · 0.10.0a4
 
 Work from main in the nested repository. The local alpha changed keyboard navigation and accessible descriptions without changing the report schema. See the [browser instructions](roadmap.md) and [package qualification](packages.md). No release authorization.
 

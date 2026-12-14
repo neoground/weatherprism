@@ -116,6 +116,8 @@ export default {
   "Height": "Höhe",
   "Distance": "Entfernung",
   "Appearance": "Darstellung",
+  "Motion": "Bewegung",
+  "Reduced": "Reduziert",
   "Theme": "Design",
   "Accent": "Akzentfarbe",
   "Layout": "Ansicht",
