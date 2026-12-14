@@ -1,25 +1,14 @@
-# Iteration 09 · Station configuration and media · 14 December 2026
+# Iterations 10 and 13 · Climate and packages · 14 December 2026
 
-WeatherPrism 0.9.0a1. Start with [station settings](station-settings.md), [sensor configuration](configuration.md), [offline behaviour](iteration-08.md) and the [roadmap](roadmap.md). The [Windows dependency setup](iteration-04.md) still applies. ConfigObj is supplied by WeeWX. No additional frontend dependencies.
+WeatherPrism 0.10.0a1. See [methods and archive contract](climate.md), [package and VM steps](packages.md), [station configuration](station-settings.md) and [previous checks](iteration-09.md). The [roadmap](roadmap.md) remains the backlog. This combined pass prioritizes climate exploration and basic packaging. Full integration qualification remains open.
 
-The generator uses settings.py for the public preference projection and registry.py for sensor metadata. history.py validates before publication. frontend/app.js applies presentation settings while media.js owns image lifecycle. The synthetic preview and default skin intentionally leave media disabled.
+## Local evidence
 
-## Reproduction and evidence
+Windows, Node 26 and Python 3.14 with the isolated WeeWX runtime. Rebuild with `python scripts/release.py --formats zip deb rpm-source` after dependency setup. Then run `python -m unittest discover -s tests`, `npm test` and `python tests/wee_integration.py dist/weatherprism-0.10.0a1.zip`. For browser tests use the previous Playwright setup, INTERCEPT=1 and run browser.cjs, lens.cjs, locale.cjs, media.cjs and pwa.cjs under tests with Node.
 
-Run README build and test commands with the local Python dependencies. Run these additional checks from the repository root with Chrome and Playwright installed.
+- Passed 28 Python tests plus the JavaScript science, localization and climate checks. Includes calendar gap handling, 23/25-hour day weighting, leap dates, threshold boundaries, wind sector assignment and 30-year reference eligibility.
+- Chrome passed the above suites with local fixtures. The lens test exercises the April 2024 outage, February leap day, degree base controls and archive drill-down. Captures in dist/lens-* cover 390, 768 and 1440 widths in both themes. These observations are synthetic.
+- Installed the ZIP on a disposable WeeWX 5.6.0 SQLite station, regenerated, verified conversions and uninstalled. No live station touched.
+- Verified DEB archive structure, control metadata and payload agreement with the RPM source tar. No installed Linux package tools here. WSL access was denied. Binary RPM, native package lifecycle, Linux CLI, systemd, GitHub Actions, MariaDB and upgrades remain untested. Do not equate archive checks with a successful OS installation. Licensing still pending.
 
-```powershell
-python tests/wee_integration.py dist/weatherprism-0.9.0a1.zip
-$env:INTERCEPT = "1"
-node tests/browser.cjs
-node tests/locale.cjs
-node tests/pwa.cjs
-node tests/media.cjs
-```
-
-- Passed 26 Python tests, including six ConfigObj fixture overlays, invalid configuration and public projection. JavaScript science, units and translation suites passed.
-- WeeWX 5.6.0 on Windows with SQLite passed install, merged settings including nested Webcam, repeated reporting, conversion availability for 53 named channels in three unit systems and uninstall. Availability checks exercise finite conversion outputs, not physical calibration of all instruments.
-- Chrome passed browser, localization, PWA and media tests using intercepted origins. Reviewed synthetic layout screenshots at 390, 768 and 1280 CSS pixels. Media tests use sample artwork, a placeholder icon and a two-frame GIF. The timer check waits for a new image response. Live provider caching, Safari and device testing remain open.
-- Extension SHA-256 DDF656277C7FEAE92C36AE591D387B9152F484FA6549153496C6497CC5FEDF1D.
-
-Iteration 10 should start with the disposable Linux installation matrix. The ZIP is the only extension format currently built. Native packages, upgrades, computed-only observations and MariaDB are unverified. Scene controls reserve the contract for iteration 15. No production renderer ships here.
+Next use clean native VM snapshots. Confirm the full history rebuild cost, upgrade/rollback semantics and external publishing order. Derived-only XTypes, actual night-window indices, solar proxy estimates, provider-specific data and the final dynamic renderer remain outside this build. No change to public release authorization.

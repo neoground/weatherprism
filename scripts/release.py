@@ -1,0 +1,148 @@
+"""Build the extension once, then derive distribution packages from its inventory."""
+import argparse
+import gzip
+import hashlib
+import io
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "dist"
+NAME = "weewx-weatherprism"
+VERSION = re.search(r'version="([^"]+)"', (ROOT/"install.py").read_text()).group(1)
+NATIVE = re.sub(r"(a|b|rc)(\d+)$", r"~\1\2", VERSION)
+ZIP = OUT / f"weatherprism-{VERSION}.zip"
+SKIN = "/etc/weewx/skins/WeatherPrism"
+USER = "/etc/weewx/bin/user/weatherprism"
+CONF = SKIN + "/skin.conf"
+MARKER = "/usr/share/doc/weewx-weatherprism/report.conf"
+GUARD = """#!/bin/sh
+set -eu
+if [ ! -f /usr/share/doc/weewx-weatherprism/report.conf ] &&
+   { [ -d /etc/weewx/bin/user/weatherprism ] || [ -d /etc/weewx/skins/WeatherPrism ]; }; then
+    echo "Existing WeatherPrism installation. Back up overrides and remove the previous installer ownership first." >&2
+    exit 1
+fi
+"""
+
+
+def inventory():
+    files = {}
+    with ZipFile(ZIP) as z:
+        for item in z.namelist():
+            if item == "weatherprism/install.py":
+                continue
+            path = "/etc/weewx/" + item.removeprefix("weatherprism/")
+            if str(Path(path).parent.as_posix()) not in (SKIN, USER) or path in files:
+                raise ValueError(item)
+            files[path] = z.read(item)
+    if CONF not in files or USER+"/report.py" not in files:
+        raise ValueError("Incomplete package")
+    files[MARKER] = (ROOT/"packaging/report.conf").read_bytes().replace(b"\r\n", b"\n")
+    return files
+
+
+def compressed(files):
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for path, data in sorted(files.items()):
+            item = tarfile.TarInfo("./"+path.lstrip("/"))
+            item.size = len(data)
+            item.mode = 0o755 if path == "preinst" else 0o644
+            item.uname = item.gname = "root"
+            tar.addfile(item, io.BytesIO(data))
+    return gzip.compress(stream.getvalue(), mtime=0)
+
+
+def deb(files):
+    # The Debian binary format is a three-member ar archive. Keep builds portable.
+    control = f"""Package: {NAME}
+Version: {NATIVE}-1
+Architecture: all
+Maintainer: Neoground <maintainer@localhost>
+Section: web
+Priority: optional
+Depends: weewx (>= 5.6.0), python3 (>= 3.10), tzdata
+Recommends: python3-ephem
+Description: WeatherPrism static observation report for WeeWX
+ See {MARKER} for manual activation.
+"""
+    metadata = {"control": control.encode(), "preinst": GUARD.encode(),
+                "conffiles": (CONF+"\n").encode()}
+    target = OUT / f"{NAME}_{NATIVE}-1_all.deb"
+    with target.open("wb") as stream:
+        stream.write(b"!<arch>\n")
+        for name, data in (("debian-binary", b"2.0\n"), ("control.tar.gz", compressed(metadata)),
+                           ("data.tar.gz", compressed(files))):
+            stream.write(f"{name:<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n".encode())
+            stream.write(data)
+            if len(data)%2:
+                stream.write(b"\n")
+    return target
+
+
+def rpm(files, build):
+    source = OUT / f"{NAME}-{NATIVE}.tar.gz"
+    source.write_bytes(compressed(files))
+    spec = OUT / f"{NAME}.spec"
+    spec.write_text(f"""Name: {NAME}
+Version: {NATIVE}
+Release: 1
+Summary: WeatherPrism static observation report for WeeWX
+License: LicenseRef-WeatherPrism-Pending
+BuildArch: noarch
+Source0: {source.name}
+Requires: weewx >= 5.6.0, python3 >= 3.10, tzdata
+Recommends: python3dist(ephem)
+%global _python_bytecompile_errors_terminate_build 1
+%global __brp_python_bytecompile %{{nil}}
+%description
+Static observations and climate reports. See {MARKER} for manual activation.
+
+%install
+mkdir -p "%{{buildroot}}"
+tar -xzf "%{{SOURCE0}}" -C "%{{buildroot}}"
+
+%pre
+{GUARD.split(chr(10), 1)[1]}
+%files
+%dir {USER}
+%dir {SKIN}
+%dir /usr/share/doc/{NAME}
+""" + "".join(("%config(noreplace) " if path == CONF else "")+path+"\n"
+              for path in sorted(files)), encoding="utf-8", newline="\n")
+    if not build:
+        return [spec, source]
+    with tempfile.TemporaryDirectory() as work:
+        subprocess.run(["rpmbuild", "-bb", "--define", "_topdir "+work,
+                        "--define", "_sourcedir "+str(OUT), str(spec)], check=True)
+        built, = Path(work).glob("RPMS/noarch/*.rpm")
+        target = OUT / built.name
+        target.write_bytes(built.read_bytes())
+        return [target]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--formats", nargs="+", choices=["zip","deb","rpm","rpm-source"],
+                        default=["zip","deb","rpm"])
+    args = parser.parse_args()
+    subprocess.run([sys.executable, "scripts/build.py"], cwd=ROOT, check=True)
+    files = inventory()
+    targets = [ZIP]
+    if "deb" in args.formats:
+        targets.append(deb(files))
+    if "rpm" in args.formats or "rpm-source" in args.formats:
+        targets.extend(rpm(files, "rpm" in args.formats))
+    sums = "".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n" for p in targets)
+    (OUT/"SHA256SUMS").write_bytes(sums.encode())
+    print(sums)
+
+
+if __name__ == "__main__":
+    main()

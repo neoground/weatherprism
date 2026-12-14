@@ -1,8 +1,10 @@
-# Static data API · 0.9.0a1
+# Static data API · 0.10.0a1
 
 The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete [schema 2 document](schema-2.md). Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
 
 The additive preferences fields in [station settings](station-settings.md) control presentation and media. Schema 3 is unchanged. Consumers should ignore unknown options. Published media URLs are public. The PWA omits media and logo from its saved station snapshot.
+
+Historical day objects can carry wind, sunSeconds and sunValid as documented in [climate inputs](climate.md). These are additive fields. No additional raw historical readings are published. The changed archive identity triggers a full historical rebuild on first generation.
 
 ## Reader contract
 

@@ -1,0 +1,28 @@
+.lensHead,.lensGrid{display:flex;align-items:center;gap:.8em;flex-wrap:wrap}
+.lensHead h2{flex:1;margin:0;min-width:9em}
+.lensHead select{max-width:100%;margin:0}
+.lensGrid{align-items:stretch;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:1.6em}
+.lensGrid section{min-width:0;border-top:2px solid var(--accent)}
+.lensGrid h3{margin:.8em 0;font-size:1.05em}
+.lensGrid span,.lensGrid label{display:flex;align-items:baseline;gap:.3em;flex-wrap:wrap;padding:.32em 0;border-bottom:1px solid var(--line)}
+.lensGrid b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.lensGrid small{display:block;flex-basis:100%}
+.lensGrid strong{display:block;margin:.3em 0;color:var(--accent);font:500 1.4em var(--wp-font-data)}
+.lensGrid summary{cursor:pointer;color:var(--accent);padding:.6em 0}
+.yearBars{max-height:14em;overflow:auto;margin-bottom:.6em}
+.yearBars button{display:grid;align-items:center;width:100%;grid-template-columns:3em 1fr 5em;color:var(--ink);font-variant-numeric:tabular-nums;min-height:2em;padding:0 .4em}
+.yearBars button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+.yearBars i{height:.62em;background:var(--line);position:relative}
+.yearBars u,.yearBars em{position:absolute;background:var(--accent);height:100%;top:0}
+.yearBars em{background:var(--ink);height:160%;top:-30%;width:2px}
+.clWind svg{width:100%;max-height:12em;display:block;margin:auto}
+.clWind>div{display:grid;grid-template-columns:1fr 1fr;gap:0 1em}
+.clWind small,.clWind details{grid-column:1/-1}
+.cycle{margin-top:1.2em;border-top:1px solid var(--line)}
+.cycle h3{margin:.8em 0 .2em;font-size:1em}
+.cycleMonths{display:grid;grid-template-columns:repeat(12,minmax(5em,1fr));overflow:auto;padding:.35em}
+.cycleMonths button{display:block;border:0;border-radius:0;padding:0 0 .45em;font-variant-numeric:tabular-nums;background:none}
+.cycleMonths button[aria-pressed=true]{background:linear-gradient(transparent 6em,var(--tint) 6em)}
+.cycleMonths b,.cycleMonths small{display:block}
+.cycleMonths svg{width:100%;height:6em;display:block;overflow:visible;pointer-events:none}
+@media(min-width:1050px) and (max-width:1190px){.lensGrid{grid-template-columns:1fr 1fr}}

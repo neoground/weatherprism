@@ -1,0 +1,65 @@
+# Package builds and disposable Linux checks
+
+## Standalone build
+
+One source of version identity in install.py. scripts/build.py creates the compiled extension ZIP. scripts/release.py calls that build and uses the ZIP inventory for both Linux package formats. The ZIP remains the installer for virtual environments and custom layouts. Native packages target the [standard WeeWX 5.6 package layout](https://weewx.com/docs/5.6/usersguide/where/) only. All three are local alpha artifacts. Licensing is pending. No signing, package repository or automatic publication.
+
+A Debian build VM with Python 3.13, Node 26 and npm can run the entire build. Install Node separately if the system version is older. Run the following in a fresh checkout as a normal user.
+
+```sh
+sudo apt install python3-venv rpm rpm2cpio cpio dpkg
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r packaging/requirements.txt
+npm ci --ignore-scripts
+bash scripts/packages.sh
+```
+
+This runs tests, package metadata checks and binary payload comparison. It does not install system packages apart from the explicit apt command. The GitHub workflow in .github/workflows/packages.yml uses the same script for manual runs, pull requests and version tags. It has read-only repository access and retains artifacts without creating a release. Browser suites require a separate Chrome/Playwright setup.
+
+Individual standalone commands from the same prepared checkout:
+
+```sh
+python scripts/release.py --formats zip
+python scripts/release.py --formats zip deb rpm-source
+python scripts/release.py --formats zip rpm
+python scripts/release.py
+```
+
+The last two require rpmbuild. The default builds ZIP, DEB and binary RPM. SHA256SUMS covers the outputs of the latest successful invocation. Do not distribute older files from dist by wildcard. Linux package versions sort the prerelease before the stable version. The DEB contains a control archive and a shared gzipped payload. The RPM spec consumes that same payload.
+
+## Testing the prepared artifacts without a development toolchain
+
+Use disposable clones of Debian and Fedora with an upstream package installation of WeeWX 5.6.0 and its simulator. Two virtual CPUs, 4 GB RAM and 15 GB free disk per VM are sufficient starting allocations for smoke testing. Use snapshots and isolated SQLite data. Enable no real station communications or external uploads. A full desktop or Docker installation is unnecessary.
+
+Extract the local kit to an empty directory on both VMs and enter it. Run `sha256sum -c SHA256SUMS` first. Debian:
+
+```sh
+dpkg-deb --info ./*.deb
+dpkg-deb --contents ./*.deb
+sudo apt install ./*.deb
+dpkg-query -L weewx-weatherprism
+```
+
+Fedora can turn the supplied source payload and spec into the binary RPM without npm, pip or frontend compilation. Run rpmbuild unprivileged.
+
+```sh
+sudo dnf install rpm-build
+rpmbuild -bb --define "_topdir $PWD/build" --define "_sourcedir $PWD" weewx-weatherprism.spec
+rpm -qip build/RPMS/noarch/*.rpm
+sudo dnf install ./build/RPMS/noarch/*.rpm
+rpm -ql weewx-weatherprism
+```
+
+Both native packages leave weewx.conf and the daemon untouched. Review /usr/share/doc/weewx-weatherprism/report.conf then merge the single report under the existing StdReport section. Use an isolated output directory writable by the service user. Check the sensor allowlists, set an IANA zone and enable the report on the simulator only. Allow the simulator to record at least two intervals. Run the report with the WeeWX service identity, using the [report CLI](https://weewx.com/docs/5.6/utilities/weectl-report/).
+
+```sh
+weectl report list
+weectl report run WeatherPrism
+```
+
+Verify index.html, sw.js and data/current.json and all referenced files. Check ownership and Fedora SELinux denials if generation fails. Restart the simulator service after configuration changes and check a subsequent scheduled interval. Test changes to skin.conf and weewx.conf across an upgrade and rollback on a snapshot. Debian conffiles and RPM config(noreplace) protect skin.conf. Remove the report stanza or disable it before removing a package. Verify archive preservation. Generated output is deliberately outside package ownership. Review it separately. The guard refuses unmanaged target directories, including possible residual files after removal. Inspect and back up those files before reinstalling.
+
+Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.10.0a1.zip`. Verify list, report generation and uninstall before testing another route.
+
+For interactive follow-up open a project session with shell access to a disposable clone, or provide VM console outputs and redacted service logs. No password, private key or public port is needed. Record OS version, package versions, service identity, command status, timestamps and any errors. Keep production configuration and real archive files private.

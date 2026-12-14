@@ -32,13 +32,32 @@ def daily(records, zone, channels, convert):
             midnight = int(start.timestamp())
             length = int((start + timedelta(days=1)).timestamp()) - midnight
             entry = {"date": date.isoformat(), "length": length, "values": {}}
+        # Direction and sunshine are opt-in aggregate inputs, never scalar means.
+        if "windDir" in channels and "windSpeed" in channels:
+            speed = number(row.get("windSpeed"))
+            bearing = number(row.get("windDir"))
+            if speed is not None and speed >= 0 and t-seconds >= midnight:
+                wind = entry.setdefault("wind", [0] * 17)
+                if speed == 0:
+                    wind[16] += seconds
+                elif bearing is not None and 0 <= bearing <= 360:
+                    wind[int((bearing+11.25)//22.5) % 16] += seconds
+        if "sunshineDur" in channels and number(row.get("sunshineDur")) is not None:
+            duration = number(convert(row, "sunshineDur", "second"))
+            if duration is not None and 0 <= duration <= seconds and t-seconds >= midnight:
+                entry["sunSeconds"] = entry.get("sunSeconds", 0) + duration
+                entry["sunValid"] = entry.get("sunValid", 0) + seconds
         for key, spec in channels.items():
+            if key in ("windDir", "sunshineDur"):
+                continue
             value = number(row.get(key))
             if value is None:
                 continue
             if spec["target"]:
                 value = number(convert(row, key, spec["target"]))
             if value is None:
+                continue
+            if value < 0 and (spec["kind"] in {"amount", "rate", "wind"}):
                 continue
             v = entry["values"].setdefault(key, {"valid": 0, "count": 0})
             v["count"] += 1
@@ -73,7 +92,7 @@ def write_years(root, days, zone, channels, version):
         entries[year] = name
     return {"years": entries, "zone": zone, "version": version,
             "sensors": {key: {k: v for k, v in spec.items() if k != "target"}
-                        for key, spec in channels.items()}}
+                        for key, spec in channels.items() if key not in ("windDir", "sunshineDur")}}
 
 
 def aggregate(root, manager, stamp, options, allowed, requested, convert):
@@ -83,15 +102,17 @@ def aggregate(root, manager, stamp, options, allowed, requested, convert):
     for key in requested:
         if key in allowed:
             spec = definition(key, options.get("Sensors", {}).get(key, {}))
-            if spec["kind"] in KINDS and spec["target"]:
+            if (spec["kind"] in KINDS or key in ("windDir", "sunshineDur")) and spec["target"]:
                 fields[key] = spec
-    if not fields:
+    if "windSpeed" not in fields:
+        fields.pop("windDir", None)
+    if not set(fields).difference({"windDir", "sunshineDur"}):
         return None
     zone = ZoneInfo(options["time_zone"])
     first = manager.firstGoodStamp()
     if first is None:
         return None
-    identity = [1, str(zone), first, fields, str(options.get("archive_revision", "1"))]
+    identity = [2, str(zone), first, fields, str(options.get("archive_revision", "1"))]
     version = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     directory = Path(root) / "data"
     prefix = []

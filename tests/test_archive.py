@@ -21,6 +21,20 @@ def summarize(rows, zone="UTC"):
     return list(daily(rows, ZoneInfo(zone), fields, passthrough))
 
 
+class ClimateInputs(unittest.TestCase):
+    def test_sectors_and_duration(self):
+        rows = [dict(dateTime=i*60, interval=1, windSpeed=s, windDir=d, sunshineDur=t)
+                for i,(s,d,t) in enumerate([(0,None,0),(1,359,60),(2,11.25,10),
+                                            (3,None,61),(4,360,-1)],1)]
+        fields = {k:definition(k,{}) for k in ("windSpeed","windDir","sunshineDur")}
+        day, = daily(rows,ZoneInfo("UTC"),fields,passthrough)
+        self.assertEqual(day["wind"],[120,60]+[0]*14+[60])
+        self.assertEqual((day["sunSeconds"],day["sunValid"]),(70,180))
+        self.assertEqual(set(day["values"]),{"windSpeed"})
+        del fields["windDir"]
+        self.assertNotIn("wind",next(daily(rows,ZoneInfo("UTC"),fields,passthrough)))
+
+
 class Records:
     def __init__(self):
         self.rows = [dict(dateTime=i*86400, interval=1440, outTemp=i, rain=0., inTemp=90.)

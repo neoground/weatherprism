@@ -1,0 +1,38 @@
+name: Build WeatherPrism packages
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm rpm2cpio cpio
+          python -m pip install -r packaging/requirements.txt
+          npm ci --ignore-scripts
+      - name: Build and verify
+        run: bash scripts/packages.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: weatherprism-packages
+          if-no-files-found: error
+          path: |
+            dist/weatherprism-*.zip
+            dist/*.deb
+            dist/*.rpm
+            dist/SHA256SUMS

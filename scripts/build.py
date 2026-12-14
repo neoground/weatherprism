@@ -3,6 +3,7 @@
 import base64
 import hashlib
 from icons import render_icons
+from release import ZIP
 import subprocess
 import shutil
 import sys
@@ -59,7 +60,7 @@ def main():
                        convert=lambda row, key, unit: row[key], demo=True)
     document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)
     zone = ZoneInfo(document["timeZone"])
-    channels = {k: definition(k, {}) for k in ("outTemp","rain","windSpeed","windGust","barometer","outHumidity")}
+    channels = {k: definition(k, {}) for k in ("outTemp","rain","windSpeed","windGust","barometer","outHumidity","windDir","rainRate","sunshineDur")}
     days = daily(chain(older(rows[0]["dateTime"]), rows), zone, channels, lambda row,k,target: row[k])
     document["archive"] = write_years(preview, days, str(zone), channels, "fixture")
     embedded = {year: json.loads((preview/"data/archive"/name).read_bytes())
@@ -86,7 +87,7 @@ def main():
     publish_recent(preview, document)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
-    with ZipFile(out / "weatherprism-0.9.0a1.zip", "w") as archive:
+    with ZipFile(ZIP, "w") as archive:
         for path, source in sorted(files.items()):
             info = ZipInfo("weatherprism/" + path)
             info.create_system = 3

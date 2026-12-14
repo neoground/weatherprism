@@ -1,0 +1,27 @@
+# Climate explorer · internal methods and data contract
+
+The selected observation drives the comparison bars and annual curve. Choose a year and month, inspect the same window in earlier years, then open its daily Archive. The other instruments use their own named inputs. A pressure selection does not turn the rain panel into a pressure summary.
+
+## Coverage and comparison
+
+- Archive timestamps are interval ends. Midnight belongs to the preceding station date. Each daily channel must cover the local day length without crossing its opening boundary. The generator rejects overlap and ignores negative wind speed, precipitation amounts and rates. A civil day can last 23 or 25 hours. No missing day is filled with zero.
+- For the newest year, a final day with no complete sensor is excluded when a preceding calendar day exists in that year. The displayed end date is authoritative. Earlier year windows run to the same calendar month and day, clipping 29 February to the end of a shorter February. A selected earlier full month uses all its dates. Year and month summaries show counts of eligible days. A missing day invalidates the period comparison even though individual complete days still contribute to descriptive indices.
+- Amounts sum intervals. Other selected variables use duration-weighted means. Archive high and low are extrema of recorded intervals. The prior mean is the equal-weight mean of eligible earlier period values. The difference is selected minus prior. Show no difference if either is missing. For temperatures convert the difference without the Fahrenheit or Kelvin offset.
+- The annual curve always uses whole months. Gaps interrupt the line. Each month independently uses the 1991–2020 station mean only after 2020 and only with all 30 complete months. Otherwise show the earlier complete-month mean and sample count. This is a conservative station reference, without homogenization or adjustment for instrument changes. It does not assert an official climatological normal. Do not equate the period comparison baseline with the curve baseline.
+- Temperature indices use a daily mean M computed from interval durations in °C. Heating sums max(B−M,0), cooling sums max(M−B,0), growing sums max(M−G,0). Defaults are B=18 and G=10. Bases can change during exploration. No upper crop cap. Each complete civil day contributes once. °F·d uses a factor of 1.8. This differs from the [NWS daily high/low midpoint convention](https://www.weather.gov/key/climate_heat_cool). Degree days are descriptive proxies, not measured energy or a crop forecast.
+- Frost uses daily minimum below 0 °C. Ice uses maximum below 0 °C. Summer and hot days use maxima at least 25 and 30 °C. The new warm minimum count requires a whole calendar day at or above 20 °C. It does not measure a sunset-to-sunrise tropical night.
+- Wet days use at least 1 mm and heavy days at least 10 mm. The wettest day uses measured interval amounts. Peak rate and gust use separate recorded maxima and their end timestamps. Ties retain the first occurrence. A zero wettest amount means no measured rain on eligible dates.
+
+## Optional inputs
+
+Keep the existing publication boundary. Add the desired keys to **both** publish and archive_fields. The following is an archive example only. Check both lists before applying changes.
+
+```ini
+archive_fields = outTemp, rain, rainRate, windSpeed, windDir, windGust, barometer, outHumidity, sunshineDur
+```
+
+Historical files still require at least one regular aggregate channel. windDir and sunshineDur are auxiliary inputs. They do not appear in the scalar historical sensor selector. Reported sunshine must be seconds of sunshine within each archive interval after conversion. Never supply a cumulative day counter. For each eligible row 0 ≤ duration ≤ interval, add its duration to sunSeconds and interval length to sunValid. Use only dates with sunValid equal to day length. No estimate from radiation or UV. The demo uses synthetic durations.
+
+When windSpeed and windDir are both requested and published, wind is an array of 17 durations in seconds. Indices 0–15 are source bearings clockwise from north, nearest 22.5° sector with exact ties clockwise. Index 16 is zero speed regardless of direction. Positive speed without a valid direction is missing. Accept 360° as north. Require sector plus calm time to equal the day length. Percentages include calm time in the denominator. The longest spoke scales to the available radius. Use the percentages for cross-period comparisons.
+
+The archive identity changes once on upgrade. Plan for a full rebuild and review storage and publication transfer. No provider, external climate service or client-side raw multiyear feed is required.

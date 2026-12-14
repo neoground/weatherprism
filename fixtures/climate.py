@@ -22,6 +22,9 @@ def older(first):
         speed = max(0, 3+1.4*wave+1.2*sin(h/77)+rng.uniform(-1.6,1.6))
         yield dict(dateTime=t, interval=60, outTemp=round(temp,2),
                    rain=round(rng.expovariate(1.2),1) if wet else 0,
+                   rainRate=round(4+3*sin(h/11),2) if wet else 0,
+                   sunshineDur=round(3600*max(0,wave)*(.8 if not wet else 0)),
+                   windDir=(235+53*sin(h/76)+21*cos(h/6)+35*cycle)%360 if speed else None,
                    barometer=round(1015 + 9*cos(h/72) + 4*sin(h/20),1),
                    outHumidity=round(min(99, 73-16*wave-6*cycle+12*wet+rng.uniform(-6,6))),
                    windSpeed=round(speed,2), windGust=round(speed*1.6+rng.random()*2,2))

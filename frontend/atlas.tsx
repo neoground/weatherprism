@@ -2,10 +2,11 @@ import {t as tr,num,date,months as monthLabels,measure,threshold,rainScale,isoDa
 import {render} from 'preact'
 import {useEffect,useState} from 'preact/hooks'
 import './atlas.css'
+import {ClimateLens} from './climate-lens'
+import type {Day} from './climate'
 import {RainCalendar} from './spells'
 
-type Sample={valid:number;count:number;crossing?:boolean;low:number;high:number;lowAt:number;highAt:number;weighted:number;sum:number}
-type Day={date:string;length:number;values:Record<string,Sample>}
+
 type Sensor={label:string;kind:string;unit:string;digits:number}
 type Index={years:Record<string,string>; sensors:Record<string,Sensor>}
 type Props={archive:Index; embedded?:Record<string,Day[]>; climate:boolean; temp:string;speed:string
@@ -184,6 +185,7 @@ function Climate({all,p,open}:{all:Record<string,Day[]>;p:Props;open:(year:strin
     <p>{tr("Station history · complete days only for records and thresholds · not a climate normal")}</p>
     {amount?<p>{tr("Largest complete daily amount")} · {wet?fmt(wet.values[channel].sum)+' '+unit+' · '+isoDay(wet.date):tr("Unavailable")}</p>:
     <Totals s={records} expected={years.reduce((a,y)=>a+countDays(y),0)} sensor={sensor} p={p}/>}
+    <ClimateLens all={all} years={years} sensor={sensor} channel={channel} zone={p.zone} open={open}/>
     <div class="climatePair">
     <section class="atlasPanel"><h2>{sensorLabel(sensor)} · {amount?tr("monthly sum"):tr("monthly mean")} ({unit})</h2>
     <p>{tr("Select a month to inspect its days · incomplete months are hatched")}</p>

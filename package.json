@@ -12,6 +12,6 @@
   "scripts": {
     "language": "node scripts/language.mjs",
     "build": "tsc --noEmit && vite build",
-    "test": "node tests/analytics.mjs && node tests/conditions.mjs && node tests/units.mjs"
+    "test": "node tests/analytics.mjs && node tests/conditions.mjs && node tests/units.mjs && node tests/climate.mjs"
   }
 }
