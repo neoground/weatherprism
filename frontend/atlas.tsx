@@ -202,8 +202,8 @@ function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,D
       const value=amount?s.total:s.mean, ok=s.complete===size(y,i+1)
       const beyond=y+'-'+pad(i+1)>last.date.slice(0,7)
       const text=ok?fmt(value):beyond?'':'—'
-      if(beyond)return <span class="beyond" aria-label={tr("Beyond latest observation")}/>
-      return <button class={ok?'':'incomplete'} aria-label={m+' '+y+' '+text+' '+unit}
+      if(beyond)return <span class="beyond" role="img" aria-label={m+' '+y+' '+tr("Beyond latest observation")}/>
+      return <button class={ok?'':'incomplete'} aria-label={m+' '+y+' '+(ok?text+' '+unit:tr('Incomplete'))}
         onClick={()=>open(y,i+1,channel)} style={ok?{'--cell':p.color(sensor.kind,amount?value/size(y,i+1):value)}:{}}>{text}</button>
     })}</>)}</div></div></section>
     {rain && <RainPath years={years} all={all}/>}

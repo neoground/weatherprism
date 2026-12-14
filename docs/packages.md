@@ -115,3 +115,20 @@ Native checks exercised a conflicting directory, install, edited skin.conf, upgr
 ## 0.10.0a3 packaging note
 
 Use dist/SHA256SUMS for the current three artifact names. The a2 commands above record the earlier native lifecycle test. For a3 use a2 as the predecessor. Changes to static assets and optional sky data require rebuilding the site with the matching generator and shell. Re-run the report after deploying the new skin. RPM extraction verification now finishes writing the temporary cpio archive before unpacking it, avoiding a possible SIGPIPE from early reader closure with pipefail enabled.
+
+## Local upgrade checks through 0.10.0a4
+
+Build the Debian and Fedora test images as above, using tags wp-a3-debian and wp-a3-fedora. With the project virtual environment active and both builds in dist, run from the repository root.
+
+```bash
+(cd dist && sha256sum -c ../docs/evidence/SHA256SUMS-a3 && sha256sum -c ../docs/evidence/SHA256SUMS-a4)
+bash tests/linux/zip.sh dist/weatherprism-0.10.0a{3,4}.zip
+bash tests/linux/native.sh deb wp-a3-debian dist/*~a3*.deb dist/*~a4*.deb dist/*a4.zip
+bash tests/linux/native.sh rpm wp-a3-fedora dist/*~a3*.rpm dist/*~a4*.rpm dist/*a4.zip
+bash tests/linux/scheduled.sh wp-a3-debian dist/*~a4*.deb
+bash tests/linux/scheduled.sh wp-a3-fedora dist/*~a4*.rpm
+```
+
+The wp-a3 image tags here denote the clean base images built during a3 qualification. The scripts supply the packages. ZIP arguments are oldest first. Passing only one ZIP tests a clean install. For native packages the harness also downgrades and upgrades again. Compare the deployed shell after the report runs, since an old shell can still be present immediately after installation.
+
+Both a2 → a3 and a3 → a4 passed the ZIP and both native lifecycle checks. An intermediate build had overwritten the local a2 ZIP. Its application, stylesheet and service worker differed. Rebuilding commit 99335f0 reproduced the [recorded checksum](evidence/SHA256SUMS). Use dist/verified/weatherprism-0.10.0a2.zip on AgentLab for that comparison. Always verify older artifacts against the corresponding committed checksums before testing upgrades.

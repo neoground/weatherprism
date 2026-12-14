@@ -335,7 +335,11 @@ function render(){
     mode:'static', motion:false, conditions:analysis.conditions
   } : null)
   $('#cursor').value=selected
-  $('#cursor').setAttribute('aria-valuetext',time(selected))
+  const sample=finite(val(metric))
+    ? [fmt(metric,val(metric)),unit(metric),windLabel(d.series,metric,selected)].filter(Boolean).join(' ')
+    : tr('Unavailable')
+  $('#cursor').setAttribute('aria-valuetext',
+    [date(stamp(),d.timeZone,'full'),sensorLabel(d.sensors[metric]),sample].join(' · '))
   $('time').textContent=time(selected)
   $('#previous').disabled=selected===0
   $('#next').disabled=selected===d.times.length-1
@@ -565,6 +569,11 @@ $('#sceneToggle').onclick=()=>{
   overrides.observationScene=overrides.observationScene!==true
   try{localStorage.setItem(storage,JSON.stringify(overrides))}catch{}
   render()
+}
+$('.skip').onclick=e=>{
+  e.preventDefault()
+  $('#content').focus({preventScroll:true})
+  $('#content').scrollIntoView()
 }
 $('#cursor').oninput=e=>seek(+e.target.value)
 $('#previous').onclick=()=>seek(selected-1)
