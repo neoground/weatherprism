@@ -41,6 +41,25 @@ async function run() {
     }
     page.setDefaultTimeout(3000)
     await page.setViewportSize({width:1440,height:1040})
+    for(const width of [390,768,1024,1440]){
+      await page.setViewportSize({width,height:1040})
+      await page.evaluate(()=>document.fonts.ready)
+      const positions=await page.evaluate(async()=>{
+        const img=document.querySelector('#scene img')
+        const input=document.querySelector('#cursor')
+        const offsets=[]
+        for(const i of [0,18,40,460,660,980,1004]){
+          input.value=i
+          input.dispatchEvent(new Event('input'))
+          await new Promise(requestAnimationFrame)
+          if(img!==document.querySelector('#scene img') || !img.offsetHeight)throw Error('Scene remounted')
+          offsets.push(['#timeline','#chart'].map(id=>document.querySelector(id).offsetTop).join('/'))
+        }
+        return offsets
+      })
+      assert.equal(new Set(positions).size,1,JSON.stringify({width,positions}))
+    }
+    await page.click('#latest')
     await page.click('.eventList summary')
     assert.equal(await page.locator('.eventRow').count(),3)
     assert.match(await page.innerText('.rainDetail'),/50 min without measured rain/)

@@ -1,15 +1,24 @@
 import {t as tr} from './locale.ts'
-// The concept is visible only in local previews. No station weather is inferred.
-export async function WeatherScene(host, { packageId, timestamp, conditions, motion, mode }) {
-  if (mode === 'off' || packageId !== 'robins-retreat' || timestamp == null) return
-  const image = new Image()
-  image.dataset.observedAt=String(timestamp)
-  image.dataset.illumination=conditions.illumination??'unknown'
+
+// The concept is visible only in local previews. Keep its decoded image across seeks.
+export function WeatherScene(host, input) {
+  if (!input || input.mode === 'off' || input.packageId !== 'robins-retreat' || input.timestamp == null) {
+    host.hidden = true
+    host.replaceChildren()
+    return
+  }
+  let image = host.querySelector('img')
+  if (!image) {
+    image = new Image()
+    image.onerror = () => {
+      if (image.parentNode === host) WeatherScene(host, null)
+    }
+    host.replaceChildren(image, document.createElement('span'))
+    image.src = document.querySelector('#concept')?.content || './concept.png'
+  }
+  image.dataset.observedAt = String(input.timestamp)
+  image.dataset.illumination = input.conditions.illumination ?? 'unknown'
   image.alt = tr('Robin in a cottage garden after a shower')
-  image.src = document.querySelector('#concept')?.content || './concept.png'
-  await image.decode()
-  const caption = document.createElement('span')
-  caption.textContent = tr('Robin’s Retreat · Concept art')
-  host.replaceChildren(image, caption)
+  host.lastElementChild.textContent = tr('Robin’s Retreat · Concept art')
   host.hidden = false
 }

@@ -1,3 +1,4 @@
+import {WeatherScene} from './scene.js'
 import {showMedia,publicURL} from './media.js'
 import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
@@ -21,7 +22,7 @@ const choices={theme:['auto','light','dark'],density:['experience','compact'],ac
   language:[...Object.keys(languages),'auto'],region:regions,clock:['24','12','auto'],downloads:['canonical','display'],...units}
 const prefs={}
 let d,keys,selected,metric,page,scales,playing,compare=false,hours=24,follow=true
-let revision=0, failed=false
+let failed=false
 const storage='weatherprism:'+location.pathname
 const pick=(label,id,items,value)=>`<label>${esc(label)}<select id="${id}">${items.map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`
 const title=k=>esc(sensorLabel(d.sensors[k]))
@@ -317,20 +318,10 @@ function render(){
   const atlas=(page==='archive'||page==='climate') && d.archive
   $('#timeline').hidden=page==='archive'||page==='climate'
   $('#conditions').innerHTML=overview?hero():''
-  const seq=++revision
-  const host=$('#scene')
-  host.hidden=true
-  if(overview && d.demo && d.preferences.scene_mode!=='off' && prefs.density==='experience'){
-    const temp=document.createElement('div')
-    import('./scene.js').then(async ({WeatherScene})=>{
-      await WeatherScene(temp,{packageId:d.preferences.scene_package||'robins-retreat',timestamp:stamp(),mode:'static',motion:false,
-        conditions:analysis.conditions})
-      if(seq===revision && temp.childElementCount){
-        host.replaceChildren(...temp.children)
-        host.hidden=false
-      }
-    }).catch(()=>{})
-  }
+  WeatherScene($('#scene'), overview && d.demo && prefs.density==='experience' ? {
+    packageId:d.preferences.scene_package||'robins-retreat', timestamp:stamp(),
+    mode:d.preferences.scene_mode==='off'?'off':'static', motion:false, conditions:analysis.conditions
+  } : null)
   $('#cursor').value=selected
   $('#cursor').setAttribute('aria-valuetext',time(selected))
   $('time').textContent=time(selected)

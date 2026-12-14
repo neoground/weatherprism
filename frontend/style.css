@@ -258,3 +258,11 @@ dialog form>button:last-child{float:right;min-width:100px}
 .telemetry td:first-child,.telemetry th:first-child{position:sticky;left:0;background:var(--panel);min-width:min(38vw,11rem);max-width:38vw;white-space:normal;overflow-wrap:anywhere}
 .telemetry th:first-child{z-index:2}
 .telemetry td:first-child button{text-align:left}
+
+/* Reserve both context lines when the three-hour comparison is unavailable. */
+.primary .context{min-height:2lh}
+@media(prefers-reduced-motion:no-preference){
+  #timeline button,.brief>*,.instrument,nav a{transition:background-color .16s ease,color .16s ease}
+  #scene img{animation:scene-arrive .24s ease-out}
+  @keyframes scene-arrive{from{opacity:.75}to{opacity:1}}
+}
