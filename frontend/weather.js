@@ -64,3 +64,20 @@ export function color(kind,v) {
 export function bearing(v) {
   return finite(v)?directions()[Math.round(v/22.5)%16]:''
 }
+
+// Availability describes archived values, independent of calibration or device health.
+export function availability({times,durations,series},key,end){
+  const values=series[key]
+  let valid=0,last=null,count=0,flat=0,continuous=true
+  for(let i=end;i>=0;i--){
+    if(finite(values[i])){
+      last??=times[i]
+      valid+=durations[i]
+      count++
+    }
+    continuous=continuous && finite(values[i]) && values[i]===values[end] &&
+      (i===end || times[i]===times[i+1]-durations[i+1])
+    if(continuous)flat+=durations[i]
+  }
+  return {last,count,valid,flat}
+}

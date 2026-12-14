@@ -254,3 +254,7 @@ dialog form>button:last-child{float:right;min-width:100px}
  .lunar{border:0;border-top:1px solid var(--line);padding:16px 0 0}
  nav{gap:3px;font-size:clamp(11px,3.35vw,14px)}
 }
+.telemetry td>small{display:block;color:var(--muted);margin-top:.2em}
+.telemetry td:first-child,.telemetry th:first-child{position:sticky;left:0;background:var(--panel);min-width:min(38vw,11rem);max-width:38vw;white-space:normal;overflow-wrap:anywhere}
+.telemetry th:first-child{z-index:2}
+.telemetry td:first-child button{text-align:left}

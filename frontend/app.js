@@ -2,7 +2,7 @@ import {showMedia,publicURL} from './media.js'
 import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
 import {t as tr,configure,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
-import {prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
+import {availability,prepare,esc,finite,stats,scale,color,bearing} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
 import {mountAtlas} from './atlas.tsx'
@@ -232,11 +232,30 @@ function archive(){
     ${amount?`<td>${fmt(k,s.sum)}</td>`:measures?`<td>${fmt(k,s.min)}</td><td><div class="distribution">${s.count?`<i style="left:${position(s.min)}%;width:${position(s.max)-position(s.min)}%;background:linear-gradient(90deg,${color(kind(k),s.min)},${color(kind(k),s.max)})"></i><b style="left:${position(s.mean)}%"></b>`:''}</div></td><td>${fmt(k,s.max)}</td><td>${fmt(k,s.mean)}</td>`:''}
     <td>${num(s.seconds/3600,2)}</td><td>${s.count}/${s.rows.length}</td></tr>`).join('')}</tbody></table></div></section>`
 }
+function updatePublication(){
+  const label=$('#publication')
+  if(label)label.textContent=date(d.generatedAt,d.timeZone,'full')
+}
 function station(){
-  return `<section class="sheet"><h2>${tr('Station & telemetry')}</h2><p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr('min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(d.times.length)} ${tr('intervals')}</p>
-  <p>${tr('Generated')} ${d.day(d.generatedAt)} ${d.clock(d.generatedAt)} · <a href="./data/current.json">${d.revision?tr('JSON manifest v3'):'JSON v2'}</a></p>
-  <div class="scroll"><table><thead><tr><th>${tr('Observation')}</th><th>${tr('WeeWX ID')}</th><th>${tr('Selected')}</th><th>${tr('Recent 6 h')}</th><th>${tr('Valid / retained')}</th></tr></thead>
-  <tbody>${keys.slice().sort((a,b)=>Number(d.sensors[b].section==='Station')-Number(d.sensors[a].section==='Station')).map(k=>`<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button></td><td>${esc(k)}</td><td>${reading(k)}</td><td>${plot(d,k,recent(6))}</td><td>${num(d.series[k].filter(finite).length)} / ${num(d.times.length)}</td></tr>`).join('')}</tbody></table></div></section>`
+  const span=stamp()-d.times[0]+d.durations[0]
+  const recorded=d.durations.slice(0,selected+1).reduce((a,b)=>a+b,0)
+  const hours=seconds=>num(seconds/3600,2)+' h'
+  const window=recent(6)
+  const rows=keys.slice().sort((a,b)=>Number(d.sensors[b].section==='Station')-Number(d.sensors[a].section==='Station')).map(k=>{
+    const {last,count,valid,flat}=availability(d,k,selected)
+    const constant=flat>=21600 && ['temperature','pressure'].includes(kind(k)) && flat>d.durations[selected]
+    return `<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button><small>${esc(k)}</small></td>
+      <td>${reading(k)}${constant?`<small>${tr('Unchanged')} · ${hours(flat)}</small>`:''}</td>
+      <td>${plot(d,k,window)}</td><td>${num(count)} / ${num(selected+1)}<small>${hours(valid)}</small></td>
+      <td>${last===null?tr('Unavailable'):last===stamp()?d.clock(last):date(last,d.timeZone,'full')}</td></tr>`
+  }).join('')
+  return `<section class="sheet telemetry"><h2>${tr('Station & telemetry')}</h2>
+  <p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr('min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(selected+1)} ${tr('intervals')}</p>
+  <p>${tr('Generated')} <span id="publication">${date(d.generatedAt,d.timeZone,'full')}</span> · <a href="./data/current.json">${d.revision?tr('JSON manifest v3'):'JSON v2'}</a></p>
+  <p>${tr('Retained span through selection')} · ${hours(recorded)} / ${hours(span)} · ${tr('Archive gaps')} ${num((span-recorded)/60)} min</p>
+  <div class="scroll" tabindex="0"><table><thead><tr><th>${tr('Observation')}</th><th>${tr('Selected')}</th><th>${tr('Recent 6 h')}</th><th>${tr('Valid / retained')}</th><th>${tr('Last reported')}</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>
+  <p>${tr('WeeWX archive values may be measured or calculated. Constant temperature or pressure for six hours can be genuine. Missing intervals are excluded from sample counts.')}</p></section>`
 }
 let poll
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
@@ -458,6 +477,7 @@ function connection(){
 function paused(){
   return document.hidden || playing || !follow || $('dialog').open
 }
+let lastContent
 function refresh(){
   if(hosted && !paused())load()
 }
@@ -468,14 +488,22 @@ async function load(){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),15000)
   try{
-    let raw,restored=false
+    let raw,content,restored=false
     try{
       const response=await fetch($('#sample')?.href || './data/current.json',
         {cache:'no-store',signal:controller.signal})
       if(!response.ok)throw Error('Station unavailable')
       const manifest=await response.json()
       if(d && paused())return
-      if(d && manifest.revision && manifest.revision===d.revision && !failed && keys.length && d.times.length){
+      // Compare only against a successfully assembled manifest. Legacy v2 has inline data.
+      if(manifest.schemaVersion===3 && manifest.revision && finite(manifest.generatedAt)){
+        const {revision,generatedAt,...body}=manifest
+        content=JSON.stringify(body)
+      }
+      if(d && content && content===lastContent && !failed && keys.length && d.times.length){
+        d.generatedAt=manifest.generatedAt
+        d.revision=manifest.revision
+        if(page==='station')updatePublication()
         if(!d.demo && !['archive','climate'].includes(page) && staleReport())
           $('#status').textContent=[tr('Stale report'),tr('Latest observation'),d.timeZone].join(' \u00b7 ')
         return
@@ -495,6 +523,7 @@ async function load(){
       hours=Number(next.preferences.chart_hours)||24
       compare=next.preferences.compare===true
     }
+    lastContent=content
     d=next
     configureStation()
     if(!d.archive || !d.times.length || !d.order.length){

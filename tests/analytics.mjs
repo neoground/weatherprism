@@ -21,3 +21,10 @@ assert.equal(r.total,1500)
 data.times[1]+=60
 assert.doesNotMatch(plot(data,'outTemp',[0,1]),/<path/)
 console.log('Weighted means, end stamps, gaps, absolute and delta units, wind bins passed')
+
+import {availability} from '../frontend/weather.js'
+const samples={times:[60,120,240,300,360],durations:[60,60,60,60,60],series:{rain:[0,0,0,0,null]}}
+assert.deepEqual(availability(samples,'rain',3),{last:300,count:4,valid:240,flat:120})
+assert.deepEqual(availability(samples,'rain',4),{last:300,count:4,valid:240,flat:0})
+assert.equal(availability(samples,'rain',0).last,60)
+assert.equal(availability({...samples,series:{rain:[null]}},'rain',0).last,null)

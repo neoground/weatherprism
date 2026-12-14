@@ -2,6 +2,11 @@ export default {
   name:'Deutsch',locale:'de-DE',
   directions:'N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW'.split(' '),
   messages:{
+  "Retained span through selection": "Zeitraum bis zur Auswahl",
+  "Archive gaps": "Archivlücken",
+  "Last reported": "Zuletzt erfasst",
+  "Unchanged": "Unverändert",
+  "WeeWX archive values may be measured or calculated. Constant temperature or pressure for six hours can be genuine. Missing intervals are excluded from sample counts.": "WeeWX-Archivwerte können gemessen oder berechnet sein. Temperatur oder Luftdruck können sechs Stunden lang konstant bleiben. Fehlende Intervalle zählen nicht als Stichproben.",
   "Solid line · selected year. Dashes · earlier complete months. Select a month to compare.": "Linie · ausgewähltes Jahr. Striche · frühere vollständige Monate. Monat zum Vergleich auswählen.",
   "Wind origins": "Windrichtungen",
   "Time by source direction": "Zeitanteil nach Herkunftsrichtung",
