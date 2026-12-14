@@ -40,6 +40,8 @@ def standalone(preview):
     report = uri("application/json", (preview.parent / "fixture/data/current.json").read_bytes())
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
     html = html.replace("./style.css", uri("text/css", (preview / "style.css").read_bytes()))
+    notices = uri("text/plain", (preview / "NOTICES.txt").read_bytes())
+    html = html.replace("</footer>", f'<a download="NOTICES.txt" href="{notices}">NOTICES.txt</a></footer>')
     html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"')
     loader = '<script type="module" src="' + uri("text/javascript", (preview / "app.js").read_bytes()) + '"></script>'
     html = html.replace('<title>', f'<meta id="concept" name="concept" content="{art}"><title>')
@@ -71,6 +73,7 @@ def main():
     compiled = out / "compiled"
     notices = [name + "\n" + (ROOT / "node_modules" / name / "LICENSE").read_text(encoding="utf8")
                for name in ("preact", "@fontsource/barlow")]
+    notices.insert(0, "WeatherPrism\n" + (ROOT / "LICENSE").read_text(encoding="utf8"))
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
     render_icons(compiled)
     for asset in ASSETS:

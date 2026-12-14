@@ -49,6 +49,7 @@ def inventory():
     if CONF not in files or USER+"/report.py" not in files:
         raise ValueError("Incomplete package")
     files[MARKER] = (ROOT/"packaging/report.conf").read_bytes().replace(b"\r\n", b"\n")
+    files["/usr/share/doc/weewx-weatherprism/copyright"] = files[SKIN + "/NOTICES.txt"]
     return files
 
 
@@ -106,7 +107,7 @@ def rpm(files, build):
 Version: {NATIVE}
 Release: 1
 Summary: WeatherPrism static observation report for WeeWX
-License: LicenseRef-WeatherPrism-Pending
+License: MIT
 BuildArch: noarch
 Source0: {source.name}
 Requires: weewx >= 5.6.0, python3 >= 3.10, tzdata

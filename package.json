@@ -2,6 +2,7 @@
   "name": "weatherprism",
   "type": "module",
   "private": true,
+  "license": "MIT",
   "dependencies": {
     "@fontsource/barlow": "5.3.1",
     "echarts": "6.1.0",
