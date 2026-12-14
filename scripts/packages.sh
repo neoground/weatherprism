@@ -20,6 +20,8 @@ rpm --dbpath "$work/db" -qip "$rpm"
 rpm --dbpath "$work/db" -K --nosignature "$rpm"
 dpkg-deb --extract "$deb" "$work/deb"
 mkdir "$work/rpm"
-rpm2cpio "$rpm" | (cd "$work/rpm" && cpio -id --quiet)
+# cpio can close a pipe at the trailer before rpm2cpio writes its final padding.
+rpm2cpio "$rpm" > "$work/payload.cpio"
+(cd "$work/rpm" && cpio -id --quiet < ../payload.cpio)
 diff -r "$work/deb" "$work/rpm"
 echo "Verified matching package payloads"
