@@ -47,6 +47,11 @@ def run(root, archive):
     with open_manager_with_config(cfg, "wx_binding", initialize=True) as db:
         db.addRecord(dict(dateTime=end-365*86400, usUnits=weewx.US, interval=10,
                           outTemp=14., rain=0.5, inTemp=77.))
+        # Historical one-minute station with a bad duration outside recent replay.
+        db.addRecord(dict(dateTime=end-365*86400+60, usUnits=weewx.US, interval=5,
+                          outTemp=212., rain=10.))
+        db.addRecord(dict(dateTime=end-365*86400+120, usUnits=weewx.US, interval=1,
+                          outTemp=32., rain=0.))
         db.addRecord(dict(dateTime=end, usUnits=weewx.US, interval=10, outTemp=50.,
                           rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
     StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
@@ -67,6 +72,8 @@ def run(root, archive):
     older = output / "data/archive" / manifest["archive"]["years"]["2025"]
     historical = json.loads(older.read_bytes())[0]
     assert historical["values"]["outTemp"]["low"] == -10
+    assert historical["values"]["outTemp"]["count"] == 2
+    assert historical["values"]["outTemp"]["high"] == 0
     assert historical["values"]["rain"]["sum"] == 12.7
     assert "inTemp" not in historical["values"]
     block = json.loads((output / "data/recent" / manifest["chunks"][0]["file"]).read_bytes())

@@ -6,6 +6,29 @@ from .publication import number
 WINDOW = 7 * 86400
 
 
+def usable_intervals(records, scope):
+    """Keep the first valid interval in each conflict. Never prorate missing totals."""
+    previous = None
+    skipped = 0
+    examples = []
+    for row in records:
+        end, minutes = row.get("dateTime"), row.get("interval")
+        if type(end) is not int or type(minutes) is not int or minutes <= 0:
+            reason = "invalid timestamp or duration"
+        elif previous is not None and end - minutes * 60 < previous:
+            reason = f"overlaps accepted end {previous}"
+        else:
+            previous = end
+            yield row
+            continue
+        skipped += 1
+        if len(examples) < 3:
+            examples.append(f"dateTime={end!r} interval={minutes!r} ({reason})")
+    if skipped:
+        LOG.warning("WeatherPrism %s: skipped %d archive row(s). Examples: %s",
+                    scope, skipped, "; ".join(examples))
+
+
 def history(records, *, options, fields, generated, convert, demo=False):
     fields = list(dict.fromkeys(fields))
     prefs = preferences(options, fields)
@@ -17,12 +40,10 @@ def history(records, *, options, fields, generated, convert, demo=False):
             invalid("Sensors."+key, str(error))
     times, durations, columns = [], [], {}
     raw_systems = {}
-    for row in records:
+    for row in usable_intervals(records, "recent"):
         end, minutes = row["dateTime"], row["interval"]
-        if type(end) is not int or type(minutes) is not int or minutes <= 0:
-            raise ValueError("Invalid archive interval")
-        if times and (end - minutes * 60 < times[-1] or end - times[0] >= WINDOW):
-            raise ValueError("Overlapping, unsorted or unbounded archive")
+        if times and end - times[0] >= WINDOW:
+            raise ValueError("Unbounded archive")
         for key, channel in selected.items():
             if key not in columns and key not in row:
                 continue

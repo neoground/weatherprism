@@ -72,9 +72,18 @@ class HistoryTests(unittest.TestCase):
             result = summarize([dict(dateTime=t,interval=60,outTemp=0)],"Europe/Berlin")
             self.assertEqual(result[0]["length"],hours*3600)
 
-    def test_overlap_rejected(self):
-        with self.assertRaises(ValueError):
-            summarize([dict(dateTime=300,interval=5),dict(dateTime=450,interval=5)])
+    def test_damaged_intervals_do_not_poison_later_totals(self):
+        rows = [dict(dateTime=60, interval=1, rain=1),
+                dict(dateTime=120, interval=5, rain=90),
+                dict(dateTime=180, interval=0, rain=90),
+                dict(dateTime=240, interval=None, rain=90),
+                dict(dateTime=300, interval=1, rain=2)]
+        with self.assertLogs(level="WARNING") as logs:
+            day, = summarize(rows)
+        self.assertEqual(day["values"]["rain"], dict(valid=120, count=2, sum=3))
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("skipped 3", logs.output[0])
+        self.assertIn("dateTime=120", logs.output[0])
 
     def test_revision_and_revocation(self):
         with tempfile.TemporaryDirectory(dir="dist") as tmp:

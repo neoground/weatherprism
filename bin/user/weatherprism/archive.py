@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .history import usable_intervals
 from .publication import atomic_write, number
 from .registry import definition
 
@@ -16,14 +17,10 @@ KINDS = {"temperature", "humidity", "pressure", "wind", "amount", "rate", "solar
 
 def daily(records, zone, channels, convert):
     """Stream ordered rows. Aligned intervals only count as complete coverage."""
-    previous = None
     day = None
     entry = None
-    for row in records:
+    for row in usable_intervals(records, "historical"):
         t, seconds = row["dateTime"], row["interval"] * 60
-        if seconds <= 0 or (previous is not None and t-seconds < previous):
-            raise ValueError("Invalid or overlapping historical interval")
-        previous = t
         date = datetime.fromtimestamp(t-1, zone).date()
         if date != day:
             if entry is not None:

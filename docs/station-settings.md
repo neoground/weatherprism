@@ -100,3 +100,11 @@ Merge these settings into the existing weewx.conf report rather than adding a se
 [WeeWX report_timing](https://weewx.com/docs/5.6/reference/weewx-options/stdreport/#report_timing) schedules generation. A forced weectl run bypasses the schedule. Browser polling is independent and can lag by one poll. The default stale_intervals of 2 now corresponds to ten minutes.
 
 Only publish_minutes reduces the resolution of the seven-day timeline and its downloads. The default 0 preserves native records. Value 5 requires aligned one-minute data throughout the recent window. A native five-minute station should leave it at 0. See the [aggregation rules](current.md). Review archived daily extrema, previous deployments and cached copies before treating higher resolution data as private. On a resolution change, regenerate before serving and remove old remote files that are no longer referenced.
+
+## Historical interval warning and recovery
+
+Version 0.11.1 handles the earlier “Invalid or overlapping historical interval” failure during report generation. The report name can be WeatherPrismReport or another unique name. Keep skin = WeatherPrism and your existing output path. After upgrading, restart the WeeWX process to load the new Python modules and run the named report. For example, use `weectl report run WeatherPrismReport` as the station service user with the normal station configuration.
+
+Each ordered scan keeps the first valid interval in a conflict. An invalid timestamp type, non-positive or non-integer minute duration, or start before the last accepted end excludes the entire row. Later valid rows still count. The generator does not alter the database, fill gaps or estimate partial rainfall. Scan warnings include the count and up to three examples with Unix end times. The recent and historical scans can encounter the same row. The count describes each scan, not all station history.
+
+If the requested newest interval is rejected, the live report retains its previous snapshot rather than marking an older reading current. Review the logged intervals before any separate archive maintenance. After correcting older records outside the incremental rebuild window, increment archive_revision once to recompute historical summaries.

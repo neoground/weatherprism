@@ -20,10 +20,15 @@ class RecentTests(unittest.TestCase):
         self.assertEqual(report["durations"], [300, 600])
         self.assertNotIn("private", json.dumps(report, allow_nan=False))
 
-    def test_reject_overlap_and_old(self):
-        for end in (60, 110, 60+WINDOW):
-            with self.assertRaises(ValueError):
-                self.make([dict(dateTime=60, interval=1), dict(dateTime=end, interval=1)])
+    def test_skip_conflicts_but_enforce_window(self):
+        rows = [dict(dateTime=end, interval=1, outTemp=i)
+                for i, end in enumerate((60, 60, 110, 120))]
+        with self.assertLogs(level="WARNING"):
+            report = self.make(rows)
+        self.assertEqual(report["times"], [60, 120])
+        self.assertEqual(report["series"]["outTemp"], [0, 3])
+        with self.assertRaises(ValueError):
+            self.make([rows[0], dict(dateTime=60+WINDOW, interval=1)])
 
     def test_custom_sensor(self):
         config = {"CO2": dict(label="Greenhouse", unit="ppm", digits="0")}
