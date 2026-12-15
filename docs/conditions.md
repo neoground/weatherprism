@@ -19,7 +19,7 @@ From Overview or Observations, choose a briefing item to open the corresponding 
 
 ## Scene inputs and inference limits
 
-WeatherScene receives timestamp, rendering options and the selected conditions. A missing dimension is null. The existing demonstration illustration is a fixed concept. It does not visualize actual weather yet.
+[WeatherScene](scene-authoring.md) receives timestamp, rendering options and the selected conditions. A missing dimension is null. The existing demonstration illustration is a fixed concept. It does not visualize actual weather yet.
 
 - The sky estimate requires computed solar altitude of at least 10°, measured irradiance and modeled maxSolarRad of at least 120 W/m² for the reference. At least two contiguous eligible intervals are required within the trailing 30 minutes. Ratio of duration-weighted measured to modeled energy at or above 0.80 suggests mostly clear conditions, at or below 0.35 suggests cloudy, and intermediate results suggest partial cloud. Shading, aerosols and calibration can bias this proxy. Nighttime darkness never implies clear skies.
 - A positive rain amount or rate supplies precipitation evidence. Wet-bulb temperature is preferred over outdoor temperature. At or below 0°C snow is possible, above 0 through 2°C mixed precipitation is possible, and above 2°C rain is likely. Gauges can lag precipitation and these thresholds cannot determine phase reliably. Rate bands use 2.5 and 10 mm/h as illustrative boundaries. A positive amount in the preceding hour suggests possible wet ground. Snow depth and lightning counts require separately published observations.

@@ -36,6 +36,7 @@ Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP i
 - [Standalone packages, Actions workflow and VM verification](docs/packages.md)
 
 - [Station settings, navigation and media](docs/station-settings.md)
+- [Scene authoring, component inputs and artwork installation](docs/scene-authoring.md)
 - [Six example station profiles](examples/)
 
 - [Internal roadmap and acceptance criteria](docs/roadmap.md)
