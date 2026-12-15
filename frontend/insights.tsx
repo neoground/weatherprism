@@ -5,7 +5,7 @@ import {analyze, type Fact, type Report, type Event} from './analysis'
 import './insights.css'
 
 type Props={
-  data:Report & {sensors:Record<string,{label:string}>; clock:(t:number)=>string; label:(t:number)=>string}
+  data:Report & {sensors:Record<string,{label:string;kind:string}>; clock:(t:number)=>string; label:(t:number)=>string}
   selected:number; analysis:ReturnType<typeof analyze>
   scales:Record<string,{unit:string;format:(v:number,delta?:boolean)=>string}>
   color:(kind:string,n:number)=>string
@@ -106,11 +106,14 @@ function trace(p:Props,key:string,partner?:string,bars=false){
       }}
       onPointerLeave={e=>{e.currentTarget.previousElementSibling!.textContent=''}}
       onClick={e=>{const n=locate(e);if(n!==undefined)p.jump(key,n)}}>
+      <defs><linearGradient id={'context-'+key} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="76" y2="8">
+        {Array.from({length:9},(_,i)=><stop offset={i/8} stop-color={p.color(d.sensors[key].kind,bottom+range*i/8)}/>)}
+      </linearGradient></defs>
       {[0,100,200,300,400].map(u=><path d={'M'+u+' 3V78'} stroke="var(--line)" stroke-dasharray="3 4"/>)}
       <path d="M0 76H400" stroke="var(--line)"/>
       {keys.map((k,j)=>{
         const shape=geometry(d,points,d.series[k],x,y,bars?'bar':'line',400)
-        const ink=j?'var(--muted)':'var(--trace)'
+        const ink=j?'var(--muted)':'url(#context-'+key+')'
         return <g key={k}>
           {shape.bars&&<path d={shape.bars} fill={ink}/>}
           {shape.range&&<path d={shape.range} stroke={ink} opacity=".45" stroke-width="2"/>}

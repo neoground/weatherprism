@@ -187,7 +187,7 @@ dialog form>button:last-child{float:right;min-width:100px}
  .compass{position:absolute;right:0;top:22%;width:32%}
  .rain div+div{width:100%;text-align:left}
  .rain .spark{height:18px;margin:0}
- #status{font-size:.86em}
+ #status{font-size:.86em;min-height:2lh;align-content:center}
  .instruments{grid-template-columns:repeat(2,minmax(0,1fr))}
  .instrument{padding:.9em}
  .legend label{margin-left:0}
@@ -294,6 +294,7 @@ dialog form>button:last-child{float:right;min-width:100px}
 .skyDetails dt{color:var(--muted)}
 .skyDetails dd{margin:0;font-family:var(--wp-font-data)}
 
+.reportStatus{min-height:1.3lh}
 .reportStatus,#footerLinks{display:flex;align-items:center;gap:.5em 1.2em;flex-wrap:wrap}
 #refresh{color:var(--accent);font-weight:600;white-space:nowrap}
 #refresh::before{content:'↻ ';font-size:1.15em}
@@ -332,7 +333,7 @@ details[open]>.bodyLine strong:before{transform:rotate(90deg)}
  #scene{width:39%;max-height:clamp(265px,18vw,345px);aspect-ratio:2}
  .primary .value{font-size:clamp(4.5rem,5vw,7.2rem)}
  .range{margin-top:1em}
- .compass{max-width:115px}
+ .compass{width:44%;max-width:clamp(128px,8.5vw,176px)}
  aside{flex:1.3}
 }
 @media(min-width:1750px){

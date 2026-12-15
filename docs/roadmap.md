@@ -10,7 +10,7 @@ Make the merged WeeWX configuration authoritative. Ship conservative defaults, c
 
 Two independent optional slots, Webcam and Radar, disabled by default. Accept a station-relative image or HTTPS image for either, plus an animated radar image. Proposed options per slot are enabled, source, localized label and alternate text, attribution, optional source link and refresh interval. For animation include a still poster and an explicit playback control. No iframe, arbitrary HTML, script, provider account or server proxy.
 
-- Mount only on Overview when following Latest. The last point in pinned replay is still replay. Unmount on navigation or scrubbing. Never show these as historical evidence, use them to infer weather, or include them in offline snapshots or shell caches.
+- Mount only on Overview when following Latest. Explicit pinned links remain replay at the last point. Dragging the slider fully right resumes Latest. Unmount on navigation or scrubbing. Never show these as historical evidence, use them to infer weather, or include them in offline snapshots or shell caches.
 - Request nothing when disabled. Validate protocols and reject embedded credentials. URLs are public. Document third-party requests, attribution and provider refresh limits. Avoid sending a referrer. Avoid arbitrary cache-busting on signed URLs.
 - Reserve aspect ratio, lazy-load when visible, pause refresh while hidden, stop animation offscreen and respect reduced motion. Show a still or a deliberate play action when motion is restricted. Prevent overlapping requests and discard late results. Provide an accessible unavailable state and bounded retry. Distinguish retrieval time from capture time. Never use the station timestamp as a camera timestamp.
 - Test neither, each and both slots, slow and broken sources, offline recovery, navigation, replay, mobile layouts and reduced motion. Assert request counts and absence of media in application caches using local fixtures.
@@ -75,7 +75,7 @@ These are reported symptoms and requested improvements. Reproduce the issues bef
 
 Start the input model in 09 and extend it with 13. Finish the component, fixtures and internal authoring notes here. Final rendering, animation and additional artwork belong to a separate cycle. No marketplace, runtime code downloads or general plugin SDK.
 
-Existing preview code in frontend/scene.js receives packageId, timestamp, mode, motion and conditions from frontend/app.js. It displays concept art only. Preserve frontend/analysis.ts as the source of meteorological inference. Define a shared typed input and a small adapter for locally bundled renderers.
+The bundled component in frontend/scene.js receives packageId, timestamp, mode, motion and conditions from frontend/app.js. It displays concept art only. Preserve frontend/analysis.ts as the source of meteorological inference. Define a shared typed input and a small adapter for locally bundled renderers.
 
 | Input | Meaning |
 |---|---|

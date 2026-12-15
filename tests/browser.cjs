@@ -138,8 +138,12 @@ async function run() {
     assert.match(await page.innerText('.primary'),/°F/)
     await page.setViewportSize({width:1440,height:960})
     await page.screenshot({path:'dist/compact.png',fullPage:true})
+    let archiveAttempts=0
+    await page.route('**/data/archive/year-*.json',route=>
+      ++archiveAttempts===1?route.abort():route.fallback())
     await page.click('a[href="#archive"]')
     await page.waitForSelector('#archiveKey')
+    assert.equal(archiveAttempts,2)
     await page.screenshot({path:'dist/archive.png'})
     assert.equal(await page.locator('.columns .beyond').count(),2)
     await page.selectOption('#year','2024')

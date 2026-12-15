@@ -1,4 +1,12 @@
-# Current handoff · 0.12.0
+# Current handoff · 0.13.0
+
+This local build adds [live and archive recovery](current.md#browser-recovery-in-0130), stronger physical color scales, a larger desktop compass and [vector-derived icons](packages.md#application-icons-from-0130). Slider endpoint resumes live updates. Keep explicit historical links pinned. No station configuration or API migration is required. Regenerate after upgrade and close all open instances before checking the updated PWA.
+
+Verified with scripts/packages.sh (32 Python tests, Node checks, WeeWX disposable station and extension lifecycle, package timestamps and payload checks), Chromium browser, PWA and minute suites. The browser test deliberately aborts the first year request and expects a second request. The PWA test injects a temporary 503 after focus and verifies automatic recovery. Reviewed desktop and mobile captures. Build epoch 1797324674 corresponds to [local checksums](evidence/SHA256SUMS-0.13.0).
+
+The actual production failure was not observed directly. Verify long device suspension and launcher icon updates on physical devices. Native installation was not repeated for this frontend iteration. Artwork review and cross-browser qualification remain open.
+
+## Previous handoff · 0.12.0
 
 Local packages and preview rebuilt. See [settings](station-settings.md) for opt-in technical channels and scene configuration, [performance](performance.md) for the minute replay check and [climate](climate.md) for partial coverage. Existing reports can keep their publish list. Re-run the report after upgrade.
 

@@ -63,6 +63,10 @@ async function test(){
       res.setHeader('cache-control','no-store')
       if(file==='data/current.json'){
         count++
+        if(mode==='transient'){
+          mode='reconnected'
+          return res.writeHead(503).end()
+        }
         const data={...report,demo:false,revision:mode,station:mode}
         if(mode==='broken')data.chunks=[{file:'wp3-'+'0'.repeat(64)+'.json'}]
         if(mode==='late')await new Promise(resolve=>{hold=resolve;notify()})
@@ -104,6 +108,22 @@ async function test(){
     const pinned=count
     await page.clock.fastForward(61000)
     assert.equal(count,pinned)
+    await page.evaluate(()=>dispatchEvent(new Event('focus')))
+    await page.clock.fastForward(500)
+    assert.equal(count,pinned)
+    mode='live'
+    await page.locator('#cursor').press('End')
+    await station('live')
+    mode='transient'
+    await page.evaluate(()=>dispatchEvent(new Event('focus')))
+    await page.clock.fastForward(300)
+    await page.waitForSelector('#connection')
+    await page.clock.fastForward(1600)
+    await station('reconnected')
+    assert(await page.isHidden('#connection'))
+    mode='Wetterau'
+    await online()
+    await station('Wetterau')
     mode='broken'
     await page.click('#latest')
     await page.waitForSelector('#connection')

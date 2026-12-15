@@ -27,3 +27,7 @@ WeatherScene receives timestamp, rendering options and the selected conditions. 
 - Up to three ranked facts are displayed. Three-hour thresholds are 1 hPa, 2°C and 10 percentage points. Other candidates include detected strikes, possible frozen precipitation, recent events, uninterrupted dry periods of at least 24 hours, fog potential, freezing air, gusts of at least 10 m/s and UV of at least 6. These rankings and thresholds are editorial heuristics. Scores are not probabilities.
 
 Rain coverage is the duration of recorded intervals in the selected station day. Time since measured rain refers to the last positive interval and is limited by gaps. Dense traces group samples horizontally and retain the low and high range. Rain bars show the peak interval in each group. Inspect a bar for the original reading. Neither the displayed peaks nor rain rates represent accumulated rainfall.
+
+## Reading colors
+
+Primary numbers and traces share canonical physical scales in frontend/weather.js. For example, 5 °C is blue and 25 °C is orange even when displayed in Fahrenheit. The hue follows the reading, independent of the selected time range. Theme lightness changes with the surface. SVG gradients sample the visible range at nine heights. Secondary comparison lines remain neutral. These colors encode magnitude and do not indicate warnings or local climatological anomalies.

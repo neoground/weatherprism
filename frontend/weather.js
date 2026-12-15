@@ -42,9 +42,13 @@ export function scale(sensor,prefs){
 
 // Hue anchors are physical values. The surface theme supplies lightness.
 const ramps={
-  temperature:[[-25,300],[-10,264],[0,239],[10,207],[17,168],[24,80],[32,47],[40,24]],
-  wind:[[0,188],[7,217],[18,284],[32,35]], amount:[[0,225],[4,270]],
-  rate:[[0,225],[15,270]], solar:[[0,85],[900,48]], humidity:[[0,178],[100,231]]
+  temperature:[[-25,300],[-10,282],[0,263],[5,247],[10,211],[15,156],[20,91],[25,51],[32,30],[40,13]],
+  wind:[[0,164],[3,214],[7,256],[14,310],[32,370]],
+  pressure:[[970,207],[1000,237],[1013,271],[1030,308],[1050,345]],
+  amount:[[0,205],[1,247],[4,275],[20,333]],
+  rate:[[0,208],[3,248],[15,293],[50,345]], solar:[[0,103],[450,67],[900,32]],
+  humidity:[[0,45],[35,92],[55,170],[80,220],[100,263]],
+  height:[[0,269],[500,241],[2000,201],[5000,163]]
 }
 export function color(kind,v) {
   if(!finite(v)) return 'var(--muted)'
@@ -58,7 +62,7 @@ export function color(kind,v) {
       if(v>a) hue=x+(y-x)*Math.min(1,(v-a)/(b-a))
     }
   }
-  return `oklch(var(--level) .125 ${hue})`
+  return `oklch(var(--level) .15 ${hue})`
 }
 
 export {bearing}

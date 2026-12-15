@@ -568,12 +568,19 @@ function connection(){
 function paused(){
   return document.hidden || playing || !follow || $('dialog').open
 }
-let lastContent
+let lastContent,retryTimer,wakeTimer
 function refresh(){
   if(hosted && !paused())load()
 }
-async function load(){
+// Focus and visibility often fire together. A suspended request can fail
+// after resume, so allow one delayed recovery with a fresh timeout.
+function wake(){
+  clearTimeout(wakeTimer)
+  wakeTimer=setTimeout(refresh,200)
+}
+async function load(retried=false){
   if(loading)return
+  clearTimeout(retryTimer)
   loading=true
   connection()
   const controller=new AbortController()
@@ -645,6 +652,9 @@ async function load(){
     clearTimeout(timeout)
     loading=false
     connection()
+    if(hosted && failed && !retried && navigator.onLine && !paused()){
+      retryTimer=setTimeout(()=>{if(!paused() && navigator.onLine)load(true)},1500)
+    }
   }
 }
 $('#settings').innerHTML=icon('settings')+' Preferences'
@@ -654,7 +664,8 @@ $('.skip').onclick=e=>{
   $('#content').focus({preventScroll:true})
   $('#content').scrollIntoView()
 }
-$('#cursor').oninput=e=>seek(+e.target.value)
+$('#cursor').oninput=e=>seek(+e.target.value,false,+e.target.value===d.times.length-1)
+$('#cursor').onchange=()=>{if(follow)refresh()}
 $('#previous').onclick=()=>seek(selected-1)
 $('#next').onclick=()=>seek(selected+1)
 $('#latest').onclick=()=>{seek(d.times.length-1,false,true);refresh()}
@@ -706,14 +717,15 @@ window.onresize=()=>{
     if($('#chart'))$('#chart details').open=expanded
   },120)
 }
-document.onvisibilitychange=()=>{if(document.hidden)stop();else refresh()}
+document.onvisibilitychange=()=>{if(document.hidden)stop();else wake()}
 if(hosted){
   startWorker($('#install'))
   $('#refresh').onclick=refresh
   window.addEventListener('offline',connection)
   window.addEventListener('online',refresh)
-  window.addEventListener('pageshow',event=>{if(event.persisted)refresh()})
-  $('dialog').addEventListener('close',()=>{if(failed)refresh()})
+  window.addEventListener('focus',wake)
+  window.addEventListener('pageshow',event=>{if(event.persisted)wake()})
+  $('dialog').addEventListener('close',wake)
   poll=setInterval(refresh,60000)
 }
 load()

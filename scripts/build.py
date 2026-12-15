@@ -2,7 +2,6 @@
 
 import base64
 import hashlib
-from icons import render_icons
 from PIL import Image
 from release import EPOCH, ZIP
 import time
@@ -80,7 +79,7 @@ def main():
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
     with Image.open(ROOT / "reference/robins-retreat-concept.png") as image:
         image.save(compiled / "concept.webp", quality=83)
-    render_icons(compiled)
+    subprocess.run(["node", "scripts/icons.mjs", str(compiled)], cwd=ROOT, check=True)
     for asset in ASSETS:
         source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg", "manifest.webmanifest") else compiled / asset
         shutil.copyfile(source, preview / asset)

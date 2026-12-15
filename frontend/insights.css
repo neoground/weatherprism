@@ -10,20 +10,16 @@
 .brief>*:focus-visible,.eventRow:focus-visible{outline-offset:-3px}
 .sectionHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4em;margin:1.55em 0 1em}
 .sectionHead span,.investigate p,#evidence p{color:var(--muted)}
-.investigate{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--line);gap:1px;--trace:var(--accent)}
+.investigate{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--line);gap:1px}
 .investigate:has(>section:only-child){grid-template-columns:1fr}
 .investigate:has(>section:nth-child(2):last-child){grid-template-columns:1fr 1fr}
 .investigate section{background:var(--panel);padding:var(--gap);min-width:0}
 .investigate h3{margin:0;font-size:1.05em;font-weight:600}
 .investigate h3 button{font-weight:600}
 .investigate p{font-size:.91em;margin:.4em 0 .6em}
-.pressureDetail{--trace:oklch(var(--level) .125 281)}
-.solarDetail{--trace:oklch(var(--level) .125 68)}
-.humidityDetail{--trace:oklch(var(--level) .125 220)}
 .trace{margin:.5em 0 .9em;position:relative}
 .trace output{font-size:.83em;max-width:100%;left:0;top:-.5em}
 .trace svg{cursor:crosshair}
-.rainDetail{--trace:oklch(var(--level) .125 232)}
 .trace svg{height:clamp(62px,5vw,110px);width:100%;display:block}
 .trace div,.deltas,.windBars>div{display:flex;align-items:center;justify-content:space-between}
 .deltas{gap:.7em}

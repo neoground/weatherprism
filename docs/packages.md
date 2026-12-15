@@ -142,3 +142,9 @@ bash tests/linux/scheduled.sh wp-a3-fedora dist/*~a4*.rpm
 The wp-a3 image tags here denote the clean base images built during a3 qualification. The scripts supply the packages. ZIP arguments are oldest first. Passing only one ZIP tests a clean install. For native packages the harness also downgrades and upgrades again. Compare the deployed shell after the report runs, since an old shell can still be present immediately after installation.
 
 Both a2 → a3 and a3 → a4 passed the ZIP and both native lifecycle checks. An intermediate build had overwritten the local a2 ZIP. Its application, stylesheet and service worker differed. Rebuilding commit 99335f0 reproduced the [recorded checksum](evidence/SHA256SUMS). Use dist/verified/weatherprism-0.10.0a2.zip on AgentLab for that comparison. Always verify older artifacts against the corresponding committed checksums before testing upgrades.
+
+## Application icons from 0.13.0
+
+The header and favicon share [prism.svg](../frontend/prism.svg). The standalone preview embeds the SVG. [icons.mjs](../scripts/icons.mjs) renders both regular PNG sizes and the opaque maskable tile using the pinned build-only resvg dependency. Install dev and platform-specific optional dependencies with npm ci. Keep the tile radius and optics group in sync with the maskable transformation. The 192 px PNG doubles as the Apple touch icon. The installed station requires no Node runtime.
+
+After upgrading, regenerate the report and close all old tabs and installed app windows so the waiting service worker can activate. An OS launcher may cache an older icon independently. A custom station logo is separate from application branding.

@@ -1,8 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-<rect width="48" height="48" rx="11" fill="#163853"/>
-<circle cx="18" cy="17" r="10" fill="#ffc354"/>
-<path d="M29 26L48 16V21L29 27" fill="#ff956b"/>
-<path d="M29 26L48 23V28L29 28" fill="#69dbcc"/>
-<path d="M29 27L48 30V35L29 28" fill="#9faafa"/>
-<path d="M9 37L23 12L37 37Z" stroke="white" stroke-width="2.4" fill="#587db3" fill-opacity=".72"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+ <title>WeatherPrism</title>
+ <defs>
+  <clipPath id="tile"><rect width="100" height="100" rx="26"/></clipPath>
+  <linearGradient id="sky" x2=".18" y2="1">
+   <stop stop-color="#051e4d"/><stop offset=".65" stop-color="#12428a"/><stop offset="1" stop-color="#387ec1"/>
+  </linearGradient>
+  <radialGradient id="aura">
+   <stop stop-color="#ffdc58"/><stop offset=".42" stop-color="#ff9a30" stop-opacity=".85"/><stop offset=".72" stop-color="#ff834b" stop-opacity=".26"/><stop offset="1" stop-color="#ff946f" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="sun" x1=".2" y1=".07" x2=".75" y2=".92">
+   <stop stop-color="#fffddd"/><stop offset=".27" stop-color="#ffe051"/><stop offset=".61" stop-color="#ffac17"/><stop offset="1" stop-color="#fd5633"/>
+  </linearGradient>
+  <linearGradient id="beam" x2="0" y2="1">
+   <stop stop-color="#f23983"/><stop offset=".22" stop-color="#ff6850"/><stop offset=".4" stop-color="#ffd334"/><stop offset=".49" stop-color="#fff994"/><stop offset=".56" stop-color="#50f8d3"/><stop offset=".68" stop-color="#32bcff"/><stop offset=".81" stop-color="#6054fa"/><stop offset="1" stop-color="#ad4de9"/>
+  </linearGradient>
+  <linearGradient id="left" x1=".65" y1=".2" x2=".3" y2="1">
+   <stop stop-color="#fff"/><stop offset=".39" stop-color="#fffab4"/><stop offset=".61" stop-color="#ffad8b"/><stop offset=".82" stop-color="#bcaeff"/><stop offset="1" stop-color="#5eceff"/>
+  </linearGradient>
+  <linearGradient id="right" x1=".24" y1=".1" x2=".78" y2="1">
+   <stop stop-color="#fffdca"/><stop offset=".25" stop-color="#ff9926"/><stop offset=".47" stop-color="#d49296"/><stop offset=".62" stop-color="#655dda"/><stop offset=".86" stop-color="#629aff"/><stop offset="1" stop-color="#d5faff"/>
+  </linearGradient>
+  <linearGradient id="base" x2=".9" y2=".2">
+   <stop stop-color="#7ee8ff"/><stop offset=".29" stop-color="#f8a99d"/><stop offset=".55" stop-color="#6558a8"/><stop offset="1" stop-color="#347dde"/>
+  </linearGradient>
+  <radialGradient id="glint"><stop stop-color="white"/><stop offset=".3" stop-color="#ffffe1" stop-opacity=".76"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <path id="ray" d="M44.7 24Q46 10 47.5 10T50.3 24Q47.5 23.6 44.7 24" fill="url(#sun)"/>
+  <path id="rim" d="M24 74 48 35.5 72 74Z M48 35.5 42 62 24 74 M42 62 72 74"/>
+ </defs>
+ <g clip-path="url(#tile)">
+  <rect width="100" height="100" fill="url(#sky)"/>
+  <g id="optics">
+   <circle cx="46" cy="45" r="48" fill="url(#aura)"/>
+    <g><use href="#ray"/><use href="#ray" transform="rotate(-36 47.5 47)"/><use href="#ray" transform="rotate(36 47.5 47)"/><use href="#ray" transform="rotate(-69 47.5 47)"/><use href="#ray" transform="rotate(69 47.5 47)"/><use href="#ray" transform="rotate(-98 47.5 47)"/></g>
+   <circle cx="47" cy="46" r="18.8" fill="url(#sun)" stroke="#ffed96" stroke-width=".55"/>
+   <path d="M28.5 46A18.6 18.6 0 0 1 61 34" fill="none" stroke="#fffde7" stroke-width=".65"/>
+   <path d="M57 55 112 29V87Z" fill="url(#beam)" opacity=".8"/>
+   <path d="M57 55 112 42V48Z M57 55 112 64V73Z" fill="#fff" opacity=".19"/>
+   <path d="M24 74 48 35.5 42 62Z" fill="url(#left)"/>
+   <path d="M48 35.5 72 74 42 62Z" fill="url(#right)"/>
+   <path d="M24 74 42 62 72 74Z" fill="url(#base)"/>
+   <path d="M24 74 42 62 72 74Z" fill="url(#glint)" opacity=".38"/>
+   <path d="M42 62 58.2 52 60 55Z" fill="#fff4ba"/>
+   <path d="M24 74 48 35.5 39.5 56Z M72 74 58 54 61 62Z M24 74 42 62 36 73Z" fill="#fff" opacity=".32"/>
+   <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#rim" stroke="#bceaff" stroke-width="2.4" opacity=".26"/>
+    <use href="#rim" stroke="white" stroke-width=".72"/>
+   </g>
+   <ellipse cx="42" cy="62" rx="8" ry="3" fill="url(#glint)"/>
+   <circle cx="59" cy="54" r="4" fill="url(#glint)"/>
+   <ellipse cx="47" cy="74" rx="25" ry="1.6" fill="url(#glint)"/>
+  </g>
+ </g>
 </svg>

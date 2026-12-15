@@ -24,10 +24,16 @@ async function loadYear(y:string,p:Props){
   if(!/^year-[0-9a-f]{64}\.json$/.test(file))throw Error('Invalid archive file')
   const existing=cache.get(file)
   if(existing)return existing
-  const get=async()=>{
-    const r=await fetch('./data/archive/'+file)
-    if(!r.ok)throw Error('Archive unavailable')
-    const bytes=await r.arrayBuffer()
+  const get=async(reload=false)=>{
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),20000)
+    let bytes:ArrayBuffer
+    try{
+      const r=await fetch('./data/archive/'+file,{signal:controller.signal,cache:reload?'reload':'default'})
+      if(!r.ok)throw Error('Archive unavailable')
+      bytes=await r.arrayBuffer()
+    }finally{clearTimeout(timer)}
+
     if(globalThis.crypto?.subtle){
       const hash=await crypto.subtle.digest('SHA-256',bytes)
       if('year-'+Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')+'.json'!==file)
@@ -37,7 +43,11 @@ async function loadYear(y:string,p:Props){
     if(!Array.isArray(rows)||rows.some(d=>!d.date.startsWith(y+'-')))throw Error('Wrong year')
     return rows
   }
-  cache.set(file,get())
+  cache.set(file,get().catch(async error=>{
+    if(!navigator.onLine)throw error
+    await new Promise(resolve=>setTimeout(resolve,800))
+    return get(true)
+  }))
   try{return await cache.get(file)!}catch(e){cache.delete(file);throw e}
 }
 
