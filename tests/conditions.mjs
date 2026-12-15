@@ -90,3 +90,11 @@ two.series.rain[4]=50
 two.series.rainRate[5]=90
 assert.deepEqual(analyze(two,3),before)
 console.log('Passed event boundaries, coverage, weather inference, wind vectors, seasons, spells and replay isolation')
+
+import {sceneIndex} from '../frontend/scene-timing.ts'
+const minutes=report({outTemp:Array(61).fill(10)},60)
+assert.deepEqual([0,1,29,30,59,60].map(i=>sceneIndex(minutes,i,30)),[0,0,0,30,30,60])
+assert.equal(sceneIndex(minutes,59,60),0)
+minutes.times.splice(42,1)
+assert.equal(sceneIndex(minutes,52,30),42)
+assert.equal(sceneIndex(minutes,41,30),30)

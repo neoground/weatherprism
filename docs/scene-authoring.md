@@ -1,6 +1,6 @@
 # Authoring a WeatherPrism scene
 
-This guide describes WeatherPrism 0.14.0. Choose the smallest change that fits your artwork.
+This guide describes WeatherPrism 0.15.0. Choose the smallest change that fits your artwork.
 
 | Goal | Where to work |
 |---|---|
@@ -22,10 +22,11 @@ Merge the inner options into the existing report in weewx.conf. Keep the station
         [[[WeatherPrism]]]
             scene_mode = animated
             scene_package = robins-retreat
+            scene_minutes = 30
             density = experience
 ```
 
-The same three keys can go directly under `[WeatherPrism]` in skin.conf. Report overrides take precedence. The installed default is `off`. Use `static` for a still or `animated` for a gentle light effect. The bundled picture stays the same in all weather. In visitor preferences choose Experience density. Compact mode hides the Overview illustration. A direct scene link still works when the report enables the renderer. The scene is available during Overview replay and absent on Observations.
+The same four keys can go directly under `[WeatherPrism]` in skin.conf. Report overrides take precedence. The installed default is `off`. Use `static` for a still or `animated` for a gentle light effect. The illustration stays mounted. Solar elevation controls dusk and night shading when sky data is published. With no sky data the picture keeps its original lighting. In visitor preferences choose Experience density. Compact mode hides the Overview illustration. A direct scene link still works when the report enables the renderer. The scene is available during Overview replay and absent on Observations.
 
 After an upgrade or configuration change restart WeeWX as appropriate and regenerate the named report, for example `weectl report run WeatherPrismReport` as the service user. Check the published `data/current.json` preferences and load `concept.webp` next to `index.html`. With the example path this is `/var/www/weatherprism/concept.webp`.
 
@@ -34,6 +35,16 @@ After an upgrade or configuration change restart WeeWX as appropriate and regene
 Click the Overview artwork or open `./#scene-view` on a station with a scene enabled. The dedicated view uses the same mounted host, a 16:9 frame up to 1672 CSS pixels wide, available key readings and the existing timeline. Rain in this view is the selected interval amount. Overview shows the station-day sum. The Overview return link keeps the selection.
 
 Use Replay link for a pinned observation. For example, `#scene-view?at=1791720000&sensor=outTemp&hours=24` selects the synthetic fixture's final interval. Use a published sensor and an exact retained timestamp. Returning the slider fully right resumes live updates. The artwork can remain mounted while the host changes size. A canvas renderer should observe the host size and redraw at the new dimensions. Keep controls outside the renderer because the host is itself a link on Overview.
+
+## Stable scenery during replay
+
+The instruments, URL and cursor follow every observation. [scene-timing.ts](../frontend/scene-timing.ts) chooses the first available interval end in each fixed window, using Unix time rather than the device clock. The default 30-minute setting gives the same scene for 10:00 through 10:29 on a one-minute UTC station. At 10:30 the renderer receives new evidence. If the archive resumes at 10:17 after a gap, that observation begins a fresh scene within the same window. Scrubbing back picks the same anchor given the same retained records. No later sample contributes to the scene.
+
+The renderer can lag actual conditions by up to one window. Short events can fall between anchors. Use the exact readings for quantitative information. An anchor may change when the retained week advances, an operator corrects an observation or the report first starts partway through a window.
+
+Mount and presentation changes apply immediately. Timeline updates wait for 140 ms of quiet. Revisiting the displayed window cancels pending work. A refreshed report with identical scene inputs keeps the running scene intact. The browser does not queue intermediate animations. Robin’s Retreat uses two opacity layers with 650 ms transitions in animated mode. The ambient light cycle runs independently. Static mode and reduced motion skip the fades.
+
+Reuse the renderer and its animation clock across calls. Use the hourly seed for optional variation such as cloud placement. Keep terrain fixed. For an asset change, prepare the replacement offscreen, reject outdated completions and blend only after decoding succeeds. Retain the old layer until the replacement is visible. The current scheduler supplies timing and data. A custom renderer owns its internal transitions.
 
 ## Replace just the illustration
 
@@ -45,17 +56,18 @@ The standard Debian installation places the source WebP at `/etc/weewx/skins/Wea
 
 ## Component call and parameters
 
-[frontend/app.js](../frontend/app.js) calls `WeatherScene(host, input)` during rendering. The host is the existing `a#scene` in [frontend/index.html](../frontend/index.html), next to `#conditions`. Own only its children. Treat input as read-only. A **null input** means release the scene and hide the host. A non-null input has these properties.
+[frontend/app.js](../frontend/app.js) passes the selection to the scheduler, which calls `WeatherScene(host, input)` when the scene changes. The host is the existing `a#scene` in [frontend/index.html](../frontend/index.html), next to `#conditions`. Own only its children. Treat input as read-only. A **null input** means release the scene and hide the host. A non-null input has these properties.
 
 | Property | Meaning |
 |---|---|
 | `packageId` | Local ID matching `[a-z0-9-]+`. Defaults to `robins-retreat`. Unknown IDs currently hide the scene. |
-| `timestamp` | Selected archive interval end in Unix **seconds**. Use `new Date(timestamp * 1000)` for a JavaScript instant. |
+| `seed` | Integer Unix hour of the scene anchor. Stable across half-hour updates within that hour. |
+| `timestamp` | Scene anchor interval end in Unix **seconds**. Use `new Date(timestamp * 1000)` for a JavaScript instant. |
 | `timeZone` | Station IANA zone from the report, for example `Europe/Berlin`. Pass it to Intl.DateTimeFormat when interpreting the selected instant. |
 | `hemisphere` | Configured `north`, `south` or `unknown`. Do not infer it from the time zone. |
 | `mode` | `static` or `animated` when shown. Treat `off` as disabled. Static scenes can still update when the selection changes. |
 | `motion` | Boolean. False for the visitor's Reduced setting. True alone does not grant permission to animate. Also respect the operating system preference. |
-| `conditions` | Selected result from [analysis.ts](../frontend/analysis.ts) via `analyze(...).conditions`. Uses canonical units regardless of the visitor's display units. |
+| `conditions` | Scene anchor result from [analysis.ts](../frontend/analysis.ts) via `analyze(...).conditions`. Uses canonical units regardless of the visitor's display units. |
 
 ### Fields inside conditions
 
@@ -63,7 +75,7 @@ Missing measurements and unsupported inferences use `null`. Preserve zero. The n
 
 | Field | Values and interpretation |
 |---|---|
-| `timestamp` | Same seconds as the outer timestamp. Use this for deterministic replay, never the device clock. |
+| `timestamp` | Same seconds as the outer timestamp. Use this for station-local scene time and the seed for repeatable variation. |
 | `solarElevation`, `solarAzimuth`, `lunarElevation` | Computed degrees. Elevations run from −90 to +90. Azimuth runs clockwise from north around 360°. Require sky data. |
 | `lunarIllumination` | Computed illuminated **percentage, 0–100**. Divide by 100 for opacity. Does not indicate waxing or waning. |
 | `illumination` | `daylight` at solar elevation ≥ 0°, `twilight` down to −6°, otherwise `night` if known. |
@@ -78,7 +90,7 @@ Missing measurements and unsupported inferences use `null`. Preserve zero. The n
 | `evidence.sky`, `evidence.phase`, `evidence.precipitation`, `evidence.fog` | Nullable descriptions of the model, temperature basis, available rain channels and fog inputs. Use the structured fields for drawing. |
 | `evidence.ground` | Unix seconds of the last positive interval rain retained by the event scan, or null. This can predate the one-hour ground heuristic. |
 
-The call does not supply raw observations, coordinates, interval duration, freshness, replay flag, viewport or seed. Avoid inferring these from the browser clock. If a new renderer needs more information, extend the shared analysis and caller explicitly and document its privacy and replay behavior.
+The call does not supply raw observations, coordinates, interval duration, freshness, replay flag or viewport. Avoid inferring these from the browser clock. If a new renderer needs more information, extend the shared analysis and caller explicitly and document its privacy and replay behavior.
 
 ## Add a second local component
 

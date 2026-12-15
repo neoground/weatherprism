@@ -281,7 +281,7 @@ dialog form>button:last-child{float:right;min-width:100px}
  :root:not([data-motion=Reduced]) :is(#timeline button,.brief>*,.instrument,nav a,.chartHead button){
    transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .12s ease}
  :root:not([data-motion=Reduced]) :is(#timeline button,.chartHead button):enabled:active{transform:scale(.96)}
- :root:not([data-motion=Reduced]) :is(#scene img,#graphic.changed){animation:scene-arrive .2s ease-out}
+ :root:not([data-motion=Reduced]) #graphic.changed{animation:scene-arrive .2s ease-out}
  :root:not([data-motion=Reduced]) dialog[open]{animation:open-panel .18s ease-out}
  @keyframes scene-arrive{from{opacity:.75}to{opacity:1}}
  @keyframes open-panel{from{opacity:.6;transform:translateY(7px)}}
@@ -341,7 +341,12 @@ details[open]>.bodyLine strong:before{transform:rotate(90deg)}
  #conditions{gap:2vw;padding-inline:2vw}
  .primary{flex:.8}
 }
+.scene-light,.scene-light:before,.scene-light:after{position:absolute;inset:0;pointer-events:none}
+.scene-light:before,.scene-light:after{content:''}
+.scene-light:before{background:linear-gradient(180deg,#642e7859,#ff95432e 48%,#732a4826);opacity:var(--dusk)}
+.scene-light:after{background:linear-gradient(165deg,#0b1842bd,#18265699 42%,#041433c4);opacity:var(--night)}
 @media(prefers-reduced-motion:no-preference){
+ #scene.ambient .scene-light:before,#scene.ambient .scene-light:after{transition:opacity .65s ease-in-out}
  #scene.ambient:after{content:'';position:absolute;inset:0;background:linear-gradient(125deg,#ffe9ae22,transparent 65%);pointer-events:none;animation:light-shift 14s ease-in-out infinite alternate}
  @keyframes light-shift{from{opacity:0}to{opacity:1}}
 }

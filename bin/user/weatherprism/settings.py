@@ -120,6 +120,7 @@ def preferences(options, fields):
     result.setdefault("hemisphere", "unknown")
     result.setdefault("climate_profile", "neutral")
     for key, default, low, high in (("rain_break_minutes", 60, 1, 1440),
+                                    ("scene_minutes", 30, 5, 60),
                                     ("refresh_seconds", 60, 15, 3600),
                                     ("stale_intervals", 2, 1, 48)):
         result[key] = integer(options.get(key, default), key, low, high)

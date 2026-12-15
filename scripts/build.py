@@ -58,7 +58,8 @@ def main():
     preview.mkdir(parents=True, exist_ok=True)
     rows = list(samples())
     fields = [k for k in rows[0] if k not in ("dateTime", "interval", "inTemp", "privateReading")]
-    document = history(rows, options=dict(OPTIONS, hemisphere="north", climate_profile="temperate"),
+    document = history(rows, options=dict(OPTIONS, hemisphere="north", climate_profile="temperate",
+                                          scene_mode=OPTIONS.get("scene_mode", "animated")),
                        generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
     document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)

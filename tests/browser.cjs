@@ -66,7 +66,7 @@ async function run() {
     await page.locator('.insights').screenshot({path:'dist/instruments.png'})
     await page.locator('.eventRow .replayWet').last().click()
     assert.equal(await page.inputValue('#metric'),'rain')
-    await page.waitForFunction(()=>Number(document.querySelector('#scene img')?.dataset.observedAt)===Number(new URLSearchParams(location.hash.split('?')[1]).get('at')))
+    await page.waitForFunction(()=>Number(document.querySelector('#scene img')?.dataset.observedAt)===Math.floor(Number(new URLSearchParams(location.hash.split('?')[1]).get('at'))/1800)*1800)
     assert.match(await page.innerText('#status'),/Historical/)
     assert.equal(await page.locator('.eventRow').count(),1)
     await page.click('.brief a')

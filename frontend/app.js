@@ -1,5 +1,6 @@
 import {inspect} from './traces.ts'
 import {WeatherScene} from './scene.js'
+import {sceneTimeline} from './scene-timing.ts'
 import {showMedia,publicURL} from './media.js'
 import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
@@ -427,6 +428,7 @@ function currentMedia(){
   showMedia(page==='overview'&&follow&&!playing&&!failed&&navigator.onLine&&d?.times.length?
     d.preferences.media:null,d?.timeZone)
 }
+const updateScene=sceneTimeline(WeatherScene)
 function sceneAllowed(){
   return (d.demo?d.preferences.scene_mode!=='off':['static','animated'].includes(d.preferences.scene_mode)) &&
     (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
@@ -445,8 +447,8 @@ function render(){
   if(!$('#unavailable').hidden)return
   currentMedia()
   const overview=page==='overview',large=page==='scene-view'
-  const analysis=(large || overview || page==='observations')?analyze(d,selected):null
-  showInsights($('#brief'),$('#context'),analysis && !large?{data:d,selected,analysis,scales,color,
+  const analysis=(overview || page==='observations')?analyze(d,selected):null
+  showInsights($('#brief'),$('#context'),analysis?{data:d,selected,analysis,scales,color,
     jump:(key,index)=>{
       metric=key
       if(index===selected)render()
@@ -474,10 +476,11 @@ function render(){
   const atlas=(page==='archive'||page==='climate') && d.archive
   $('#timeline').hidden=page==='archive'||page==='climate'
   $('#conditions').innerHTML=large?sceneReadings():overview?hero():''
-  WeatherScene(scene, large || (sceneAllowed() && overview && prefs.density==='experience') ? {
+  const showScene=large || (sceneAllowed() && overview && prefs.density==='experience')
+  updateScene(scene,d,selected,d.preferences.scene_minutes??30,showScene?{
     timeZone:d.timeZone, hemisphere:d.preferences.hemisphere||'unknown',
-    packageId:d.preferences.scene_package||'robins-retreat', timestamp:stamp(),
-    mode:d.preferences.scene_mode||'static', motion:prefs.motion!=='Reduced', conditions:analysis.conditions
+    packageId:d.preferences.scene_package||'robins-retreat',
+    mode:d.preferences.scene_mode||'static', motion:prefs.motion!=='Reduced'
   } : null)
   $('#cursor').value=selected
   $('#cursor').style.setProperty('--progress',(d.times.length===1?50:selected*100/(d.times.length-1))+'%')
@@ -568,6 +571,7 @@ function route(){
       follow=false
       connection()
       $('#status').textContent=tr('Replay unavailable')
+      updateScene($('#scene'),d,selected,30,null)
       $('#sceneTools').hidden=$('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
       showInsights($('#brief'),$('#context'),null)
@@ -712,6 +716,7 @@ async function load(retried=false){
     keys=d.order
     $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
+      updateScene($('#scene'),d,0,30,null)
       $('#status').textContent=tr('No published observations available.')
       showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()

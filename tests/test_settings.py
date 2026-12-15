@@ -50,6 +50,7 @@ class StationSettings(unittest.TestCase):
             ("publish_minutes", dict(publish_minutes=3)),
             ("theme", dict(theme="dakr")),
             ("instruments", dict(instruments=["inTemp"])),
+            ("scene_minutes", dict(scene_minutes=4)),
             ("refresh_seconds", dict(refresh_seconds=0)),
             ("Radar.poster", dict(Radar=dict(enabled=True, animated=True, source="rain.gif"))),
             ("Webcam.enabled", dict(Webcam=dict(enabled="oops"))),

@@ -75,7 +75,7 @@ These are reported symptoms and requested improvements. Reproduce the issues bef
 
 Start the input model in 09 and extend it with 13. Finish the component, fixtures and internal authoring notes here. Final rendering, animation and additional artwork belong to a separate cycle. No marketplace, runtime code downloads or general plugin SDK.
 
-The [scene authoring guide](scene-authoring.md) covers the current implementation. The bundled component in frontend/scene.js receives packageId, timestamp, timeZone, hemisphere, mode, motion and conditions from frontend/app.js. It displays concept art only. Preserve frontend/analysis.ts as the source of meteorological inference. Define a shared typed input and a small adapter for locally bundled renderers.
+The [scene authoring guide](scene-authoring.md) covers the current implementation. The bundled component in frontend/scene.js receives packageId, timestamp, seed, timeZone, hemisphere, mode, motion and conditions from frontend/app.js. It displays concept art with solar shading and configurable scene timing. Preserve frontend/analysis.ts as the source of meteorological inference. Define a shared typed input and a small adapter for locally bundled renderers.
 
 | Input | Meaning |
 |---|---|

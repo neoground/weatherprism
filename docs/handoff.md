@@ -1,4 +1,10 @@
-# Current handoff · 0.14.0
+# Current handoff · 0.15.0
+
+[Scene timing](scene-authoring.md#stable-scenery-during-replay) defaults to 30 minutes. Existing configurations inherit this value. The dashboard and expanded scene share the same retained renderer. The bundled art has solar shading and ambient light. The next renderer should use the hourly seed for optional variation and manage its own asset transitions. A short shower may be visible only in the precise instruments.
+
+Verified the Linux build with 32 Python tests, Node checks, WeeWX disposable SQLite and ZIP lifecycle, package timestamps and inventory. [Digests](evidence/SHA256SUMS-0.15.0) use epoch 1797366274. Chromium passed browser and minute checks. Chromium and WebKit passed scene replay, rapid reversal, image retention and motion preference checks. Reviewed day and night screenshots. Native upgrades and physical kiosk performance were not retested. The synthetic preview enables animated mode. The installed default remains off.
+
+## Previous handoff · 0.14.0
 
 Open #scene-view on an enabled station or select the Overview illustration. [Scene authoring](scene-authoring.md) covers the host, timeZone, hemisphere and replay URLs. Review [wind and plot methods](conditions.md) and [optional gust direction](station-settings.md#gust-direction). No publication permissions changed. Regenerate after upgrade and close older app windows before checking the new shell.
 
