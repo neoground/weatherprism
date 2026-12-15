@@ -40,6 +40,14 @@ async function measure(){
   await p.selectOption('#metric','rain')
   await p.waitForSelector('#scene img')
   await p.screenshot({path:'dist/minute.png'})
+  await p.click('#chart summary')
+  await p.waitForSelector('.pager input')
+  await p.locator('.pager input').press('Home')
+  assert.equal(await p.locator('#chart tbody tr').count(),48)
+  await p.click('[data-step=selected]')
+  await p.waitForSelector('#chart tr[aria-current]')
+  await p.locator('#chart details').screenshot({path:'dist/minute-table.png'})
+  await p.click('#chart summary')
   for(const [selector,tip,fraction,label] of [
     ['.plot','#graphic output',1-30/10080,/0.30 mm/],
     ['.rain .spark','.sparkTip',1-30/360,/18.0 mm/],
@@ -47,6 +55,8 @@ async function measure(){
   ]){
    const graph=p.locator(selector).first()
    await graph.scrollIntoViewIfNeeded()
+   // A pending scroll event dismisses the floating tooltip. Let it settle before hover.
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
    const box=await graph.boundingBox()
    const left=selector==='.plot'?56:selector.includes('spark')?box.width*2/170:0
    const right=selector==='.plot'?13:left

@@ -28,6 +28,7 @@ def samples():
                    outHumidity=humidity, dewpoint=temp-(100-humidity)/5,
                    barometer=1013+5*sin(i/55)+.006*i, windSpeed=speed,
                    windDir=(234+45*sin(i/21)+rng.uniform(-14,14))%360 if speed else None,
+                   windGustDir=(242+45*sin(i/21)+23*sin(i/5))%360 if speed else None,
                    windGust=speed*1.6+rng.random(), rain=rain, rainRate=rain*6, sunshineDur=round(600*sun) if not wet else 0,
                    radiation=solar, UV=solar/170, soilTemp1=12+wave*1.2,
                    soilMoist1=28+6*sin(i/60), pondTemp=14+sin(i/70)+wave*.6,

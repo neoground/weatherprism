@@ -21,7 +21,7 @@ paths.rate=paths.amount
 paths.uv=paths.solar
 export const icon=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]||paths.technical}"/></svg>`
 
-export function compass(dir,trail) {
+export function compass(dir,trail,gust) {
   const turn=a=>`transform="rotate(${a} 60 60)"`
   return `<svg class="compass" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="44" stroke="var(--line)" fill="none"/>
@@ -29,6 +29,7 @@ export function compass(dir,trail) {
     <text x="60" y="12">N</text><text x="60" y="118">S</text><text x="6" y="64">W</text><text x="114" y="64">${directions()[4]}</text>
     ${trail.filter(finite).map(a=>`<circle ${turn(a)} cx="60" cy="29" r="2" fill="var(--accent)" opacity=".34"/>`).join('')}
     ${finite(dir)?`<g ${turn(dir)}><path d="M60 20L51 62L60 57L69 62Z" fill="var(--accent)"/><path d="M60 96L53 64L60 60L67 64Z" fill="var(--muted)" opacity=".45"/></g>`:''}
+    ${finite(gust)?`<path ${turn(gust)} d="M54 15H66L60 24Z" fill="var(--gust)" stroke="var(--panel)"/>`:''}
     <circle cx="60" cy="60" r="4" fill="var(--ink)"/></svg>`
 }
 
@@ -60,6 +61,8 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   const all=keys.flatMap(k=>ids.map(i=>d.series[k][i])).filter(finite)
   if(!all.length) return `<span class="empty">${tr("No samples")}</span>`
   let low=bars?Math.min(0,...all):Math.min(...all),high=Math.max(...all)
+  const area=['rate','solar','uv','wind'].includes(kind) && low>=0
+  if(area)low=0
   if(kind==='direction'){low=0;high=360}
   let axis
   if(!mini){
@@ -75,17 +78,20 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   let marks=''
   if(!mini){
     for(const {value:v,label} of axis)
-      marks+=`<path d="M${L} ${y(v)}H${R}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${label}</text>`
+      marks+=`<path d="M${L} ${y(v)}H${R}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${kind==='direction'?directions()[Math.round(v/90)*4%16]:label}</text>`
     for(const t of timeTicks(d.timeZone,start,end,R-L)){
       const label=end-start>86400?date(t,d.timeZone,'short'):d.clock(t)
       marks+=`<text x="${x(t)}" y="${H-6}" text-anchor="${x(t)>R-32?'end':'middle'}">${label}</text>`
     }
   }
+  if(kind==='temperature' && low<0 && high>0)
+    marks+=`<path d="M${L} ${y(0)}H${R}" stroke="${color(kind,0)}" stroke-dasharray="5 3" opacity=".7"/>`
   const id='ink'+gradient++
   marks+=`<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${B}" y2="${T}">${Array.from({length:9},(_,i)=>`<stop offset="${i/8}" stop-color="${color(kind,low+(high-low)*i/8)}"/>`).join('')}</linearGradient></defs>`
   for(const k of keys){
-    const shape=geometry(d,ids,d.series[k],x,y,bars?'bar':dots?'dot':'line',R-L)
+    const shape=geometry(d,ids,d.series[k],x,y,bars?'bar':dots?'dot':'line',R-L,area && k===key?y(0):undefined)
     const ink=k===key?`url(#${id})`:'var(--muted)'
+    if(shape.fill)marks+=`<path d="${shape.fill}" fill="${ink}" opacity=".16"/>`
     if(shape.bars)marks+=`<path d="${shape.bars}" fill="${ink}"/>`
     if(shape.range)marks+=`<path d="${shape.range}" stroke="${ink}" stroke-width="1.8" opacity=".4"/>`
     if(shape.line||shape.dots)marks+=`<path d="${shape.line||shape.dots}" fill="none" stroke="${ink}" stroke-width="${mini?1.7:k===key?2.3:1.6}" stroke-linecap="round" stroke-linejoin="round"/>`

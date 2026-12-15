@@ -159,17 +159,24 @@ function Rain(p:Props){
 function Wind(p:Props){
   const {wind}=p.analysis
   const from=wind.from
-  const consistency=wind.persistence
+  const consistency=wind.covered>=2880?wind.persistence:null
+  const peak=wind.gust.peak
+  const source=wind.gust.high && peak>=0?bearing(p.data.series.windGustDir?.[peak]??NaN):''
   const values=[wind.mean.mean,wind.mean.high,wind.gust.high]
   const max=Math.max(...values.map(v=>v??0),.1)
   return <section class="windDetail"><h3><button onClick={()=>p.jump('windSpeed',p.selected)}>{tr("Wind structure")} ↗</button></h3>
     <p>{tr("Past hour")} · {duration(wind.mean.seconds)} {tr("with speed readings")}</p>
     <div class="windBars">{values.map((v,i)=><div>
-      <span>{[tr("Mean speed"),tr("Peak speed"),tr("Peak gust")][i]}</span><b>{display(p,i===2?'windGust':'windSpeed',v)}</b>
-      <i>{v!==null && <em style={{width:100*v/max+'%',background:p.color('wind',v)}}/>}</i>
+      <span>{[tr("Mean speed"),tr("Peak speed"),tr("Peak gust")][i]}</span><b>{i===2 && source && <span class="gust">{source} · </span>}{display(p,i===2?'windGust':'windSpeed',v)}</b>
+      <i>{v!==null && <em style={{width:100*v/max+'%',background:i===2?'var(--gust)':p.color('wind',v)}}/>}</i>
     </div>)}</div>
     <p>{from!==null?tr('Vector mean from')+' '+(Math.round(from)%360)+'° '+bearing(from):wind.calm===3600?tr("Calm throughout"):tr("No reliable mean direction")}
-    {consistency!==null && wind.covered>=2880?' · '+Math.round(consistency*100)+'% '+tr('directional persistence'):''}</p></section>
+    </p>
+    {consistency!==null && <div class="persistence">
+      <span>{tr('Directional persistence')}</span><b>{num(consistency*100)}%</b>
+      <meter min="0" max="1" value={consistency} aria-label={tr('Directional persistence')}/>
+      <small>{tr('Variable')}</small><small>{tr('Steady')}</small>
+    </div>}</section>
 }
 
 function Solar(p:Props){

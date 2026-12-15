@@ -5,7 +5,12 @@ const round=(v:number)=>Math.round(v*10)/10
 // One stroke per trace. Dense columns show the time-weighted centre and a
 // separate extrema stroke. End a run before every null or archive gap.
 export function geometry(d:Data,ids:number[],values:Values,x:(t:number)=>number,y:(v:number)=>number,
-                         mode:'line'|'bar'|'dot',pixels:number){
+                         mode:'line'|'bar'|'dot',pixels:number,baseline?:number){
+  let fill='',startX=0,run=''
+  function closeArea(){
+    if(run)fill+=run+'V'+baseline+'H'+startX+'Z'
+    run=''
+  }
   let line='',range='',bars='',dots='',previous=-1
   const dense=ids.length>pixels
   let column=-1,low=0,high=0,sum=0,weight=0,right=0,left=0,move=true
@@ -21,6 +26,10 @@ export function geometry(d:Data,ids:number[],values:Values,x:(t:number)=>number,
     }else{
       const h=round(y(sum/weight))
       if(low!==high)range+='M'+u+' '+round(y(low))+'V'+round(y(high))
+      if(baseline!==undefined){
+        if(move)startX=u
+        run+=(move?'M':'L')+u+' '+h
+      }
       line+=(move?'M':'L')+u+' '+h+(move?'h0.01':'')
       move=false
     }
@@ -30,6 +39,7 @@ export function geometry(d:Data,ids:number[],values:Values,x:(t:number)=>number,
     const v=values[i],t=d.times[i],a=t-d.durations[i]
     if(v==null || (previous!==-1 && a!==d.times[previous])){
       flush()
+      closeArea()
       move=true
       if(v==null){previous=-1;continue}
     }
@@ -49,7 +59,8 @@ export function geometry(d:Data,ids:number[],values:Values,x:(t:number)=>number,
     previous=i
   }
   flush()
-  return {line,range,bars,dots}
+  closeArea()
+  return {line,range,bars,dots,fill}
 }
 
 // Binary search in the original series. Give a narrow wet interval a usable

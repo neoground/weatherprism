@@ -134,17 +134,20 @@ function hero(){
   <aside>${k!=='windSpeed' && keys.includes('windSpeed')?wind():''}${k!=='rain' && keys.includes('rain')?rain():''}${!keys.includes('windSpeed') && !keys.includes('rain')?`<div class="historyStrip">${title(k)} · ${tr('recent 6 h')}${plot(d,k,recent(6))}</div>`:''}</aside>`
 }
 function wind() {
+  const gust=val('windGust')>0?val('windGustDir'):null
+  const source=bearing(gust)
   const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
   const label=val('windSpeed')===0?tr('Calm'):finite(dir)?`${tr('From')} ${bearing(dir)} · ${fmt('windDir',dir)}°`:tr('Direction unavailable')
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
-  ${keys.includes('windGust')?`${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}<br>`:''}${label}</div>
-  ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)))}</button>`
+  ${keys.includes('windGust')?`<span class="gust">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
+  ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)),source?gust:null)}</button>`
 }
 function rain() {
   const s=stats(d,'rain',dayRows())
-  const coverage=Math.floor(s.seconds/3600)+' h '+Math.floor(s.seconds/60%60)+' min'
-  return `<button class="rain" data-key="rain"><div>${icon('amount')} ${tr('Rain')} · ${d.label(stamp()-1)}
-  <strong>${reading('rain',s.sum)}</strong>${tr('Coverage · {time}',{time:coverage})}</div>
+  const day=d.label(stamp()-1)
+  const until=d.day(stamp())===d.day(stamp()-1)?d.clock(stamp()):'24:00'
+  return `<button class="rain" data-key="rain"><div>${icon('amount')} ${tr('Rain')}
+  <strong>${reading('rain',s.sum)}</strong>${tr('{day} to {time}',{day,time:until})}</div>
   <div>${plot(d,keys.includes('rainRate')?'rainRate':'rain',recent(6))}${keys.includes('rainRate')?`${tr('Rate')} ${fmt('rainRate',val('rainRate'))} ${unit('rainRate')}`:tr('Last 6 h')}</div></button>`
 }
 // One shared tooltip also works inside the clickable hero and instrument buttons.
@@ -167,9 +170,14 @@ document.addEventListener('pointermove',e=>{
 for(const event of ['scroll','click','pointerleave','pointercancel'])
   document.addEventListener(event,()=>{sparkTip.textContent=''})
 function instrument(k){
+  const ids=recent(6),type=kind(k),s=stats(d,k,ids)
+  let detail=trend(k)||tr('Recent 6 h')
+  if(s.count && type==='amount')detail=tr('Recent 6 h')+' · Σ '+fmt(k,s.sum)+' '+unit(k)
+  if(s.count && ['wind','solar','uv','rate'].includes(type))detail=tr('Recent 6 h')+' · ↑ '+fmt(k,s.max)+' '+unit(k)
+  const humidity=type==='humidity' && finite(val(k))?`<span class="humidityBar"><i style="width:${Math.min(100,Math.max(0,val(k)))}%;background:${color(type,val(k))}"></i></span>`:''
   return `<button class="instrument" data-key="${k}" aria-pressed="${metric===k}">
     <span>${icon(kind(k))} ${title(k)}</span><strong>${reading(k)}</strong>
-    ${plot(d,k,recent(6))}<small>${trend(k)||tr('Recent 6 h')}</small></button>`
+    ${humidity}${plot(d,k,ids)}<small>${detail}</small></button>`
 }
 function downloadPeriod(key,points,format){
   const channel=d.sensors[key]
@@ -193,10 +201,10 @@ function downloadPeriod(key,points,format){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-function replayLink(){
+function replayLink(view=page){
   const params=new URLSearchParams({at:String(stamp()),sensor:metric,hours:String(hours)})
   if(compare)params.set('compare','1')
-  return '#'+page+'?'+params
+  return '#'+view+'?'+params
 }
 // Only animate deliberate context changes. Seeking and polling stay immediate.
 let chartContext
@@ -210,15 +218,16 @@ function chart(){
   const end=Math.min(d.times.at(-1),Math.max(stamp()+hours*1800,d.times[0]+hours*3600))
   const points=d.times.flatMap((t,i)=>t>end-hours*3600 && t<=end?[i]:[])
   const s=stats(d,k,points)
+  const extreme=(i,v)=>`<button class="extreme" data-index="${i}" title="${date(d.times[i],d.timeZone,'full')}"><b style="color:${color(kind(k),v)}">${fmt(k,v)}</b> · ${d.clock(d.times[i])}</button>`
   const info=!s.count?tr('No valid readings'):kind(k)==='amount'?`${tr('Observed sum')} ${fmt(k,s.sum)} ${unit(k)}`:
     ['direction','state'].includes(kind(k))?tr('Individual observations'):
-    `${tr('Low')} ${fmt(k,s.min)} &nbsp; · &nbsp; ${tr('High')} ${fmt(k,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; ${tr('Mean')} ${fmt(k,s.mean)}`} ${unit(k)}`
+    `${tr('Low')} ${extreme(s.lo,s.min)} · ${tr('High')} ${extreme(s.hi,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; ${tr('Mean')} ${fmt(k,s.mean)}`} ${unit(k)}`
   $('#chart').innerHTML=`<div class="chartHead">${pick(tr('Chart'),'metric',keys.filter(k=>d.sensors[k].section!=='Station'||k===metric).map(k=>[k,sensorLabel(d.sensors[k])]),k)}
     <div>${[3,24,72,168].map(h=>`<button data-hours="${h}" aria-pressed="${hours===h}">${h<48?h+'h':h/24+'d'}</button>`).join('')}</div></div>
     <div class="legend">${reading(k)}<span>${time(selected)}</span>
     ${pair?`<label><input id="compare" type="checkbox" ${compare?'checked':''}> ${title(partner)} ${compare?fmt(partner,val(partner))+' '+unit(partner):''}</label>`:''}</div>
     <div id="graphic"></div>
-    <div class="stats">${info} <span>${num(s.count)}/${num(points.length)} ${tr('samples · plotted period')}</span></div>
+    <div class="stats"><div>${info}</div> <span>${num(s.count)}/${num(points.length)} ${tr('samples · plotted period')}</span></div>
     <div class="exports"><a id="permalink" href="${esc(link)}" title="${tr('Bookmark this exact observation or copy its link')}">${tr('Replay link')}</a>${tr(prefs.downloads==='display'?'Downloads':'Canonical units')} · ${esc(exportScale(d.sensors[k]).unit)}
     <button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button></div>
     <details><summary>${tr('Observation table')}</summary><div class="scroll"></div></details>`
@@ -271,8 +280,46 @@ function chart(){
   }
   $('#metric').onchange=e=>{metric=e.target.value;render();$('#metric').focus()}
   if(pair) $('#compare').onchange=e=>{compare=e.target.checked;chart();$('#compare').focus()}
-  $('#chart details').ontoggle=e=>{
-    if(e.currentTarget.open)e.currentTarget.querySelector('.scroll').innerHTML=`<table><thead><tr><th>${tr('Station time')}</th><th>${title(k)} (${unit(k)})</th></tr></thead><tbody>${points.map(i=>`<tr><td>${date(d.times[i],d.timeZone,'full')}</td><td>${fmt(k,val(k,i))}${compassSuffix(k,i)}</td></tr>`).join('')}</tbody></table>`
+  const details=$('#chart details')
+  details.ontoggle=()=>{
+    if(!details.open)return
+    const size=48, last=Math.floor((points.length-1)/size)
+    const current=Math.floor(Math.max(0,points.indexOf(selected))/size)
+    const scroll=details.querySelector('.scroll')
+    let pager=details.querySelector('.pager')
+    if(!pager){
+      pager=document.createElement('div')
+      pager.className='pager'
+      scroll.before(pager)
+    }
+    pager.innerHTML=`<button data-step="first">«</button><button data-step="prev">‹</button><span aria-live="polite"></span><button data-step="selected">${tr('Selected')}</button><button data-step="next">›</button><button data-step="last">»</button>`
+    const labels=[tr('First page'),tr('Previous page'),tr('Selected'),tr('Next page'),tr('Last page')]
+    const jump=document.createElement('input')
+    jump.type='range'
+    jump.min='0'
+    jump.max=String(last)
+    jump.hidden=last<5
+    jump.setAttribute('aria-label',tr('Table page'))
+    jump.oninput=()=>draw(jump.valueAsNumber)
+    pager.append(jump)
+    const buttons=[...pager.querySelectorAll('button')]
+    buttons.forEach((b,i)=>b.setAttribute('aria-label',labels[i]))
+    function draw(n){
+      const start=n*size, rows=points.slice(start,start+size)
+      pager.querySelector('span').textContent=`${num(start+1)}–${num(start+rows.length)} / ${num(points.length)}`
+      jump.value=String(n)
+      jump.setAttribute('aria-valuetext',time(rows[0])+' – '+time(rows.at(-1)))
+      const targets=[0,n-1,current,n+1,last]
+      buttons.forEach((b,i)=>{
+        const target=targets[i]
+        b.disabled=target<0||target>last||(target===n && i!==2)
+        b.onclick=()=>draw(target)
+      })
+      scroll.innerHTML=`<table><thead><tr><th>${tr('Station time')}</th><th>${title(k)} (${unit(k)})</th></tr></thead><tbody>${rows.map(i=>`<tr${i===selected?' aria-current="true"':''}><td>${date(d.times[i],d.timeZone,'full')}</td><td>${fmt(k,val(k,i))}${compassSuffix(k,i)}</td></tr>`).join('')}</tbody></table>`
+      const active=scroll.querySelector('[aria-current]')
+      scroll.scrollTop=active?active.offsetTop-scroll.clientHeight/2:0
+    }
+    draw(current)
   }
 }
 function archive(){
@@ -318,7 +365,7 @@ let poll
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
 function updateTitle(){
   const view=$('nav [aria-current=page]')||$('nav a[href="#overview"]')
-  document.title=[view.textContent,d.station,'WeatherPrism'].join(' · ')
+  document.title=[page==='scene-view'?tr('Weather scene'):view.textContent,d.station,'WeatherPrism'].join(' · ')
 }
 function observationStatus(){
   $('#status').textContent=[d.demo?tr('Synthetic station'):staleReport()?tr('Stale report'):null,
@@ -380,13 +427,26 @@ function currentMedia(){
   showMedia(page==='overview'&&follow&&!playing&&!failed&&navigator.onLine&&d?.times.length?
     d.preferences.media:null,d?.timeZone)
 }
+function sceneAllowed(){
+  return (d.demo?d.preferences.scene_mode!=='off':['static','animated'].includes(d.preferences.scene_mode)) &&
+    (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
+}
+function sceneReadings(){
+  const fields=['outTemp','windSpeed','windGust','rain','outHumidity','barometer'].filter(k=>keys.includes(k))
+  if(!fields.length)fields.push(heroKey())
+  return fields.map(k=>{
+    const dir=k==='windSpeed'?'windDir':k==='windGust'?'windGustDir':null
+    const bearingLabel=dir?windLabel(d.series,dir,selected):''
+    return `<div>${icon(kind(k))} ${title(k)}<strong>${reading(k)} ${esc(bearingLabel)}</strong></div>`
+  }).join('')
+}
 function render(){
   if(!d || !keys.length || !d.times.length)return
   if(!$('#unavailable').hidden)return
   currentMedia()
-  const overview=page==='overview'
-  const analysis=overview || page==='observations'?analyze(d,selected):null
-  showInsights($('#brief'),$('#context'),analysis?{data:d,selected,analysis,scales,color,
+  const overview=page==='overview',large=page==='scene-view'
+  const analysis=(large || overview || page==='observations')?analyze(d,selected):null
+  showInsights($('#brief'),$('#context'),analysis && !large?{data:d,selected,analysis,scales,color,
     jump:(key,index)=>{
       metric=key
       if(index===selected)render()
@@ -394,13 +454,28 @@ function render(){
       $('#chart').focus({preventScroll:true})
       $('#chart').scrollIntoView({block:'nearest'})
     }}:null)
-  const sceneAllowed=prefs.density==='experience' && (d.demo?d.preferences.scene_mode!=='off':['static','animated'].includes(d.preferences.scene_mode)) &&
-    (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
-  $('#hero').hidden=!overview
+  const scene=$('#scene')
+  $('#sceneTools').hidden=!large
+  $('#content').classList.toggle('immersive',large)
+  $('#hero').hidden=!overview && !large
+  if(large){
+    scene.removeAttribute('href')
+    scene.removeAttribute('aria-label')
+    $('#sceneBack').href=follow?'#overview':replayLink('overview')
+    $('#sceneBack').textContent='← '+tr('Overview')
+    $('#sceneReplay').href=replayLink()
+    $('#sceneReplay').textContent=tr('Replay link')
+    const hash=follow?'#scene-view':replayLink()
+    if(location.hash!==hash)history.replaceState(history.state,'',hash)
+  }else if(overview){
+    scene.href=follow?'#scene-view':replayLink('scene-view')
+    scene.setAttribute('aria-label',tr('Open weather scene'))
+  }
   const atlas=(page==='archive'||page==='climate') && d.archive
   $('#timeline').hidden=page==='archive'||page==='climate'
-  $('#conditions').innerHTML=overview?hero():''
-  WeatherScene($('#scene'), sceneAllowed && overview ? {
+  $('#conditions').innerHTML=large?sceneReadings():overview?hero():''
+  WeatherScene(scene, large || (sceneAllowed() && overview && prefs.density==='experience') ? {
+    timeZone:d.timeZone, hemisphere:d.preferences.hemisphere||'unknown',
     packageId:d.preferences.scene_package||'robins-retreat', timestamp:stamp(),
     mode:d.preferences.scene_mode||'static', motion:prefs.motion!=='Reduced', conditions:analysis.conditions
   } : null)
@@ -426,7 +501,9 @@ function render(){
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
   if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview,d.timeZone,d.ephemeris)
   $('#atlas').hidden=!atlas
-  if(atlas){
+  if(large){
+    w.replaceChildren()
+  }else if(atlas){
     w.replaceChildren()
     $('#status').textContent=[d.demo?tr('Synthetic station'):null,tr('Station history'),d.timeZone].filter(Boolean).join(' · ')
     const iso=new Intl.DateTimeFormat('sv-SE',{timeZone:d.timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
@@ -445,7 +522,7 @@ function render(){
     const core=['outTemp','windSpeed','rain'].filter(k=>visible.includes(k))
     const featured=[heroKey(),...core]
     if(heroKey()==='outTemp') featured.push('appTemp')
-    if(heroKey()!=='windSpeed' && keys.includes('windSpeed')) featured.push('windDir','windGust')
+    if(heroKey()!=='windSpeed' && keys.includes('windSpeed')) featured.push('windDir','windGust','windGustDir')
     if(heroKey()!=='rain' && keys.includes('rain')) featured.push('rainRate')
     const instruments=d.preferences.instruments?.filter(k=>keys.includes(k))??
       [...core,...visible.filter(k=>!featured.includes(k))].slice(0,more?12:9)
@@ -473,7 +550,7 @@ function route(){
   if(!d || !keys.length || !d.times.length)return
   const previousPage=page
   const [name,query]=location.hash.slice(1).split('?')
-  page=[...document.querySelectorAll('nav a')].some(a=>!a.hidden&&a.hash==='#'+name)?name:'overview'
+  page=name==='scene-view' && sceneAllowed()?name:[...document.querySelectorAll('nav a')].some(a=>!a.hidden&&a.hash==='#'+name)?name:'overview'
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'))
   updateTitle()
   const notice=$('#unavailable')
@@ -482,7 +559,7 @@ function route(){
     selected=d.times.length-1
     follow=true
   }
-  if(query && ['overview','observations'].includes(name)){
+  if(query && ['overview','observations','scene-view'].includes(name)){
     const params=new URLSearchParams(query)
     const raw=params.get('at')
     const i=/^-?\d+$/.test(raw)?d.times.indexOf(Number(raw)):-1
@@ -491,7 +568,7 @@ function route(){
       follow=false
       connection()
       $('#status').textContent=tr('Replay unavailable')
-      $('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
+      $('#sceneTools').hidden=$('#hero').hidden=$('#timeline').hidden=$('#sky').hidden=$('#atlas').hidden=true
       $('#workspace').replaceChildren()
       showInsights($('#brief'),$('#context'),null)
       notice.hidden=false
@@ -507,6 +584,10 @@ function route(){
   }
   connection()
   render()
+  if(previousPage && previousPage!==page && (page==='scene-view'||previousPage==='scene-view')){
+    $('#content').focus({preventScroll:true})
+    window.scrollTo(0,0)
+  }
   if(previousPage && previousPage!==page && prefs.motion!=='Reduced' &&
     matchMedia('(prefers-reduced-motion: no-preference)').matches){
     const target=$(page==='almanac'?'#sky':['archive','climate'].includes(page)?'#atlas':'#workspace')

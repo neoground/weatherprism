@@ -26,8 +26,16 @@ From Overview or Observations, choose a briefing item to open the corresponding 
 - [NWS fog ingredients](https://www.weather.gov/source/zhu/ZHU_Training_Page/fog_stuff/forecasting_fog/RADIATION_ADVECTION_FOG.html) inform a conservative possibility flag. Relative humidity of at least 95%, a temperature minus dew point spread of 0–1°C and wind at most 2 m/s must coincide. This does not measure visibility. The climate profile is independent of the UI theme. Temperate calendar seasons use the selected station-local month and configured hemisphere. Other profiles leave season unknown.
 - Up to three ranked facts are displayed. Three-hour thresholds are 1 hPa, 2°C and 10 percentage points. Other candidates include detected strikes, possible frozen precipitation, recent events, uninterrupted dry periods of at least 24 hours, fog potential, freezing air, gusts of at least 10 m/s and UV of at least 6. These rankings and thresholds are editorial heuristics. Scores are not probabilities.
 
-Rain coverage is the duration of recorded intervals in the selected station day. Time since measured rain refers to the last positive interval and is limited by gaps. Dense traces group samples horizontally and retain the low and high range. Rain bars show the peak interval in each group. Inspect a bar for the original reading. Neither the displayed peaks nor rain rates represent accumulated rainfall.
+Overview rain sums valid interval amounts in the selected station day. The caption gives the local cutoff time, with 24:00 denoting the end of the preceding day. Missing intervals can reduce the observed sum. Time since measured rain refers to the last positive interval and is limited by gaps. Dense traces group samples horizontally and retain the low and high range. Rain bars show the peak interval in each group. Inspect a bar for the original reading. Neither the displayed peaks nor rain rates represent accumulated rainfall.
 
 ## Reading colors
 
 Primary numbers and traces share canonical physical scales in frontend/weather.js. For example, 5 °C is blue and 25 °C is orange even when displayed in Fahrenheit. The hue follows the reading, independent of the selected time range. Theme lightness changes with the surface. SVG gradients sample the visible range at nine heights. Secondary comparison lines remain neutral. These colors encode magnitude and do not indicate warnings or local climatological anomalies.
+
+## Plots and tables in 0.14.0
+
+Nonnegative wind speed, solar irradiance, UV and rate plots use a zero baseline with separate fills for uninterrupted runs. Temperature plots mark freezing when visible. Direction dots use compass labels. The humidity strip shows the current percentage. Six-hour sparkline summaries show observed totals for amounts and maxima for speed, irradiance, UV and rates. A peak summary can cover fewer than six hours when readings are missing.
+
+Choose a plotted low or high to replay its observation. The observation table opens on the selected row and renders up to 48 samples per page. The page slider appears from six pages onward. Table navigation leaves the replay cursor unchanged. CSV and JSON retain all plotted samples.
+
+The hero compass shows the current source, recent directions and an optional orange gust marker. The one-hour directional persistence meter requires at least 48 minutes of vector coverage and positive wind weight. It measures alignment of weighted directions. High persistence can coexist with substantial changes in wind speed.

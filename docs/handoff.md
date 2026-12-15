@@ -1,4 +1,12 @@
-# Current handoff · 0.13.0
+# Current handoff · 0.14.0
+
+Open #scene-view on an enabled station or select the Overview illustration. [Scene authoring](scene-authoring.md) covers the host, timeZone, hemisphere and replay URLs. Review [wind and plot methods](conditions.md) and [optional gust direction](station-settings.md#gust-direction). No publication permissions changed. Regenerate after upgrade and close older app windows before checking the new shell.
+
+Build epoch 1797364864 matches the [local digests](evidence/SHA256SUMS-0.14.0). Linux package checks, 32 Python tests, Node suites, WeeWX 5.6 SQLite and ZIP lifecycle passed. Chromium browser, locale, minute and PWA checks passed. Run tests/scene.cjs under Chromium and with BROWSER=webkit to check direct links, mobile reload and return to the same reading. Both engines passed. The one-minute test now waits for scroll events before hovering because scrolling dismisses a tooltip.
+
+The installed app reserves the top safe area plus 10 CSS pixels. Confirm the translucent iOS status bar on a physical device. Linux WebKit cannot reproduce the iOS shell. Native package installation was not repeated for this UI build. The current illustration remains provisional and requires rights review before public distribution.
+
+## Previous handoff · 0.13.0
 
 This local build adds [live and archive recovery](current.md#browser-recovery-in-0130), stronger physical color scales, a larger desktop compass and [vector-derived icons](packages.md#application-icons-from-0130). Slider endpoint resumes live updates. Keep explicit historical links pinned. No station configuration or API migration is required. Regenerate after upgrade and close all open instances before checking the updated PWA.
 

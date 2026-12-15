@@ -1,6 +1,6 @@
-# Authoring an Overview scene
+# Authoring a WeatherPrism scene
 
-This guide describes WeatherPrism 0.13.0. Choose the smallest change that fits your artwork.
+This guide describes WeatherPrism 0.14.0. Choose the smallest change that fits your artwork.
 
 | Goal | Where to work |
 |---|---|
@@ -8,7 +8,7 @@ This guide describes WeatherPrism 0.13.0. Choose the smallest change that fits y
 | Replace the illustration and keep the existing behavior | Change the source PNG and captions, then rebuild. |
 | Respond to weather, light or historical time | Add a local renderer and connect it at both selection points below. |
 
-The browser renders the scene inside the Overview hero. WeeWX publishes the inputs and files. A package ID selects code compiled into the app. There is no runtime plugin directory, remote script loader or URL setting for artwork. The larger [iteration 15 plan](roadmap.md) describes future capabilities.
+The browser renders the scene inside the Overview hero and the dedicated scene view. WeeWX publishes the inputs and files. A package ID selects code compiled into the app. There is no runtime plugin directory, remote script loader or URL setting for artwork. The larger [iteration 15 plan](roadmap.md) describes future capabilities.
 
 ## Enable the bundled scene
 
@@ -25,9 +25,15 @@ Merge the inner options into the existing report in weewx.conf. Keep the station
             density = experience
 ```
 
-The same three keys can go directly under `[WeatherPrism]` in skin.conf. Report overrides take precedence. The installed default is `off`. Use `static` for a still or `animated` for a gentle light effect. The bundled picture stays the same in all weather. In visitor preferences choose Experience density. Compact mode hides the scene. The scene is available during Overview replay and absent on Observations.
+The same three keys can go directly under `[WeatherPrism]` in skin.conf. Report overrides take precedence. The installed default is `off`. Use `static` for a still or `animated` for a gentle light effect. The bundled picture stays the same in all weather. In visitor preferences choose Experience density. Compact mode hides the Overview illustration. A direct scene link still works when the report enables the renderer. The scene is available during Overview replay and absent on Observations.
 
 After an upgrade or configuration change restart WeeWX as appropriate and regenerate the named report, for example `weectl report run WeatherPrismReport` as the service user. Check the published `data/current.json` preferences and load `concept.webp` next to `index.html`. With the example path this is `/var/www/weatherprism/concept.webp`.
+
+## Large view and replay
+
+Click the Overview artwork or open `./#scene-view` on a station with a scene enabled. The dedicated view uses the same mounted host, a 16:9 frame up to 1672 CSS pixels wide, available key readings and the existing timeline. Rain in this view is the selected interval amount. Overview shows the station-day sum. The Overview return link keeps the selection.
+
+Use Replay link for a pinned observation. For example, `#scene-view?at=1791720000&sensor=outTemp&hours=24` selects the synthetic fixture's final interval. Use a published sensor and an exact retained timestamp. Returning the slider fully right resumes live updates. The artwork can remain mounted while the host changes size. A canvas renderer should observe the host size and redraw at the new dimensions. Keep controls outside the renderer because the host is itself a link on Overview.
 
 ## Replace just the illustration
 
@@ -39,12 +45,14 @@ The standard Debian installation places the source WebP at `/etc/weewx/skins/Wea
 
 ## Component call and parameters
 
-[frontend/app.js](../frontend/app.js) calls `WeatherScene(host, input)` during rendering. The host is the existing `div#scene` in [frontend/index.html](../frontend/index.html), next to `#conditions`. Own only its children. Treat input as read-only. A **null input** means release the scene and hide the host. A non-null input has these properties.
+[frontend/app.js](../frontend/app.js) calls `WeatherScene(host, input)` during rendering. The host is the existing `a#scene` in [frontend/index.html](../frontend/index.html), next to `#conditions`. Own only its children. Treat input as read-only. A **null input** means release the scene and hide the host. A non-null input has these properties.
 
 | Property | Meaning |
 |---|---|
 | `packageId` | Local ID matching `[a-z0-9-]+`. Defaults to `robins-retreat`. Unknown IDs currently hide the scene. |
 | `timestamp` | Selected archive interval end in Unix **seconds**. Use `new Date(timestamp * 1000)` for a JavaScript instant. |
+| `timeZone` | Station IANA zone from the report, for example `Europe/Berlin`. Pass it to Intl.DateTimeFormat when interpreting the selected instant. |
+| `hemisphere` | Configured `north`, `south` or `unknown`. Do not infer it from the time zone. |
 | `mode` | `static` or `animated` when shown. Treat `off` as disabled. Static scenes can still update when the selection changes. |
 | `motion` | Boolean. False for the visitor's Reduced setting. True alone does not grant permission to animate. Also respect the operating system preference. |
 | `conditions` | Selected result from [analysis.ts](../frontend/analysis.ts) via `analyze(...).conditions`. Uses canonical units regardless of the visitor's display units. |
@@ -70,7 +78,7 @@ Missing measurements and unsupported inferences use `null`. Preserve zero. The n
 | `evidence.sky`, `evidence.phase`, `evidence.precipitation`, `evidence.fog` | Nullable descriptions of the model, temperature basis, available rain channels and fog inputs. Use the structured fields for drawing. |
 | `evidence.ground` | Unix seconds of the last positive interval rain retained by the event scan, or null. This can predate the one-hour ground heuristic. |
 
-The call does not supply raw observations, coordinates, interval duration, station zone, freshness, replay flag, viewport or seed. Avoid inferring these from the browser clock. If a new renderer needs more information, extend the shared analysis and caller explicitly and document its privacy and replay behavior.
+The call does not supply raw observations, coordinates, interval duration, freshness, replay flag, viewport or seed. Avoid inferring these from the browser clock. If a new renderer needs more information, extend the shared analysis and caller explicitly and document its privacy and replay behavior.
 
 ## Add a second local component
 
@@ -101,7 +109,7 @@ export function localSky(host, {timestamp, conditions}) {
 
 Add `.local-sky { position: absolute; inset: 0; }` to `frontend/style.css`. The parent already reserves the scene area.
 
-**2. Allow the ID in `frontend/app.js`.** In `sceneAllowed`, replace only the final package equality check with the expression below. Retain the density, mode and Overview guards.
+**2. Allow the ID in `frontend/app.js`.** In the `sceneAllowed()` function, replace only the final package equality check with the expression below. Retain the mode guard and the separate Overview density check.
 
 ```js
 ['robins-retreat', 'local-sky'].includes(d.preferences.scene_package || 'robins-retreat')
