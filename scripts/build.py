@@ -3,6 +3,7 @@
 import base64
 import hashlib
 from icons import render_icons
+from PIL import Image
 from release import EPOCH, ZIP
 import time
 import subprocess
@@ -26,7 +27,7 @@ from fixtures.climate import older
 from user.weatherprism.archive import daily, write_years
 from user.weatherprism.registry import definition
 
-ASSETS = ("index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
+ASSETS = ("concept.webp", "index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
           "manifest.webmanifest", "icon-192.png", "icon-512.png", "maskable-512.png")
 
 
@@ -77,6 +78,8 @@ def main():
                for name in ("preact", "@fontsource/barlow")]
     notices.insert(0, "WeatherPrism\n" + (ROOT / "LICENSE").read_text(encoding="utf8"))
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
+    with Image.open(ROOT / "reference/robins-retreat-concept.png") as image:
+        image.save(compiled / "concept.webp", quality=83)
     render_icons(compiled)
     for asset in ASSETS:
         source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg", "manifest.webmanifest") else compiled / asset
@@ -98,7 +101,7 @@ def main():
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             payload = source.read_bytes()
-            if source.suffix != ".png":
+            if source.suffix not in (".png", ".webp"):
                 payload = payload.replace(b"\r\n", b"\n")
             archive.writestr(info, payload, compress_type=ZIP_DEFLATED)
 

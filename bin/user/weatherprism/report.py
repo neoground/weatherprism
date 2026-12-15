@@ -12,6 +12,7 @@ from .chunks import publish_recent
 from .history import five_minute_view, history, WINDOW
 from .sky import almanac, ephemeris
 from .archive import aggregate
+from .publication import atomic_write
 
 
 def convert(record, field, target):
@@ -60,6 +61,13 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
                     raise
                 logging.getLogger(__name__).warning("PyEphem unavailable, publishing without almanac")
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
+        # Older operator-maintained skin.conf files lack new copy_once entries.
+        # WeeWX runs report generators in the installed skin directory.
+        if options.get("scene_mode") in ("animated", "static"):
+            target = root / "concept.webp"
+            if self.first_run or not target.is_file():
+                root.mkdir(parents=True, exist_ok=True)
+                atomic_write(target, Path("concept.webp").read_bytes())
         archive = aggregate(root, manager, stamp, options, option_as_list(options["publish"]),
                             option_as_list(options.get("archive_fields", [])), convert)
         if archive:

@@ -1,7 +1,10 @@
+import {grid} from './axes.ts'
+import {geometry} from './traces.ts'
 import {t as tr,num,directions,threshold,date} from './locale.ts'
 import {color, finite} from './weather.js'
 
 const paths={
+ height:'M6 18a4.5 4.5 0 0 1-1-8.9 6.5 6.5 0 0 1 12.6-.6A4.8 4.8 0 0 1 18 18Z M5 21h14',
  temperature:'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0 M12 9v9 M18 6h3 M18 10h2',
  humidity:'M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2Z M9 15q0 3 3 3',
  pressure:'M4 19a10 10 0 1 1 16 0H4 M12 6v2 M6 10l2 1 M12 16l5-6 M10 16h4',
@@ -29,6 +32,26 @@ export function compass(dir,trail) {
     <circle cx="60" cy="60" r="4" fill="var(--ink)"/></svg>`
 }
 
+const clocks=new Map()
+function timeTicks(zone,start,end,width){
+  if(!clocks.has(zone))clocks.set(zone,new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}))
+  const clock=clocks.get(zone)
+  const span=end-start
+  const gap=span/Math.max(1,Math.floor(width/85))
+  const step=[1,2,5,10,15,30,60,120,180,240,360,720,1440,2880,4320,5760,10080].find(m=>m*60>=gap && (span<=86400||m>=1440))||10080
+  const stride=step>=60?900:60
+  const result=[]
+  for(let t=Math.ceil(start/stride)*stride;t<=end;t+=stride){
+    const [hour,minute]=clock.format(t*1000).split(':').map(Number)
+    if((hour*60+minute)%Math.min(step,1440))continue
+    if(result.length&&t-result.at(-1)<step*60-3600*(step>=1440))continue
+    result.push(t)
+  }
+  return result
+}
+let gradient=0
+
+// Work in the visitor's displayed units when choosing grid lines.
 // Same geometry for the full plot and compact traces. No interpolation over gaps.
 export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   const mini=!width, W=width||170,H=mini?42:218,L=mini?2:56,R=W-(mini?2:13),T=mini?4:14,B=H-(mini?4:30)
@@ -38,45 +61,41 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   if(!all.length) return `<span class="empty">${tr("No samples")}</span>`
   let low=bars?Math.min(0,...all):Math.min(...all),high=Math.max(...all)
   if(kind==='direction'){low=0;high=360}
+  let axis
+  if(!mini){
+    const bounds=grid(low,high,scale.convert,kind)
+    low=bounds.bottom
+    high=bounds.top
+    axis=bounds.ticks
+  }
   if(high===low){high++;if(!bars)low--}
   const start=d.times[ids[0]]-d.durations[ids[0]],end=d.times[ids.at(-1)]
   const x=t=>L+(R-L)*(t-start)/(end-start)
   const y=v=>B-(B-T)*(v-low)/(high-low)
   let marks=''
-  if(!mini) {
-    for(let n=0;n<=4;n++){
-      const v=low+(high-low)*n/4
-      marks+=`<path d="M${L} ${y(v)}H${R}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${scale.tick(v,(high-low)/4)}</text>`
-    }
-    const ticks=Math.max(2,Math.min(end-start>86400?Math.ceil((end-start)/86400):12,Math.floor((R-L)/92)))
-    for(let n=0;n<=ticks;n++){
-      const t=start+(end-start)*n/ticks
-      marks+=`<text x="${x(t)}" y="${H-6}" text-anchor="${n===0?'start':n===ticks?'end':'middle'}">${end-start>86400?date(t,d.timeZone,'short'):d.clock(t)}</text>`
+  if(!mini){
+    for(const {value:v,label} of axis)
+      marks+=`<path d="M${L} ${y(v)}H${R}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${label}</text>`
+    for(const t of timeTicks(d.timeZone,start,end,R-L)){
+      const label=end-start>86400?date(t,d.timeZone,'short'):d.clock(t)
+      marks+=`<text x="${x(t)}" y="${H-6}" text-anchor="${x(t)>R-32?'end':'middle'}">${label}</text>`
     }
   }
+  const id='ink'+gradient++
+  marks+=`<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${B}" y2="${T}">${Array.from({length:9},(_,i)=>`<stop offset="${i/8}" stop-color="${color(kind,low+(high-low)*i/8)}"/>`).join('')}</linearGradient></defs>`
   for(const k of keys){
-    let prev=null
-    const values=d.series[k]
-    for(const i of ids){
-      const v=values[i],t=d.times[i],left=x(t-d.durations[i]),right=x(t)
-      if(!finite(v)){prev=null;continue}
-      const c=k===key?color(kind,v):'var(--muted)'
-      if(bars){
-        if(v!==0) marks+=`<rect x="${left}" y="${Math.min(y(v),y(0))}" width="${Math.max(.4,(right-left)*.84)}" height="${Math.abs(y(v)-y(0))}" fill="${c}"/>`
-      } else if(dots || prev===null || t-d.durations[i]!==d.times[prev]){
-        marks+=`<circle cx="${right}" cy="${y(v)}" r="${mini?1:2}" fill="${c}"/>`
-      } else {
-        marks+=`<path d="M${x(d.times[prev])} ${y(values[prev])}L${right} ${y(v)}" stroke="${c}" stroke-width="${mini?1.7:k===key?2.5:1.6}" stroke-linecap="round" opacity="${k===key?1:.7}"/>`
-      }
-      prev=i
-    }
+    const shape=geometry(d,ids,d.series[k],x,y,bars?'bar':dots?'dot':'line',R-L)
+    const ink=k===key?`url(#${id})`:'var(--muted)'
+    if(shape.bars)marks+=`<path d="${shape.bars}" fill="${ink}"/>`
+    if(shape.range)marks+=`<path d="${shape.range}" stroke="${ink}" stroke-width="1.8" opacity=".4"/>`
+    if(shape.line||shape.dots)marks+=`<path d="${shape.line||shape.dots}" fill="none" stroke="${ink}" stroke-width="${mini?1.7:k===key?2.3:1.6}" stroke-linecap="round" stroke-linejoin="round"/>`
   }
   if(!mini && ids.includes(selected)){
     const pos=x(d.times[selected]),v=d.series[key][selected]
     marks+=`<path d="M${pos} ${T}V${B}" stroke="var(--muted)"/>`
     if(finite(v)) marks+=`<circle cx="${pos}" cy="${y(v)}" r="5" fill="${color(kind,v)}" stroke="var(--panel)" stroke-width="2"/>`
   }
-  return `<svg class="${mini?'spark':'plot'}" aria-hidden="true" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-start="${start}" data-end="${end}" data-width="${W}">${marks}</svg>`
+  return `<svg class="${mini?'spark':'plot'}" aria-hidden="true" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-key-name="${key}" data-first="${ids[0]}" data-last="${ids.at(-1)}" data-start="${start}" data-end="${end}" data-width="${W}">${marks}</svg>`
 }
 
 // Sector length represents observed duration, normalized to the largest sector.

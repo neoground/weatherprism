@@ -1,9 +1,10 @@
+import {grid} from './axes'
 import {t as tr,num,date,months as monthLabels,measure,threshold,rainScale,isoDay,sensorLabel,exportScale} from './locale.ts'
 import {render} from 'preact'
 import {useEffect,useState} from 'preact/hooks'
 import './atlas.css'
 import {ClimateLens} from './climate-lens'
-import type {Day} from './climate'
+import {observedMean,type Day} from './climate'
 import {RainCalendar} from './spells'
 
 
@@ -70,12 +71,12 @@ function Columns({cols,sensor,p}:{cols:Col[];sensor:Sensor;p:Props}){
   const active=cols[focus]
   const included=cols.filter(c=>c.valid)
   if(!included.length)return <p>{tr("No valid readings in this period.")}</p>
-  const bottom=amount?0:Math.min(...included.map(c=>c.low))
-  const top=Math.max(bottom+0.01,...included.map(c=>amount?c.total:c.high))
+  const {bottom,top,ticks}=grid(amount?0:Math.min(...included.map(c=>c.low)),
+    Math.max(...included.map(c=>amount?c.total:c.high)),measure(sensor).convert,sensor.kind)
   const y=(n:number)=>100*(n-bottom)/(top-bottom)+'%'
   return <div class="rangePlot">
-    <div class="axis">{[4,3,2,1,0].map(n=><span>{measure(sensor).tick(bottom+(top-bottom)*n/4,(top-bottom)/4)}</span>)}</div>
-    <div class="columns">{cols.map((c,i)=>{
+    <div class="axis">{ticks.reverse().map(t=><span>{t.label}</span>)}</div>
+    <div class="columns" style={{'--step':100/(ticks.length-1)+'%'}}>{cols.map((c,i)=>{
       const label= c.future?tr("Beyond archive"):!c.valid?tr("No data"):amount?fmt(c.total):[c.low,c.mean,c.high].map(fmt).join(' / ')
       return <button aria-label={periodLabel(c.id)+' '+label+' '+unit} key={c.id}
         onFocus={()=>setFocus(i)} onClick={()=>setFocus(i)} onPointerEnter={()=>setFocus(i)}
@@ -99,7 +100,7 @@ function Totals({s,expected,sensor,p}:{s:Summary;expected:number;sensor:Sensor;p
     [[tr("Lowest"),s.low,stamp(s.lowAt,p)],[tr("Weighted mean"),s.mean,tr("By interval duration")],[tr("Highest"),s.high,stamp(s.highAt,p)]] as const
   return <div class="totals">{entries.map(([label,value,note])=><div><span>{label}</span>
     <strong style={{color:p.color(sensor.kind,value)}}>{fmt(value)} <small>{unit}</small></strong><small>{note}</small></div>)}
-    <div><span>{tr("Complete days")}</span><strong>{s.complete} <small>/ {expected}</small></strong><small>{num(s.count)} {tr("observations")}</small></div>
+    <small class="coverage">{num(s.count)} {tr("observations")} · {s.complete}/{expected} {tr("complete days")}</small>
   </div>
 }
 
@@ -167,6 +168,7 @@ function navigate(view:'archive'|'climate',year:string,month:number,channel:stri
 }
 
 function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,Day[]>;p:Props;open:(year:string,m:number,k:string)=>void}){
+  const [sameDate,setSameDate]=useState(false)
   const months=monthLabels()
   const years=Object.keys(p.archive.years).sort()
   const rows=years.flatMap(y=>all[y])
@@ -178,7 +180,7 @@ function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,D
   const {unit,fmt}=display(sensor,p)
   const amount=sensor.kind==='amount'
   const valid=rows.filter(d=>{const s=d.values[channel];return s && !s.crossing && s.valid===d.length})
-  const records=summarize(valid,channel)
+  const records=summarize(rows.filter(d=>!d.values[channel]?.crossing),channel)
   const last=rows.at(-1)!
   const end=new Date(last.date+'T00:00:00Z')
   if(!last.values[channel] || last.values[channel].crossing || last.values[channel].valid!==last.length)
@@ -189,19 +191,22 @@ function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,D
     <div class="atlasHead"><h2>{tr("Station climate")} · {years[0]}–{years.at(-1)}</h2>
     <select aria-label={tr("Climate observation")} value={channel} onChange={e=>setChannel(e.currentTarget.value)}>
       {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{sensorLabel(s)}</option>)}</select></div>
-    <p>{tr("Station history · complete days only for records and thresholds · not a climate normal")}</p>
+    <p>{tr("Observed extremes and time-weighted means · thresholds use complete days")}</p>
     {amount?<p>{tr("Largest complete daily amount")} · {wet?fmt(wet.values[channel].sum)+' '+unit+' · '+isoDay(wet.date):tr("Unavailable")}</p>:
     <Totals s={records} expected={years.reduce((a,y)=>a+countDays(y),0)} sensor={sensor} p={p}/>}
     <ClimateLens year={year} month={month} select={(y,m)=>navigate('climate',y,m,channel)} all={all} years={years} sensor={sensor} channel={channel} zone={p.zone} open={open}/>
     <div class="climatePair">
     <section class="atlasPanel"><h2>{sensorLabel(sensor)} · {amount?tr("monthly sum"):tr("monthly mean")} ({unit})</h2>
-    <p>{tr("Select a month to inspect its days · incomplete months are hatched")}</p>
+    <p>{amount?tr("Select a month to inspect its days · incomplete months are hatched"):tr("* Partial mean · at least 75% coverage. The current month runs through the latest observation.")}</p>
     <div class="scroll"><div class="heat" style={{'--years':years.length}}><span/>{months.map(m=><span>{m}</span>)}
     {years.map(y=><><button class="yearLabel" onClick={()=>open(y,0,channel)}>{y}</button>{months.map((m,i)=>{
-      const s=summarize(all[y].filter(d=>mm(d)===i+1),channel)
-      const value=amount?s.total:s.mean, ok=s.complete===size(y,i+1)
+      const days=all[y].filter(d=>mm(d)===i+1),expected=size(y,i+1)
+      const s=summarize(days,channel),full=s.complete===expected
+      const elapsed=y+'-'+pad(i+1)===last.date.slice(0,7)?Number(last.date.slice(8)):expected
+      const value=amount?(full?s.total:NaN):observedMean(days,elapsed,channel)??NaN
+      const ok=Number.isFinite(value)
       const beyond=y+'-'+pad(i+1)>last.date.slice(0,7)
-      const text=ok?fmt(value):beyond?'':'—'
+      const text=ok?fmt(value)+(full?'':'*'):beyond?'':'—'
       if(beyond)return <span class="beyond" role="img" aria-label={m+' '+y+' '+tr("Beyond latest observation")}/>
       return <button class={ok?'':'incomplete'} aria-label={m+' '+y+' '+(ok?text+' '+unit:tr('Incomplete'))}
         onClick={()=>open(y,i+1,channel)} style={ok?{'--cell':p.color(sensor.kind,amount?value/size(y,i+1):value)}:{}}>{text}</button>
@@ -209,22 +214,28 @@ function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,D
     {rain && <RainPath years={years} all={all}/>}
     </div>
     {rain && <RainCalendar years={years} all={all} open={open}/>}
-    {end.getUTCFullYear()===Number(years.at(-1)) && <section class="atlasPanel">
-    <h2>{tr("Through")} {end.getUTCDate()} {months[end.getUTCMonth()]} · {sensorLabel(sensor)}</h2>
-    <p>{tr("From 1 January to the same calendar date each year. Only complete periods are compared.")}</p>
-    <div class="scroll"><table><thead><tr><th>{tr("Year")}</th><th>{tr("Complete days")}</th><th>{amount?tr("Sum"):tr("Weighted mean")} ({unit})</th><th>{amount?tr("Wettest day"):tr("Minimum")}</th><th>{amount?tr('Wet days')+' ≥ '+threshold('amount',1):tr("Maximum")}</th></tr></thead>
+    <section class="atlasPanel">
+    <h2>{tr("Calendar years")} · {sensorLabel(sensor)}</h2>
+    <label class="periodCutoff"><input type="checkbox" checked={sameDate} onChange={e=>setSameDate(e.currentTarget.checked)}/>
+      {tr("Compare each year through")} {end.getUTCDate()} {months[end.getUTCMonth()]}</label>
+    <p>{amount?tr("Only complete periods have totals."):tr("* Partial mean · at least 75% coverage. Extremes are observed values.")}</p>
+    <div class="scroll"><table><thead><tr><th>{tr("Year")}</th><th>{amount?tr("Sum"):tr("Weighted mean")} ({unit})</th><th>{amount?tr("Wettest day"):tr("Minimum")}</th><th>{amount?tr('Wet days')+' ≥ '+threshold('amount',1):tr("Maximum")}</th><th>{tr("Complete days")}</th></tr></thead>
     <tbody>{years.map(y=>{
-      const finish=y+'-'+cutoff
-      const target=new Date(finish+'T00:00:00Z')
-      const expected=1+(+target-Date.UTC(+y,0,1))/86400000
-      const period=all[y].filter(d=>d.date<=finish)
-      const s=summarize(period,channel)
-      const ok=s.complete===expected && target.toISOString().slice(0,10)===finish
-      return <tr><td><button onClick={()=>open(y,0,channel)}>{y}</button></td><td>{s.complete} / {expected}</td>
-        <td>{ok?fmt(amount?s.total:s.mean):'—'}</td>
-        <td>{ok?fmt(amount?Math.max(...period.map(d=>d.values[channel].sum)):s.low):'—'}</td>
-        <td>{ok?(amount?period.filter(d=>d.values[channel].sum>=1).length:fmt(s.high)):'—'}</td></tr>
-    })}</tbody></table></div></section>}
+      const limit=sameDate||Number(y)===end.getUTCFullYear()
+      const stop=limit?(cutoff==='02-29'&&size(y,2)===28?'02-28':cutoff):'12-31'
+      const finish=y+'-'+stop
+      const expected=1+(Date.parse(finish)-Date.UTC(+y,0,1))/86400000
+      const period=all[y].filter(d=>d.date<=finish && !d.values[channel]?.crossing)
+      const s=summarize(period,channel),full=s.complete===expected
+      const value=amount?(full?s.total:null):observedMean(period,expected,channel)
+      const amounts=period.flatMap(d=>d.values[channel]?.valid===d.length?[d.values[channel].sum]:[])
+      return <tr><td><button onClick={()=>open(y,0,channel)}>{y}</button>
+        {limit&&stop!=='12-31'&&<small> · {tr('Through')} {isoDay(finish)}</small>}</td>
+        <td>{value===null?'—':fmt(value)+(full?'':'*')}</td>
+        <td>{amount?(amounts.length?fmt(Math.max(...amounts)):'—'):s.valid?fmt(s.low):'—'}</td>
+        <td>{amount?(full?amounts.filter(v=>v>=1).length:'—'):s.valid?fmt(s.high):'—'}</td>
+        <td><small>{s.complete} / {expected}</small></td></tr>
+    })}</tbody></table></div></section>
     {temp && <section class="atlasPanel"><h2>{tr("Temperature thresholds")}</h2><p>{tr("Counts use complete station days. Partial years are included with their denominator.")}</p>
     <div class="scroll"><table><thead><tr><th>{tr("Year")}</th><th>{tr("Complete days")}</th><th>{tr("Frost · min")} &lt; {threshold('temperature',0)}</th><th>{tr("Ice · max")} &lt; {threshold('temperature',0)}</th><th>{tr("Summer · max")} ≥ {threshold('temperature',25)}</th><th>{tr("Hot · max")} ≥ {threshold('temperature',30)}</th></tr></thead>
     <tbody>{years.map(y=>{

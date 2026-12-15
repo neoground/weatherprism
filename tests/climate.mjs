@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {annualCycle,indices,comparison,period,windowFor} from '../frontend/climate.ts'
+import {annualCycle,indices,comparison,observedMean,period,windowFor} from '../frontend/climate.ts'
 const day=(date,length,mean)=>({date,length,values:{
   outTemp:{valid:length,low:mean-4,high:mean+4,weighted:length*mean},
   rain:{valid:length,sum:10},rainRate:{valid:length,high:25,highAt:2}
@@ -29,3 +29,10 @@ climate['1993'].pop()
 assert.equal(annualCycle(climate,'2021','outTemp',false)[0].full,false)
 assert.equal(annualCycle(climate,'2021','outTemp',false)[0].count,29)
 console.log('Complete coverage, DST weighting, wind, precipitation, degree days and leap windows passed')
+
+const nearly=day('2025-03-04',86400,10)
+nearly.values.outTemp.valid-=60
+nearly.values.outTemp.weighted-=600
+assert.equal(observedMean([nearly],1,'outTemp'),10)
+assert.equal(observedMean([nearly],2,'outTemp'),null)
+assert.equal(comparison([nearly],1,'outTemp',false),null)

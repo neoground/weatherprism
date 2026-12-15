@@ -82,6 +82,7 @@ def almanac(times, zone, latitude, longitude):
 
 def ephemeris(stamp, latitude, longitude):
     """Bound the WeeWX binder to a single, explicitly timed solar-system snapshot."""
+    import ephem
     from weewx.almanac import Almanac
 
     def timestamp(value):
@@ -94,6 +95,9 @@ def ephemeris(stamp, latitude, longitude):
     for kind in ("new_moon", "first_quarter_moon", "full_moon", "last_quarter_moon",
                  "vernal_equinox", "summer_solstice", "autumnal_equinox", "winter_solstice"):
         dates[kind] = [timestamp(getattr(sky, prefix + kind)) for prefix in ("previous_", "next_")]
+    observer = ephem.Observer()
+    observer.lat, observer.lon = str(float(latitude)), str(float(longitude))
+    observer.pressure = 0
     bodies = {}
     for name in ("sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn",
                  "uranus", "neptune", "pluto"):
@@ -103,6 +107,17 @@ def ephemeris(stamp, latitude, longitude):
             "elong", "radius", "hlong", "hlat", "mag", "earth_distance", "phase")}
         for event in ("rising", "transit", "setting", "antitransit"):
             row[event] = [timestamp(getattr(body, prefix + event)) for prefix in ("previous_", "next_")]
+        # Sample the sky, including actual event instants, rather than assuming
+        # a symmetric sinusoid or an altitude of zero at a limb crossing.
+        obj = getattr(ephem, name.title())()
+        instants = set(range(stamp-86400, stamp+86401, 1800))
+        for event in ("rising", "transit", "setting", "antitransit"):
+            instants.update(t for t in row[event] if t and abs(t-stamp) <= 86400)
+        row["arc"] = []
+        for t in sorted(instants):
+            observer.date = datetime.fromtimestamp(t, timezone.utc)
+            obj.compute(observer)
+            row["arc"].append([t-stamp, round(degrees(obj.alt), 2)])
         bodies[name] = row
     return dict(time=stamp, moonIndex=sky.moon_index, sidereal=round(sky.sidereal_time, 6),
                 dates=dates, bodies=bodies)

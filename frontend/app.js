@@ -1,3 +1,4 @@
+import {inspect} from './traces.ts'
 import {WeatherScene} from './scene.js'
 import {showMedia,publicURL} from './media.js'
 import './media.css'
@@ -36,7 +37,11 @@ const compassSuffix=(k,i=selected)=>{
   return label?' '+esc(label):''
 }
 const reading=(k,v=val(k))=>finite(v)?`<span class="value" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}${compassSuffix(k)}</small></span>`:`<span class="missing">${tr('Unavailable')}</span>`
-const recent=h=>d.times.flatMap((t,i)=>t>stamp()-h*3600 && i<=selected?[i]:[])
+const recent=h=>{
+  const rows=[],start=stamp()-h*3600
+  for(let i=selected;i>=0&&d.times[i]>start;i--)rows.push(i)
+  return rows.reverse()
+}
 const dayRows=()=>d.days.get(d.day(stamp()-1)).filter(i=>i<=selected)
 const time=i=>d.label(d.times[i])+' · '+d.clock(d.times[i])
 const trend=k=>{
@@ -137,10 +142,30 @@ function wind() {
 }
 function rain() {
   const s=stats(d,'rain',dayRows())
+  const coverage=Math.floor(s.seconds/3600)+' h '+Math.floor(s.seconds/60%60)+' min'
   return `<button class="rain" data-key="rain"><div>${icon('amount')} ${tr('Rain')} · ${d.label(stamp()-1)}
-  <strong>${reading('rain',s.sum)}</strong>${tr('Observed sum')} · ${num(s.seconds/3600,1)} h</div>
-  <div>${plot(d,'rain',recent(6))}${keys.includes('rainRate')?`${tr('Rate')} ${fmt('rainRate',val('rainRate'))} ${unit('rainRate')}`:tr('Last 6 h')}</div></button>`
+  <strong>${reading('rain',s.sum)}</strong>${tr('Coverage · {time}',{time:coverage})}</div>
+  <div>${plot(d,keys.includes('rainRate')?'rainRate':'rain',recent(6))}${keys.includes('rainRate')?`${tr('Rate')} ${fmt('rainRate',val('rainRate'))} ${unit('rainRate')}`:tr('Last 6 h')}</div></button>`
 }
+// One shared tooltip also works inside the clickable hero and instrument buttons.
+const sparkTip=document.createElement('output')
+sparkTip.className='sparkTip'
+document.body.append(sparkTip)
+document.addEventListener('pointermove',e=>{
+  const svg=e.target.closest('svg.spark')
+  if(!svg){sparkTip.textContent='';return}
+  const {keyName:k,first,last,start,end}=svg.dataset
+  const rect=svg.getBoundingClientRect()
+  const seconds=(end-start)/(rect.width*166/170)
+  const t=+start+(e.clientX-rect.left-rect.width*2/170)*seconds
+  const i=inspect(d,d.series[k],+first,+last,t,['amount','rate'].includes(kind(k))?seconds*6:0)
+  if(i===undefined){sparkTip.textContent='';return}
+  sparkTip.innerHTML=title(k)+' · '+time(i)+' · '+(finite(val(k,i))?fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i):tr('Unavailable'))
+  sparkTip.style.left=Math.max(4,Math.min(innerWidth-sparkTip.offsetWidth-4,e.clientX-sparkTip.offsetWidth/2))+'px'
+  sparkTip.style.top=Math.max(4,rect.top-sparkTip.offsetHeight-4)+'px'
+})
+for(const event of ['scroll','click','pointerleave','pointercancel'])
+  document.addEventListener(event,()=>{sparkTip.textContent=''})
 function instrument(k){
   return `<button class="instrument" data-key="${k}" aria-pressed="${metric===k}">
     <span>${icon(kind(k))} ${title(k)}</span><strong>${reading(k)}</strong>
@@ -188,7 +213,7 @@ function chart(){
   const info=!s.count?tr('No valid readings'):kind(k)==='amount'?`${tr('Observed sum')} ${fmt(k,s.sum)} ${unit(k)}`:
     ['direction','state'].includes(kind(k))?tr('Individual observations'):
     `${tr('Low')} ${fmt(k,s.min)} &nbsp; · &nbsp; ${tr('High')} ${fmt(k,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; ${tr('Mean')} ${fmt(k,s.mean)}`} ${unit(k)}`
-  $('#chart').innerHTML=`<div class="chartHead">${pick(tr('Chart'),'metric',keys.map(k=>[k,sensorLabel(d.sensors[k])]),k)}
+  $('#chart').innerHTML=`<div class="chartHead">${pick(tr('Chart'),'metric',keys.filter(k=>d.sensors[k].section!=='Station'||k===metric).map(k=>[k,sensorLabel(d.sensors[k])]),k)}
     <div>${[3,24,72,168].map(h=>`<button data-hours="${h}" aria-pressed="${hours===h}">${h<48?h+'h':h/24+'d'}</button>`).join('')}</div></div>
     <div class="legend">${reading(k)}<span>${time(selected)}</span>
     ${pair?`<label><input id="compare" type="checkbox" ${compare?'checked':''}> ${title(partner)} ${compare?fmt(partner,val(partner))+' '+unit(partner):''}</label>`:''}</div>
@@ -202,6 +227,13 @@ function chart(){
   if($('#rose')) $('#rose').innerHTML=windRose(d,points)
   const g=$('#graphic')
   g.innerHTML=plot(d,k,points,selected,scales[k],g.clientWidth,compare && pair?partner:null)
+  if(points.length>g.clientWidth-69 && !['direction','state'].includes(kind(k))){
+    const note=document.createElement('small')
+    note.className='sampling'
+    note.textContent=kind(k)==='amount'?tr('Dense bars show peak interval amounts. Inspect for recorded values.'):
+      tr('Dense trace shows the weighted mean and range. Inspect for recorded values.')
+    g.after(note)
+  }
   const context=[page,k,hours,compare].join('/')
   if(chartContext && context!==chartContext)g.classList.add('changed')
   chartContext=context
@@ -210,8 +242,10 @@ function chart(){
     const nearest=e=>{
       const rect=svg.getBoundingClientRect()
       const ratio=((e.clientX-rect.left)*svg.dataset.width/rect.width-56)/(svg.dataset.width-69)
-      const t=+svg.dataset.start+ratio*(svg.dataset.end-svg.dataset.start)
-      return points.reduce((a,b)=>Math.abs(d.times[a]-t)<=Math.abs(d.times[b]-t)?a:b)
+      const span=svg.dataset.end-svg.dataset.start
+      const t=+svg.dataset.start+ratio*span
+      return inspect(d,d.series[k],points[0],points.at(-1),t,
+        ['amount','rate'].includes(kind(k))?span*6/(rect.width-69):0)
     }
     const tip=document.createElement('output')
     const guide=document.createElement('i')
@@ -221,6 +255,7 @@ function chart(){
     let inspected
     svg.onpointermove=e=>{
       const i=nearest(e)
+      if(i===undefined)return svg.onpointerleave()
       if(inspected===i)return
       inspected=i
       const ratio=(d.times[i]-svg.dataset.start)/(svg.dataset.end-svg.dataset.start)
@@ -232,7 +267,7 @@ function chart(){
       tip.style.left=Math.max(0,Math.min(g.clientWidth-tip.offsetWidth,x-tip.offsetWidth/2))+'px'
     }
     svg.onpointerleave=()=>{inspected=null;guide.hidden=true;tip.textContent=''}
-    svg.onclick=e=>seek(nearest(e))
+    svg.onclick=e=>{const i=nearest(e);if(i!==undefined)seek(i)}
   }
   $('#metric').onchange=e=>{metric=e.target.value;render();$('#metric').focus()}
   if(pair) $('#compare').onchange=e=>{compare=e.target.checked;chart();$('#compare').focus()}
@@ -247,7 +282,7 @@ function archive(){
   const top=Math.max(...values),bottom=Math.min(...values)
   const position=v=>top===bottom?50:100*(v-bottom)/(top-bottom)
   return `<section class="sheet"><h2>${tr('Recent archive')}</h2><p>${tr('Station days · available intervals only, including partial days. Choose a day to inspect its last observation.')}</p>
-    ${pick(tr('Observation'),'archiveKey',keys.map(k=>[k,sensorLabel(d.sensors[k])]),k)}
+    ${pick(tr('Observation'),'archiveKey',keys.filter(k=>d.sensors[k].section!=='Station'||k===metric).map(k=>[k,sensorLabel(d.sensors[k])]),k)}
     <div class="scroll"><table><thead><tr><th>${tr('Day')}</th>${amount?`<th>${tr('Sum')} (${unit(k)})</th>`:measures?`<th>${tr('Low')} (${unit(k)})</th><th>${tr('Range')}</th><th>${tr('High')}</th><th>${tr('Mean')}</th>`:''}<th>${tr('Valid hours')}</th><th>${tr('Samples')}</th></tr></thead>
     <tbody>${days.map(s=>`<tr><td><button data-day="${s.rows.at(-1)}">${s.label}</button></td>
     ${amount?`<td>${fmt(k,s.sum)}</td>`:measures?`<td>${fmt(k,s.min)}</td><td><div class="distribution">${s.count?`<i style="left:${position(s.min)}%;width:${position(s.max)-position(s.min)}%;background:linear-gradient(90deg,${color(kind(k),s.min)},${color(kind(k),s.max)})"></i><b style="left:${position(s.mean)}%"></b>`:''}</div></td><td>${fmt(k,s.max)}</td><td>${fmt(k,s.mean)}</td>`:''}
@@ -359,7 +394,7 @@ function render(){
       $('#chart').focus({preventScroll:true})
       $('#chart').scrollIntoView({block:'nearest'})
     }}:null)
-  const sceneAllowed=d.demo && prefs.density==='experience' && d.preferences.scene_mode!=='off' &&
+  const sceneAllowed=prefs.density==='experience' && (d.demo?d.preferences.scene_mode!=='off':['static','animated'].includes(d.preferences.scene_mode)) &&
     (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
   $('#hero').hidden=!overview
   const atlas=(page==='archive'||page==='climate') && d.archive
@@ -367,7 +402,7 @@ function render(){
   $('#conditions').innerHTML=overview?hero():''
   WeatherScene($('#scene'), sceneAllowed && overview ? {
     packageId:d.preferences.scene_package||'robins-retreat', timestamp:stamp(),
-    mode:'static', motion:false, conditions:analysis.conditions
+    mode:d.preferences.scene_mode||'static', motion:prefs.motion!=='Reduced', conditions:analysis.conditions
   } : null)
   $('#cursor').value=selected
   $('#cursor').style.setProperty('--progress',(d.times.length===1?50:selected*100/(d.times.length-1))+'%')
@@ -407,12 +442,13 @@ function render(){
   else {
     const visible=keys.filter(k=>d.sensors[k].section!=='Station')
     const more=matchMedia('(min-width:2100px), (min-width:1001px) and (max-width:1250px)').matches
-    const featured=[heroKey(),'windSpeed','rain']
+    const core=['outTemp','windSpeed','rain'].filter(k=>visible.includes(k))
+    const featured=[heroKey(),...core]
     if(heroKey()==='outTemp') featured.push('appTemp')
     if(heroKey()!=='windSpeed' && keys.includes('windSpeed')) featured.push('windDir','windGust')
     if(heroKey()!=='rain' && keys.includes('rain')) featured.push('rainRate')
     const instruments=d.preferences.instruments?.filter(k=>keys.includes(k))??
-      visible.filter(k=>!featured.includes(k)).slice(0,more?8:6)
+      [...core,...visible.filter(k=>!featured.includes(k))].slice(0,more?12:9)
     const list=overview?instruments:visible
     const rose=!overview && keys.includes('windSpeed') && keys.includes('windDir')
     w.innerHTML=`<div class="explore ${overview?'':'detail'} ${list.length<3?'sparse':''}"><section id="chart" tabindex="-1"></section>${rose?'<div id="rose"></div>':''}<div class="instruments">${list.map(instrument).join('')}</div></div>`
@@ -595,7 +631,7 @@ async function load(){
       return
     }
     selected=d.times.length-1
-    if(!keys.includes(metric)) metric=keys.includes(d.preferences.primary)?d.preferences.primary:keys[0]
+    if(!keys.includes(metric)) metric=keys.includes(d.preferences.primary)?d.preferences.primary:keys.find(k=>d.sensors[k].section!=='Station')||keys[0]
     $('#timeline').hidden=false
     $('#cursor').max=d.times.length-1
 

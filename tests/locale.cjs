@@ -13,7 +13,13 @@ async function test(){
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   await p.goto(pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
   await p.waitForSelector('.primary')
-  const points=()=>p.locator('.plot').innerHTML().then(s=>s.replace(/<text[^>]*>.*?<\/text>/g,''))
+  // Tick spacing is chosen in display units. Compare the same physical
+  // curve after normalizing the independently rounded axis limits.
+  const points=()=>p.locator('.plot path[stroke-linejoin]').evaluate(el=>{
+    const xy=[...el.getAttribute('d').matchAll(/[ML]([.0-9]+) ([.0-9]+)/g)]
+    const ys=xy.map(m=>+m[2]),low=Math.min(...ys),span=Math.max(...ys)-low
+    return xy.map((m,i)=>[+m[1],(ys[i]-low)/span])
+  })
   const initial=await points()
   await p.click('#settings')
   const select=(key,value)=>p.selectOption('#pref-'+key,value)
@@ -21,7 +27,13 @@ async function test(){
   await select('preset','us')
   await p.screenshot({path:'dist/preferences-de.png'})
   await p.keyboard.press('Escape')
-  assert.equal(await points(),initial)
+  const converted=await points()
+  assert.equal(converted.length,initial.length)
+  assert.ok(initial.length>1)
+  converted.forEach(([x,y],i)=>{
+    assert.equal(x,initial[i][0])
+    assert.ok(Math.abs(y-initial[i][1])<.003)
+  })
   assert.equal(await p.getAttribute('html','lang'),'de')
   assert.match(await p.innerText('.primary'),/56,4.*°F/)
   assert.match(await p.innerText('.rain'),/0,268.*in/)

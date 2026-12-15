@@ -73,7 +73,7 @@ export function sensorLabel(s:{label:string;customLabel?:boolean;labels?:Setting
   const lang=active.locale.split('-')[0]
   if(s.labels?.[lang])return s.labels[lang]
   if(s.customLabel)return s.label
-  const match=s.label.match(/^(Auxiliary temperature|Auxiliary humidity|Soil temperature|Leaf temperature|Soil tension|Leaf wetness) (\d+)$/)
+  const match=s.label.match(/^(Battery status|Signal|Auxiliary temperature|Auxiliary humidity|Soil temperature|Leaf temperature|Soil tension|Leaf wetness) (\d+)$/)
   return match?t(match[1])+' '+match[2]:t(s.label)
 }
 export function measure(sensor:Sensor,prefs:Settings=settings){

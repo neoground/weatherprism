@@ -32,7 +32,7 @@ def run(root, archive):
     assert Path(report["HTML_ROOT"]) == Path("public_html/weatherprism")
     print("Installed", report)
     report["enable"] = "true"
-    report["WeatherPrism"] = {"almanac":"true", "extended_almanac":"true", "show_versions":"true",
+    report["WeatherPrism"] = {"almanac":"true", "extended_almanac":"true", "scene_mode":"animated", "telemetry":"true", "show_versions":"true",
                               "copyright":"Garden", "footer_label_1":"Privacy", "footer_url_1":"privacy.html",
                               "time_zone":"Europe/Berlin",
                               "rain_break_minutes":"45", "hemisphere":"north","climate_profile":"temperate",
@@ -52,10 +52,13 @@ def run(root, archive):
                           outTemp=212., rain=10.))
         db.addRecord(dict(dateTime=end-365*86400+120, usUnits=weewx.US, interval=1,
                           outTemp=32., rain=0.))
-        db.addRecord(dict(dateTime=end, usUnits=weewx.US, interval=10, outTemp=50.,
+        db.addRecord(dict(dateTime=end, usUnits=weewx.US, interval=10, outTemp=50., txBatteryStatus=0,
                           rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
     StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
     manifest = json.loads((output / "data/current.json").read_bytes())
+    assert (output/"concept.webp").read_bytes().startswith(b"RIFF")
+    assert manifest["sensors"]["txBatteryStatus"]["section"] == "Station"
+    assert "batteryStatus5" not in manifest["order"]
     assert manifest["preferences"]["weewx_version"] == weewx.__version__
     assert manifest["preferences"]["footer_url_1"] == "privacy.html"
     assert manifest["ephemeris"]["time"] == end and len(manifest["ephemeris"]["bodies"]) == 10
@@ -115,11 +118,13 @@ def run(root, archive):
     from user.weatherprism.registry import CHANNELS
     from math import isfinite
     for field, (_, target, *_) in CHANNELS.items():
+        if not target:
+            continue
         for system in (weewx.US, weewx.METRIC, weewx.METRICWX):
             row = {"usUnits": system, field: 1}
             assert cached(row, field, target) == convert(row, field, target)
             assert isfinite(convert({"usUnits": system, field: 1}, field, target)), (field, system)
-    print("Verified conversion availability for", len(CHANNELS), "named sensors")
+    print("Verified conversion availability for", sum(bool(v[1]) for v in CHANNELS.values()), "named sensors")
     for system, speed, rain in [(weewx.METRIC,36,1),(weewx.METRICWX,10,10)]:
         row = dict(usUnits=system, windSpeed=speed, rain=rain)
         assert abs(convert(row,"windSpeed","meter_per_second")-10)<.001

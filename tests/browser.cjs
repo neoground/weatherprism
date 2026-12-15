@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const types = {'.webmanifest':'application/manifest+json','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
+const types = {'.webmanifest':'application/manifest+json','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'}
 const server = http.createServer((req,res) => {
   const name = req.url === '/preview/' ? '/preview/index.html' : req.url
   if (!/^\/preview\/(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
@@ -62,7 +62,7 @@ async function run() {
     await page.click('#latest')
     await page.click('.eventList summary')
     assert.equal(await page.locator('.eventRow').count(),3)
-    assert.match(await page.innerText('.rainDetail'),/50 min without measured rain/)
+    assert.match(await page.innerText('.rainDetail'),/50 min since last measured rain/)
     await page.locator('.insights').screenshot({path:'dist/instruments.png'})
     await page.locator('.eventRow .replayWet').last().click()
     assert.equal(await page.inputValue('#metric'),'rain')

@@ -1,4 +1,12 @@
-# Current handoff · 0.11.1
+# Current handoff · 0.12.0
+
+Local packages and preview rebuilt. See [settings](station-settings.md) for opt-in technical channels and scene configuration, [performance](performance.md) for the minute replay check and [climate](climate.md) for partial coverage. Existing reports can keep their publish list. Re-run the report after upgrade.
+
+Verified on synthetic data with 32 Python tests, JavaScript checks, Chromium, WeeWX 5.6 SQLite and extension lifecycle. Disposable Debian upgrade from 0.11.1 preserved animated mode and published concept.webp and recorded telemetry. The Debian run preceded the final caption shortening. RPM was built and checked for payload parity. Its installation was not repeated this cycle. No production archive was inspected.
+
+Before public distribution review concept artwork rights separately from the MIT code. The optional artwork has ambient motion only and lacks explicit offline precaching. Check real driver status meanings and representative station gaps before changing defaults. Full scene implementation and cross-browser release qualification remain open.
+
+## Previous handoff · 0.11.1
 
 Local maintenance build for [interval recovery](station-settings.md) and [package timestamps](packages.md). No station database changes or publication. The Debian upgrade from 0.11.0 passed in a disposable container. A separate minimal WeatherPrismReport configuration published a synthetic one-minute SQLite archive to /var/www/weatherprism, logged the overlapping row and preserved the following valid reading. The minimal image required a temporary syslog listener to inspect the warning. No access to the affected production records.
 

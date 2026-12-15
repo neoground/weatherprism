@@ -19,7 +19,7 @@ assert.equal(r.calm,300)
 assert.equal(r.unknown,300)
 assert.equal(r.total,1500)
 data.times[1]+=60
-assert.doesNotMatch(plot(data,'outTemp',[0,1]),/<path/)
+assert.match(plot(data,'outTemp',[0,1]),/<path d="M[^"L]+M[^"L]+"/)
 console.log('Weighted means, end stamps, gaps, absolute and delta units, wind bins passed')
 
 import {availability} from '../frontend/weather.js'

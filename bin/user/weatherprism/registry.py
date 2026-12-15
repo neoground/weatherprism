@@ -44,6 +44,17 @@ group("distance", "km", "km", 2, windrun="Wind run")
 group("amount", "mm", "mm", 2, hail="Interval hail", snow="Interval snow")
 group("rate", "mm/h", "mm_per_hour", 1, hailRate="Hail rate", snowRate="Snow rate")
 
+# Driver-defined status codes and signal units must not be interpreted as volts.
+group("technical", "code", None, 0, txBatteryStatus="Transmitter battery",
+      outTempBatteryStatus="Outdoor temperature battery", inTempBatteryStatus="Indoor temperature battery",
+      rainBatteryStatus="Rain gauge battery", windBatteryStatus="Wind sensor battery",
+      uvBatteryStatus="UV sensor battery", snowBatteryStatus="Snow sensor battery",
+      hailBatteryStatus="Hail sensor battery")
+for i in range(1, 9):
+    CHANNELS[f"batteryStatus{i}"] = (f"Battery status {i}", None, "code", "technical", 0)
+    CHANNELS[f"signal{i}"] = (f"Signal {i}", None, "raw", "technical", 1)
+TELEMETRY = tuple(key for key, spec in CHANNELS.items() if spec[3] == "technical")
+
 SERIES = {
     "extraTemp": ("Auxiliary temperature", "outTemp"),
     "soilTemp": ("Soil temperature", "outTemp"),

@@ -94,9 +94,38 @@ export function showSky(host:HTMLElement, sky:Sky|undefined, index:number, stamp
 }
 
 type Pair=[number|null,number|null]
-type Body=Record<'alt'|'az'|'mag'|'earth_distance'|'phase'|'ra'|'dec'|'elong'|'radius',number>
+type Body={arc?:[number,number][]}&Record<'alt'|'az'|'mag'|'earth_distance'|'phase'|'ra'|'dec'|'elong'|'radius',number>
   & Record<'rising'|'transit'|'setting'|'antitransit',Pair>
 type Snapshot={time:number; sidereal:number; bodies:Record<string,Body>; dates:Record<string,Pair>}
+
+function Orbit({body,time,zone}:{body:Body;time:number;zone:string}){
+  if(!body.arc)return null
+  const x=(s:number)=>340+s*310/86400
+  const y=(alt:number)=>104-alt
+  const points=body.arc.map(([s,h])=>x(s)+','+y(h)).join(' ')
+  const names={rising:tr('Rise'),transit:tr('Transit'),setting:tr('Set'),antitransit:tr('Lower transit')}
+  const events=(Object.keys(names) as (keyof typeof names)[]).flatMap(key=>
+    body[key].flatMap(t=>t!==null&&Math.abs(t-time)<=86400?[{t,label:names[key]}]:[])).sort((a,b)=>a.t-b.t)
+  return <div class="orbit">
+    <svg viewBox="0 0 680 226" role="img" aria-label={tr('Elevation over 48 hours')}>
+      <rect x="30" y="104" width="620" height="90" fill="var(--line)" opacity=".42"/>
+      {[-86400,-43200,0,43200,86400].map(s=><g>
+        <path d={'M'+x(s)+' 14V194'} stroke={s?'var(--line)':'var(--muted)'} stroke-dasharray="3 4"/>
+        <text x={x(s)} y="216" text-anchor="middle">{s?(s>0?'+':'')+s/3600+' h':date(time,zone,'clock')}</text>
+      </g>)}
+      <path d="M30 104H650" stroke="var(--muted)"/>
+      <text x="4" y="108">0°</text>
+      <polyline points={points} fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      {events.map(({t,label})=>{
+        const point=body.arc?.find(([s])=>s===t-time)
+        return point&&<circle cx={x(point[0])} cy={y(point[1])} r="5" stroke="var(--panel)" stroke-width="2" fill="var(--ink)">
+          <title>{label} · {date(t,zone,'full')}</title></circle>
+      })}
+      <circle cx="340" cy={y(body.alt)} r="7" stroke="var(--panel)" stroke-width="2" fill="#db8e26"/>
+    </svg>
+    <div>{events.filter(e=>e.t>time).map(e=><span>{e.label}<b>{date(e.t,zone,'clock')}</b><small>{date(e.t,zone,'short')}</small></span>)}</div>
+  </div>
+}
 
 function Ephemeris({data,zone}:{data:Snapshot;zone:string}){
   const names:Record<string,string>={sun:tr('Sun'),moon:tr('Moon'),mercury:tr('Mercury'),venus:tr('Venus'),
@@ -125,9 +154,11 @@ function Ephemeris({data,zone}:{data:Snapshot;zone:string}){
           <p>{tr('Distance from Earth')} {num(v.earth_distance,6)} AU · {tr('Magnitude')} {num(v.mag,2)}
             {key!=='sun' && ' · '+num(v.phase,1)+'% '+tr('illuminated')}</p>
           <p>{tr('Right ascension')} {num(v.ra,3)}° · {tr('Declination')} {num(v.dec,3)}° · {tr('Elongation')} {num(v.elong,2)}° · {tr('Angular radius')} {num(v.radius*3600,1)}″</p>
+          <Orbit body={v} time={data.time} zone={zone}/>
+          <details open={!v.arc}><summary>{tr('Exact event times')}</summary>
           {header}
           {pair(tr('Rise'),v.rising)}{pair(tr('Transit'),v.transit)}
-          {pair(tr('Set'),v.setting)}{pair(tr('Lower transit'),v.antitransit)}
+          {pair(tr('Set'),v.setting)}{pair(tr('Lower transit'),v.antitransit)}</details>
         </div>
       </details>})}
     <details class="calendar"><summary>{tr('Lunar phases and seasons')}</summary>

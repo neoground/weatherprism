@@ -16,7 +16,7 @@
 .atlasPanel p{font-size:.93em;margin:.4em 0 1.4em}
 .rangePlot{margin:2em 0 .7em;display:grid;grid-template-columns:5em 1fr}
 .axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding-right:1em;color:var(--muted);font-size:.85em;line-height:0}
-.columns{display:flex;height:clamp(175px,19vw,340px);background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%);border-top:1px solid var(--line)}
+.columns{display:flex;height:clamp(175px,19vw,340px);background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px var(--step));border-top:1px solid var(--line)}
 .columns button{position:relative;flex:1;min-width:0}
 .columns button:hover,.hotCol{background:var(--tint)}
 .columns i,.columns b,.columns small,.columns em,.columns u{position:absolute;left:50%;transform:translateX(-50%)}
@@ -48,7 +48,7 @@
 .wet1{background:light-dark(#86c7d7,#568992)}
 .wet2{background:light-dark(#2887ba,#70c3ea)}
 .wet3{background:light-dark(#5146a2,#b6a7ff)}
-.wet4{background:repeating-linear-gradient(45deg,transparent 0 2px,var(--muted) 2px 3px)}
+.wet4{background:color-mix(in srgb,var(--line) 33%,var(--panel));border-bottom:2px solid var(--line)}
 .spellRecords,.dayKey{display:flex;align-items:center;gap:1em 2em;flex-wrap:wrap}
 .spellRecords button{min-width:190px}
 .spellRecords strong{font-size:1.55em;color:var(--ink)}
@@ -81,3 +81,6 @@
  .rainPath text{font-size:19px}
  .plotReadout{min-height:3em}
 }
+
+.totals .coverage{flex-basis:100%;margin-top:1em;font-size:.86em;grid-column:1/-1}
+.periodCutoff{display:flex;align-items:center;gap:.45em;margin:.9em 0;cursor:pointer}

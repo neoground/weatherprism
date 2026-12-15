@@ -1,3 +1,4 @@
+import {geometry,inspect} from './traces'
 import {t as tr,num,sensorLabel,bearing} from './locale.ts'
 import {render} from 'preact'
 import {analyze, type Fact, type Report, type Event} from './analysis'
@@ -93,7 +94,7 @@ function trace(p:Props,key:string,partner?:string,bars=false){
   const locate=(event:PointerEvent|MouseEvent)=>{
     const rect=(event.currentTarget as SVGElement).getBoundingClientRect()
     const time=start+86400*(event.clientX-rect.left)/rect.width
-    return points.find(n=>d.times[n]>=time && d.times[n]-d.durations[n]<=time)
+    return inspect(d,d.series[key],points[0],i,time,bars?6*86400/rect.width:0)
   }
   return <div class="trace">
     <output/>
@@ -107,15 +108,15 @@ function trace(p:Props,key:string,partner?:string,bars=false){
       onClick={e=>{const n=locate(e);if(n!==undefined)p.jump(key,n)}}>
       {[0,100,200,300,400].map(u=><path d={'M'+u+' 3V78'} stroke="var(--line)" stroke-dasharray="3 4"/>)}
       <path d="M0 76H400" stroke="var(--line)"/>
-      {keys.map((k,j)=>points.map(n=>{
-        const v=d.series[k]?.[n],t=d.times[n],a=t-d.durations[n]
-        if(v==null || (bars&&a<start))return null
-        if(bars)return v>0?<rect x={x(a)} y={y(v)} height={76-y(v)} width={Math.max(.7,(x(t)-x(a))*.86)} fill={p.color('amount',v)}/>:<path d={`M${x(a)} 76H${x(t)}`} stroke="var(--trace)" stroke-width="2"/>
-        const prev=d.series[k][n-1]
+      {keys.map((k,j)=>{
+        const shape=geometry(d,points,d.series[k],x,y,bars?'bar':'line',400)
         const ink=j?'var(--muted)':'var(--trace)'
-        if(n===points[0] || a!==d.times[n-1] || prev==null)return <circle cx={x(t)} cy={y(v)} r="1.7" fill={ink}/>
-        return <path d={`M${x(a)} ${y(prev)}L${x(t)} ${y(v)}`} stroke={ink} stroke-width={j?1.4:2.2} stroke-linecap="round"/>
-      }))}
+        return <g key={k}>
+          {shape.bars&&<path d={shape.bars} fill={ink}/>}
+          {shape.range&&<path d={shape.range} stroke={ink} opacity=".45" stroke-width="2"/>}
+          {shape.line&&<path d={shape.line} fill="none" stroke={ink} stroke-width={j?1.4:2.2} stroke-linejoin="round" stroke-linecap="round"/>}
+        </g>
+      })}
     </svg>
     <div><small>−24 h</small><small>−12 h</small><small>{d.clock(end)}</small></div>
   </div>
@@ -138,7 +139,7 @@ function Rain(p:Props){
   const {rain,rainWindows}=p.analysis
   return <section class="rainDetail">
     <h3><button onClick={()=>p.jump('rain',p.selected)}>{tr("Precipitation")} ↗</button></h3>
-    <p>{rain.dry===null?tr("Interval amount unavailable"):rain.dry===0?tr("Wet interval"):(rain.lastWet<0?tr('At least')+' ':'')+duration(rain.dry)+' '+tr('without measured rain')}</p>
+    <p>{rain.dry===null?tr("Interval amount unavailable"):rain.dry===0?tr("Wet interval"):rain.lastWet<0?tr('No rain recorded for at least {time}',{time:duration(rain.dry)}):tr('{time} since last measured rain',{time:duration(rain.dry)})}</p>
     {trace(p,'rain',undefined,true)}
     <div class="deltas">{rainWindows.map((v,i)=><span>
       <small>{[1,6,24][i]} h{v.coverage<1?' · '+Math.floor(100*v.coverage)+'%':''}</small>

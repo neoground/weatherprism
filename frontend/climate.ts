@@ -67,6 +67,20 @@ export function indices(days:Day[],base=18,grow=10){
     tempDays:temps.length,rainDays:rain.length,wettest,peak,gust}
 }
 
+// Descriptive means allow partial coverage. A missing calendar day contributes
+// 24 h to the denominator only. Recorded days carry their real DST length.
+export function observedMean(days:Day[],expected:number,key:string){
+  let duration=0,weighted=0,span=(expected-days.length)*86400
+  for(const d of days){
+    span+=d.length
+    const v=d.values[key]
+    if(!v||v.crossing||!v.valid)continue
+    weighted+=v.weighted
+    duration+=v.valid
+  }
+  return duration && duration>=span*.75 ? weighted/duration : null
+}
+
 // Compare a selected complete window with earlier complete windows only.
 export function comparison(days:Day[],expected:number,key:string,amount:boolean){
   if(!expected||days.length!==expected)return null

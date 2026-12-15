@@ -138,7 +138,7 @@ def preferences(options, fields):
     for key in ("logo", "website"):
         if key in options:
             result[key] = address(options[key], key)
-    for key in ("compare", "almanac", "extended_almanac", "show_versions"):
+    for key in ("telemetry", "compare", "almanac", "extended_almanac", "show_versions"):
         if key in options:
             result[key] = flag(options[key], key)
     for n in (1, 2):

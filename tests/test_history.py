@@ -13,6 +13,14 @@ class RecentTests(unittest.TestCase):
                        options=dict(public_name="Test", time_zone="UTC", **config),
                        convert=lambda r, key, target: r[key])
 
+    def test_opt_in_station_fields(self):
+        rows = [dict(dateTime=60, interval=1, outTemp=8, txBatteryStatus=0, signal2=None, private=7)]
+        self.assertNotIn("txBatteryStatus", self.make(rows, ["outTemp"])["order"])
+        report = self.make(rows, ["outTemp"], telemetry="true")
+        self.assertEqual(report["order"], ["outTemp", "txBatteryStatus"])
+        self.assertEqual(report["series"]["txBatteryStatus"], [0])
+        self.assertEqual(report["sensors"]["txBatteryStatus"]["section"], "Station")
+
     def test_alignment(self):
         report = self.make([dict(dateTime=300, interval=5, rain=0, private=9),
                             dict(dateTime=900, interval=10, outTemp=-2.31, rain=float("nan"))])
