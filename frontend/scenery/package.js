@@ -16,7 +16,9 @@ export function resolveScene(input){
   const location=pack?.locations[input.location]
   if(!location)return
   const c=input.conditions
-  const wanted=c.snowDepth>0?'snowy-winter':c.season
+  const falling=c.snowAmount>0 || c.snowRate>0 || c.precipitation.phase==='snow possible'
+  const covered=c.snowDepth==null?falling:c.snowDepth>0
+  const wanted=covered?'snowy-winter':c.season
   const appearance=location.appearances[wanted]??location.appearances[pack.defaults.appearance]
   const light=({night:'night',twilight:'twilight'})[artLight(c.solarElevation)]||'day'
   return {...pack.defaults,...location.base,...appearance.base,...appearance.lights[light],light,grid:pack.grid}

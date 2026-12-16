@@ -1,8 +1,10 @@
-# Unreleased scenery refinements
+# Current handoff · 0.17.0
 
-Run npm run lab for manual location and lighting selection. The app rotates through three locations. See [scene authoring](scene-authoring.md) for updated timing, twilight and mascot behavior. Sky motion uses mirrored horizontal samples, water uses local wavelets, and only selected outer branches move. Flight uses discrete wing poses and remains a review item. No release version change.
+Local ZIP, DEB and RPM built with `bash scripts/packages.sh`. See [checksums](evidence/SHA256SUMS-0.17.0). Includes automatic rotation, longer artistic twilight, Robin flight, wind-driven lake reflections and nine snowy paintings. See [scene authoring](scene-authoring.md) for the development lab, snow selection and mapping. The 27 other paintings remain unprocessed. Masters stay outside Git.
 
-# Current handoff · 0.16.0
+Verified 32 Python tests, JS checks, WeeWX 5.6 SQLite extension lifecycle, package timestamps and payload parity. Chromium covered 18 variants, lab controls, visibility, static rendering and water movement with a stationary jetty. Reviewed snowy captures and windy lakeside. Native upgrades were not repeated. Review animation on low-power hardware and confirm artwork rights before public distribution.
+
+## Previous handoff · 0.16.0
 
 Robin’s Retreat is ready for snowless winter review. [Authoring and settings](scene-authoring.md) describe the three locations, nine illustrations, sprite derivation and shared Canvas renderer. Masters under reference/robins-retreat are ignored. Only derivatives ship. No detailed work on the other 36 paintings. Confirm rights for artwork and derived imagery before public distribution.
 

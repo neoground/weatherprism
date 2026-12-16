@@ -18,8 +18,11 @@ async function check(){
  })
  const rows=d.times.map((t,i)=>i).slice(-5)
  let i=0
- for(const loc of ['cottage','meadow','lakeside'])for(const light of ['day','twilight','night']){
-   const rate=[0,.3,13,3,0,0,16,2,0][i]
+ d.series.snowDepth=d.times.map(()=>0)
+ d.sensors.snowDepth={label:'Snow depth',unit:'mm',kind:'depth',digits:1}
+ d.order.push('snowDepth')
+ for(const snowy of [false,true])for(const loc of ['cottage','meadow','lakeside'])for(const light of ['day','twilight','night']){
+   const rate=[0,.3,13,3,0,0,16,2,0][i%9]
    const shift=10800*['cottage','meadow','lakeside'].indexOf(loc)
    d.times=d.times.map(t=>t-(d.times.at(-1)-1791720000)+shift)
    for(const j of rows){
@@ -28,14 +31,15 @@ async function check(){
      d.series.windDir[j]=255
      d.series.rainRate[j]=rate
      d.series.rain[j]=rate/6
-     d.series.outTemp[j]=i===3?-4:7
+     d.series.snowDepth[j]=snowy?45:0
+     d.series.outTemp[j]=snowy||i===3?-4:7
      d.series.dewpoint[j]=0
      if(i===4){d.series.windSpeed[j]=1;d.series.outHumidity[j]=98;d.series.dewpoint[j]=6.5}
    }
    files=[]
    if(i)await p.reload();else await p.goto(base+'#scene-view')
    await p.waitForSelector('#scene[data-running=true]')
-   assert(files.includes('rr-'+loc+'-winter-'+light+'.webp'))
+   assert(files.includes('rr-'+loc+(snowy?'-snowy-winter-':'-winter-')+light+'.webp'))
    assert.equal(files.length,2)
    await p.locator('#scene').screenshot({path:'dist/rr-'+i+'.jpg'})
    i++
@@ -53,7 +57,7 @@ async function check(){
    if(mode==='none')assert.equal(files.length,0)
  }
  assert.deepEqual(errors,[])
- console.log('Nine variants, lazy assets, motion and mode limits passed')
+ console.log('18 variants, lazy assets, motion and mode limits passed')
  }finally{await b.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1})

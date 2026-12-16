@@ -1,3 +1,4 @@
+import {lake} from './lake.js'
 // Local texture sampling in package coordinates. Both the painted source and
 // the moving destination stay inside the calibrated foreground exclusions.
 export function polygon(points){
@@ -18,7 +19,7 @@ function patch(image,grid,points,kind,phase){
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
   const x=Math.min(...xs),y=Math.min(...ys)
   const w=Math.max(...xs)-x,h=Math.max(...ys)-y
-  const factor=kind==='grass'?2:2.5
+  const factor=kind==='water'?1.65:kind==='grass'?2:2.5
   const mask=buffer(Math.ceil(w*factor),Math.ceil(h*factor))
   const texture=buffer(mask.canvas.width,mask.canvas.height)
   const work=buffer(mask.canvas.width,mask.canvas.height)
@@ -58,6 +59,7 @@ function patch(image,grid,points,kind,phase){
       ribbon.scale(-1,1)
     }
   }
+  const waves=kind==='water'?lake(texture,mask,work):null
   const paint=(ctx,t,wind)=>{
     const {speed,cross,gust}=wind
     const pulse=.5+.3*Math.sin(t*1.35+phase)+.2*Math.sin(t*2.7+phase*.31)
@@ -70,21 +72,7 @@ function patch(image,grid,points,kind,phase){
       work.drawImage(ribbon.canvas,u-2*W,0)
       work.drawImage(ribbon.canvas,u,0)
     }else if(kind==='water'){
-      // Independent, low relief wavelets. Preserve the underlying reflections.
-      const strength=.12+.65*force
-      for(let j=0;j<320;j++){
-        const depth=((j*137)%317)/317
-        const wave=t*(1.3+(j%9)*.14)+j
-        const v=depth*H+Math.sin(wave)*1.4
-        const u=(j*173%W)+cross*Math.sin(wave*.53)*5
-        const width=(6+j%24)*(.55+depth)
-        const height=1+depth*2
-        work.globalAlpha=strength*(.55+.45*Math.sin(wave))
-        work.drawImage(texture.canvas,u,v+2+force*3,width,height,u,v,width,height)
-        work.fillStyle=j%3?'#dceaff55':'#17263d66'
-        work.fillRect(u,v,width*.6,depth+.35)
-      }
-      work.globalAlpha=1
+      waves(t,wind,force)
     }else{
       const tree=kind==='tree'
       const direction=Math.abs(cross)<.25?.3:cross

@@ -1,6 +1,10 @@
 # WeatherPrism scenery · Robin’s Retreat
 
-The development package contains three snowless winter locations, each painted in daylight, twilight and night. All other seasons currently use the winter study. A snowy observation can produce falling snow without changing the painted ground.
+Robin’s Retreat includes 18 paintings across Cottage, Meadow and Lakeside, each with bare and snowy winter ground in daylight, twilight and night. Other seasons currently fall back to winter.
+
+At the selected scene time, positive `snowDepth` selects snow cover. Zero keeps bare ground even during snowfall. With depth unavailable, positive `snowAmount` (from `snow`), positive `snowRate` or the shared precipitation estimate `snow possible` selects snow cover. This illustrative fallback has no memory of earlier snowfall. Cold alone does not trigger it.
+
+In the lab choose `snowy-winter` for settled snow or try Heavy snow with ordinary winter selected to exercise automatic selection. Snow banks partly hide Robin’s feet. Wind can lift powder and rain splashes stay on mapped wet surfaces. [lake.js](../frontend/scenery/lake.js) refracts the painted reflections through overlapping waves, with shorter ripples in the distance. Wind and gusts modulate the waves independently of rain rings. Keep both sampling and drawing inside open water when adjusting the shoreline mask. Run `node tests/lake.cjs` after building the lab to compare calm and windy motion without rain.
 
 ## Enable the bundled scene
 
@@ -15,7 +19,7 @@ Merge these settings into your existing weewx.conf report, retaining its current
             scene_minutes = 30
 ```
 
-The same keys work under [WeatherPrism] in skin.conf. Cottage, Meadow and Lakeside rotate every three hours of archive time. The lab alone supports manual selection. Old scene_location settings are ignored. Artistic twilight spans −10° through +6° solar elevation without changing the scientific classification. Enable the station almanac for solar lighting. Unknown illumination uses the day illustration. Restart after upgrade and regenerate the named report. Check data/current.json and the ten WebP files in HTML_ROOT. The report generator publishes them on first run or when missing for enabled stations. Disabling scenes does not erase previously published files.
+The same keys work under [WeatherPrism] in skin.conf. Cottage, Meadow and Lakeside rotate every three hours of archive time. The lab alone supports manual selection. Old scene_location settings are ignored. Artistic twilight spans −10° through +6° solar elevation without changing the scientific classification. Enable the station almanac for solar lighting. Unknown illumination uses the day illustration. Restart after upgrade and regenerate the named report. Check data/current.json and the nineteen WebP files in HTML_ROOT. The report generator publishes them on first run or when missing for enabled stations. Disabling scenes does not erase previously published files.
 
 Preferences → Appearance offers the station's maximum mode and all lower modes. Animated permits static and none. Static permits none. None is the shipping default and accepts the legacy name off. Both the visitor's Reduced setting and system motion reduction cap animation at static. Stored choices are constrained again on each report. Compact layout suppresses the Overview scene. The dedicated view respects the mode limit.
 
@@ -35,9 +39,9 @@ Mount and presentation changes apply immediately. Timeline updates wait for 140 
 
 ## Asset production
 
-Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce only the initial nine 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
+Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce the eighteen 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. Snow-covered sources use snowy-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
 
-The normal build uses checked-in derivatives. It flattens unique WebP filenames for the WeeWX skin. The standalone preview embeds all ten as data URLs. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
+The normal build uses checked-in derivatives. It flattens unique WebP filenames for the WeeWX skin. The standalone preview embeds all nineteen as data URLs. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
 
 ## Component call and parameters
 
@@ -99,7 +103,7 @@ python scripts/build.py
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
-Open the modular preview and compare it with dist/WeatherPrism.html. With Playwright installed run `node tests/retreat.cjs` for nine weather captures and mode limits, then `node tests/scene.cjs` for replay and motion. Inspect both scene sizes, reduced motion, foreground boundaries and actual asset requests. Use `bash scripts/packages.sh` for release verification.
+Open the modular preview and compare it with dist/WeatherPrism.html. With Playwright installed run `node tests/retreat.cjs` for eighteen weather captures and mode limits, then `node tests/scene.cjs` for replay and motion. Inspect both scene sizes, reduced motion, foreground boundaries and actual asset requests. Use `bash scripts/packages.sh` for release verification.
 
 ## Interactive scenery lab
 

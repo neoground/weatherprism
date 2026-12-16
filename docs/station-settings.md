@@ -115,3 +115,7 @@ If the requested newest interval is rejected, the live report retains its previo
 ## Gust direction
 
 If the driver archives windGustDir, add it alongside windGust in the report's existing publish list. The orange compass marker shows the selected gust source. The past-hour peak uses the source recorded with the highest gust. Without that field the speed remains usable and no gust direction is inferred from windDir. Existing publication permissions are unchanged.
+
+## Snow cover in Robin’s Retreat
+
+Include `snowDepth` in `publish` if the station measures ground depth. A zero reading explicitly selects bare ground. When depth is missing the scene can use published `snow`, `snowRate` or the existing precipitation phase estimate. See [scene selection](scene-authoring.md) for limitations. No new sensor is published automatically.

@@ -7,8 +7,9 @@ export const random=n=>fraction(Math.sin(n*78.233+37.1)*43758.545)
 // Input uses only canonical values and the shared classifier's evidence.
 export function atmosphere(c,scene){
   const p=c.precipitation
-  const rain=p.detected===true
-  const snow=rain && p.phase==='snow possible'
+  const directSnow=c.snowRate>0||c.snowAmount>0
+  const rain=p.detected===true||directSnow
+  const snow=directSnow || (rain && p.phase==='snow possible')
   const mix=rain && p.phase==='mixed precipitation possible'
   const intensity=!rain?0:p.intensity==='heavy'?1:p.intensity==='moderate'?.6:p.rate>0 && p.rate<.5?.14:.32
   const speed=c.wind.speed??0,gust=c.wind.gust??speed
@@ -110,6 +111,19 @@ export function precipitation(ctx,scene,a,t,seed,animate){
     ctx.fillStyle=`rgba(220,230,255,${.24*Math.exp(-Math.pow((t%17-4)/.28,2))})`
     ctx.fillRect(0,0,w,h)
   }
+  if(scene.snowpack && animate && speed>3){
+    // Wind lifts fine powder along the foreground snow line.
+    ctx.save()
+    ctx.fillStyle=night?'#b0c5e1':'#fff'
+    for(let i=0;i<80;i++){
+      const u=fraction(t*.52+random(i))
+      const x=w*fraction(random(i+38)+u*cross*.18)
+      const y=h*(.88+.12*random(i+97))-(4+speed)*Math.sin(u*Math.PI)
+      ctx.globalAlpha=Math.min(.55,(speed-3)*.06)*Math.sin(Math.PI*u)
+      ctx.fillRect(x,y,1.3,.65)
+    }
+    ctx.restore()
+  }
   if(!intensity)return
   const count=Math.floor(105+intensity*830)
   const drift=cross*Math.min(1,speed/12)
@@ -137,7 +151,7 @@ export function precipitation(ctx,scene,a,t,seed,animate){
     }
   }
   ctx.globalAlpha=1
-  if(a.snow)return count
+  if(a.snow || (scene.snowpack && !scene.water && !scene.puddle))return count
   ctx.save()
   if(scene.water)ctx.clip(polygon(scene.water))
   ctx.strokeStyle='#c9e6ff'

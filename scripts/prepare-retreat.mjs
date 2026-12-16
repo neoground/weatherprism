@@ -7,12 +7,14 @@ mkdirSync(dest,{recursive:true})
 mkdirSync(root+'/mascots',{recursive:true})
 const convert=(args,input)=>execFileSync('convert',args,{input,maxBuffer:16000000})
 if(!process.argv.includes('--sprites-only'))for(const place of ['cottage','meadow','lakeside']){
-  const season=place==='lakeside'?'winter':'snowless-winter'
+  for(const appearance of ['winter','snowy-winter']){
+  const season=appearance==='snowy-winter'?appearance:place==='lakeside'?'winter':'snowless-winter'
   for(const light of ['day','twilight','night']){
-    convert([`${source}/${place}-${season}-${light}.webp`,'-resize','1536x864','-strip','-quality','79',`${dest}/rr-${place}-winter-${light}.webp`])
+    convert([`${source}/${place}-${season}-${light}.webp`,'-resize','1536x864','-strip','-quality','79',`${dest}/rr-${place}-${appearance}-${light}.webp`])
   }
 }
 
+}
 // Flood from outside each silhouette. Enclosed highlights remain opaque.
 // Remove white matte from the partially covered pixels at feather edges.
 const sheet=convert([source+'/robin-sprite.png','-depth','8','rgba:-'])

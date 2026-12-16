@@ -191,7 +191,7 @@ function classify(d:Report,i:number,rain:ReturnType<typeof precipitation>){
     wind:{speed,gust,from:speed===null||speed===0?null:get('windDir'),band:speed===null?null:speed===0?'calm':speed<3?'light':speed<8?'moderate':'strong'},
     temperature:temp,thermal:temp===null?null:temp<0?'freezing':temp<10?'cold':temp<20?'mild':temp<30?'warm':'hot',
     dewSpread:spread,fogPossible:fog,wetGroundPossible:rain.lastWet>=0 && d.times[i]-d.times[rain.lastWet]<=hour?true:null,
-    snowDepth:snow,lightningCount:get('lightning_strike_count')
+    snowDepth:snow,snowAmount:get('snow'),snowRate:get('snowRate'),lightningCount:get('lightning_strike_count')
   }
 }
 

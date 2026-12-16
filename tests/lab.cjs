@@ -22,7 +22,7 @@ async function test(){
   await p.click('#compare')
   await p.selectOption('#place','meadow')
   await p.selectOption('#light','night')
-  assert.match(await p.innerText('#status'),/meadow-winter-night/)
+  assert.match(await p.innerText('#status'),/meadow-snowy-winter-night/)
   await p.click('summary:text-is("Robin")')
   await p.selectOption('#pose','look')
   await p.selectOption('#anchor','2')

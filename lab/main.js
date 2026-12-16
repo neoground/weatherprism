@@ -98,7 +98,7 @@ async function render(){
  $('light').value=artLight(conditions.solarElevation)
  const input={packageId:pack.id,location:$('place').value,conditions,mode:paused?'static':'animated',timestamp:0,seed:n('seed')}
  const variant=resolveScene(input)
- $('status').textContent=[variant.asset.replace('.webp',''),conditions.season==='winter'?'':'Winter fallback',conditions.fogPossible?'Fog possible':''].filter(Boolean).join(' · ')
+ $('status').textContent=[variant.asset.replace('.webp',''),variant.snowpack?'Snow cover':conditions.season==='winter'?'':'Winter fallback',conditions.fogPossible?'Fog possible':''].filter(Boolean).join(' · ')
  $('json').textContent=JSON.stringify(input,null,2)
  overlay(variant)
  disabled.clear()
