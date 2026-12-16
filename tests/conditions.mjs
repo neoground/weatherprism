@@ -98,3 +98,28 @@ assert.equal(sceneIndex(minutes,59,60),0)
 minutes.times.splice(42,1)
 assert.equal(sceneIndex(minutes,52,30),42)
 assert.equal(sceneIndex(minutes,41,30),30)
+
+import {recentSnow} from '../frontend/scene-timing.ts'
+const cold=report({rain:[1,0,0],outTemp:[-2,0,1]},3600)
+assert.equal(recentSnow(cold,2),true)
+assert.equal(recentSnow({...cold,times:[0,3600,10800]},2),false)
+assert.equal(recentSnow(report({rain:[1,0,0],outTemp:[-1,2,2]},3600),2),false)
+assert.equal(recentSnow(report({rain:[1],outTemp:[-1],snowDepth:[0]}),0),false)
+assert.equal(recentSnow(report({outTemp:[-4,-3],rain:[0,0]}),1),false)
+assert(result(report({rain:[1],outTemp:[-1]})).facts.some(f=>f.type==='ice'))
+assert(result(report({outTemp:[1]})).facts.some(f=>f.type==='groundFrost'))
+
+// One painting interval with three distinct weather states.
+import {sceneTimeline} from '../frontend/scene-timing.ts'
+globalThis.document={documentElement:{lang:'en'}}
+const frames=[]
+const update=sceneTimeline((host,frame)=>frames.push(frame))
+const series=report({rain:[0,1,0],outTemp:[6,5,4],outHumidity:[50,60,99],dewpoint:[0,0,4],windSpeed:[2,2,1]},60)
+for(let i=0;i<3;i++){
+  update({hidden:false},series,i,30,{mode:'animated'})
+  await new Promise(resolve=>setTimeout(resolve,170))
+}
+assert.equal(new Set(frames.map(f=>f.timestamp)).size,1)
+assert.deepEqual(frames.map(f=>f.conditions.precipitation.detected),[false,true,false])
+assert.deepEqual(frames.map(f=>f.conditions.fogPossible),[false,false,true])
+delete globalThis.document

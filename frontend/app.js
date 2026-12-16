@@ -104,8 +104,14 @@ function apply(){
     try{localStorage.removeItem(storage)}catch{}
     options()
     render()
-    $('#pref-language').focus()
+    restoreSelect('pref-language')
   }
+}
+let keyboard=false
+document.addEventListener('keydown',()=>{keyboard=true},true)
+document.addEventListener('pointerdown',()=>{keyboard=false},true)
+function restoreSelect(id){
+  if(keyboard && !matchMedia('(pointer:coarse)').matches)$('#'+id)?.focus({preventScroll:true})
 }
 $('#options').onchange=e=>{
   const id=e.target.id,k=id.slice(5),v=e.target.value
@@ -116,13 +122,13 @@ $('#options').onchange=e=>{
   try{localStorage.setItem(storage,JSON.stringify(overrides))}catch{}
   apply()
   render()
-  $('#'+id).focus({preventScroll:true})
+  restoreSelect(id)
 }
 function summary(k) {
   const s=stats(d,k,dayRows())
   if(!s.count || ['direction','state','amount'].includes(kind(k))) return ''
   const pos=s.max>s.min?(val(k)-s.min)/(s.max-s.min)*100:50
-  return `<div class="range"><div><span>↓ ${fmt(k,s.min)} ${unit(k)} · ${d.clock(d.times[s.lo])}</span><span>↑ ${fmt(k,s.max)} ${unit(k)} · ${d.clock(d.times[s.hi])}</span></div>
+  return `<div class="range"><div><span>↓︎ ${fmt(k,s.min)} ${unit(k)} · ${d.clock(d.times[s.lo])}</span><span>↑︎ ${fmt(k,s.max)} ${unit(k)} · ${d.clock(d.times[s.hi])}</span></div>
   <div class="rail" style="background:linear-gradient(90deg,${color(kind(k),s.min)},${color(kind(k),s.max)})">${finite(val(k))?`<b style="left:${pos}%"></b>`:''}</div>
   <small>${tr('Observed range')} · ${d.label(stamp()-1)} ${tr('through selection')}</small></div>`
 }
@@ -143,7 +149,7 @@ function wind() {
   const gust=val('windGust')>0?val('windGustDir'):null
   const source=bearing(gust)
   const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
-  const label=val('windSpeed')===0?tr('Calm'):finite(dir)?`${tr('From')} ${bearing(dir)} · ${fmt('windDir',dir)}°`:tr('Direction unavailable')
+  const label=val('windSpeed')===0?tr('No wind detected'):finite(dir)?`${tr('From')} ${bearing(dir)} · ${fmt('windDir',dir)}°`:tr('Direction unavailable')
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
   ${keys.includes('windGust')?`<span class="gust">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
   ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)),source?gust:null)}</button>`
@@ -179,7 +185,7 @@ function instrument(k){
   const ids=recent(6),type=kind(k),s=stats(d,k,ids)
   let detail=trend(k)||tr('Recent 6 h')
   if(s.count && type==='amount')detail=tr('Recent 6 h')+' · Σ '+fmt(k,s.sum)+' '+unit(k)
-  if(s.count && ['wind','solar','uv','rate'].includes(type))detail=tr('Recent 6 h')+' · ↑ '+fmt(k,s.max)+' '+unit(k)
+  if(s.count && ['wind','solar','uv','rate'].includes(type))detail=tr('Recent 6 h')+' · ↑︎ '+fmt(k,s.max)+' '+unit(k)
   const humidity=type==='humidity' && finite(val(k))?`<span class="humidityBar"><i style="width:${Math.min(100,Math.max(0,val(k)))}%;background:${color(type,val(k))}"></i></span>`:''
   return `<button class="instrument" data-key="${k}" aria-pressed="${metric===k}">
     <span>${icon(kind(k))} ${title(k)}</span><strong>${reading(k)}</strong>
@@ -207,6 +213,7 @@ function downloadPeriod(key,points,format){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
+const replayIcon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14l4-4M9 8l2-2a5 5 0 0 1 7 7l-2 2M15 16l-2 2a5 5 0 0 1-7-7l2-2"/></svg>'
 function replayLink(view=page){
   const params=new URLSearchParams({at:String(stamp()),sensor:metric,hours:String(hours)})
   if(compare)params.set('compare','1')
@@ -224,18 +231,18 @@ function chart(){
   const end=Math.min(d.times.at(-1),Math.max(stamp()+hours*1800,d.times[0]+hours*3600))
   const points=d.times.flatMap((t,i)=>t>end-hours*3600 && t<=end?[i]:[])
   const s=stats(d,k,points)
-  const extreme=(i,v)=>`<button class="extreme" data-index="${i}" title="${date(d.times[i],d.timeZone,'full')}"><b style="color:${color(kind(k),v)}">${fmt(k,v)}</b> · ${d.clock(d.times[i])}</button>`
+  const extreme=(i,v)=>`<button class="extreme" data-index="${i}" title="${date(d.times[i],d.timeZone,'full')}"><b style="color:${color(kind(k),v)}">${fmt(k,v)} ${unit(k)}</b> · ${d.clock(d.times[i])}</button>`
   const info=!s.count?tr('No valid readings'):kind(k)==='amount'?`${tr('Observed sum')} ${fmt(k,s.sum)} ${unit(k)}`:
     ['direction','state'].includes(kind(k))?tr('Individual observations'):
-    `${tr('Low')} ${extreme(s.lo,s.min)} · ${tr('High')} ${extreme(s.hi,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; ${tr('Mean')} ${fmt(k,s.mean)}`} ${unit(k)}`
+    `${tr('Low')} ${extreme(s.lo,s.min)} · ${tr('High')} ${extreme(s.hi,s.max)}${['scalar','technical'].includes(kind(k))?'':` &nbsp; · &nbsp; ${tr('Mean')} ${fmt(k,s.mean)} ${unit(k)}`}`
   $('#chart').innerHTML=`<div class="chartHead">${pick(tr('Chart'),'metric',keys.filter(k=>d.sensors[k].section!=='Station'||k===metric).map(k=>[k,sensorLabel(d.sensors[k])]),k)}
     <div>${[3,24,72,168].map(h=>`<button data-hours="${h}" aria-pressed="${hours===h}">${h<48?h+'h':h/24+'d'}</button>`).join('')}</div></div>
     <div class="legend">${reading(k)}<span>${time(selected)}</span>
     ${pair?`<label><input id="compare" type="checkbox" ${compare?'checked':''}> ${title(partner)} ${compare?fmt(partner,val(partner))+' '+unit(partner):''}</label>`:''}</div>
     <div id="graphic"></div>
     <div class="stats"><div>${info}</div> <span>${num(s.count)}/${num(points.length)} ${tr('samples · plotted period')}</span></div>
-    <div class="exports"><a id="permalink" href="${esc(link)}" title="${tr('Bookmark this exact observation or copy its link')}">${tr('Replay link')}</a>${tr(prefs.downloads==='display'?'Downloads':'Canonical units')} · ${esc(exportScale(d.sensors[k]).unit)}
-    <button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button></div>
+    <div class="exports"><a id="permalink" href="${esc(link)}" title="${tr('Bookmark this exact observation or copy its link')}" aria-label="${tr('Replay link')}">${replayIcon}</a>${tr(prefs.downloads==='display'?'Downloads':'Canonical units')} · ${esc(exportScale(d.sensors[k]).unit)}
+    <button data-export="csv">CSV ↓︎</button><button data-export="json">JSON ↓︎</button></div>
     <details><summary>${tr('Observation table')}</summary><div class="scroll"></div></details>`
   for(const button of document.querySelectorAll('[data-export]'))
     button.onclick=()=>downloadPeriod(k,points,button.dataset.export)
@@ -284,7 +291,7 @@ function chart(){
     svg.onpointerleave=()=>{inspected=null;guide.hidden=true;tip.textContent=''}
     svg.onclick=e=>{const i=nearest(e);if(i!==undefined)seek(i)}
   }
-  $('#metric').onchange=e=>{metric=e.target.value;render();$('#metric').focus()}
+  $('#metric').onchange=e=>{metric=e.target.value;render();restoreSelect('metric')}
   if(pair) $('#compare').onchange=e=>{compare=e.target.checked;chart();$('#compare').focus()}
   const details=$('#chart details')
   details.ontoggle=()=>{
@@ -356,7 +363,7 @@ function station(){
     return `<tr><td><button data-key="${k}">${icon(kind(k))} ${title(k)}</button><small>${esc(k)}</small></td>
       <td>${reading(k)}${constant?`<small>${tr('Unchanged')} · ${hours(flat)}</small>`:''}</td>
       <td>${plot(d,k,window)}</td><td>${num(count)} / ${num(selected+1)}<small>${hours(valid)}</small></td>
-      <td>${last===null?tr('Unavailable'):last===stamp()?d.clock(last):date(last,d.timeZone,'full')}</td></tr>`
+      <td>${last===null?tr('Unavailable'):d.day(last)===d.day(stamp())?d.clock(last):date(last,d.timeZone,'full')}</td></tr>`
   }).join('')
   return `<section class="sheet telemetry"><h2>${tr('Station & telemetry')}</h2>
   <p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr(d.preferences.publish_minutes===5?'min published interval':'min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(selected+1)} ${tr('intervals')}</p>
@@ -478,9 +485,11 @@ function render(){
     scene.removeAttribute('href')
     scene.removeAttribute('aria-label')
     $('#sceneBack').href=follow?'#overview':replayLink('overview')
-    $('#sceneBack').textContent='← '+tr('Overview')
+    $('#sceneBack').textContent='←︎ '+tr('Overview')
     $('#sceneReplay').href=replayLink()
-    $('#sceneReplay').textContent=tr('Replay link')
+    $('#sceneReplay').innerHTML=replayIcon
+    $('#sceneReplay').title=tr('Replay link')
+    $('#sceneReplay').setAttribute('aria-label',tr('Replay link'))
     const hash=follow?'#scene-view':replayLink()
     if(location.hash!==hash)history.replaceState(history.state,'',hash)
   }else if(overview){
@@ -517,7 +526,7 @@ function render(){
   observationStatus()
   const w=$('#workspace')
   $('#sky').hidden=!d.sky || (!overview && page!=='almanac')
-  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview,d.timeZone,d.ephemeris)
+  if(!$('#sky').hidden)showSky($('#sky'),d.sky,selected,stamp(),d.clock,!overview,d.timeZone,d.ephemeris,!$('#skyLink').hidden)
   $('#atlas').hidden=!atlas
   if(large){
     w.replaceChildren()
@@ -526,13 +535,13 @@ function render(){
     $('#status').textContent=[d.demo?tr('Synthetic station'):null,tr('Station history'),d.timeZone].filter(Boolean).join(' · ')
     const iso=new Intl.DateTimeFormat('sv-SE',{timeZone:d.timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
     const recent=Object.fromEntries(d.times.map((t,i)=>[iso.format((t-1)*1000),i]))
-    mountAtlas($('#atlas'),{archive:d.archive,embedded:d.embeddedYears,climate:page==='climate',
+    mountAtlas($('#atlas'),{recover:archiveRecovery(d),archive:d.archive,embedded:d.embeddedYears,climate:page==='climate',
       temp:prefs.temperature,speed:prefs.speed,station:d.station,zone:d.timeZone,demo:d.demo,recent,color})
   }else if(page==='almanac'){
     w.innerHTML=`<h2>${d.day(stamp())} · ${d.clock(stamp())}</h2><p>${tr('Computed positions · station time · full local day')}</p>`
   }else if(page==='archive'){
     w.innerHTML=archive()
-    $('#archiveKey').onchange=e=>{metric=e.target.value;render();$('#archiveKey').focus()}
+    $('#archiveKey').onchange=e=>{metric=e.target.value;render();restoreSelect('archiveKey')}
   }else if(page==='station') w.innerHTML=station()
   else {
     const visible=keys.filter(k=>d.sensors[k].section!=='Station')
@@ -669,6 +678,21 @@ function paused(){
   return document.hidden || playing || !follow || $('dialog').open
 }
 let lastContent,retryTimer,wakeTimer
+function archiveRecovery(report){
+  const original=report.archive
+  return async()=>{
+    if(!hosted || d!==report || d.archive!==original)return false
+    const response=await fetch('./data/current.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+    if(!response.ok)return false
+    const latest=await response.json()
+    if(d!==report || d.archive!==original || latest.station!==d.station || latest.timeZone!==d.timeZone ||
+       !latest.archive?.years || JSON.stringify(latest.archive.years)===JSON.stringify(original.years) ||
+       JSON.stringify(latest.archive.sensors)!==JSON.stringify(original.sensors))return false
+    d.archive=latest.archive
+    if(page==='archive'||page==='climate')render()
+    return true
+  }
+}
 function refresh(){
   if(hosted && !paused())load()
 }

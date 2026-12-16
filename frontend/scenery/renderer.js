@@ -21,6 +21,7 @@ export function createRenderer(host,tools){
   stage.append(canvas)
   host.replaceChildren(stage)
   let generation=0,background,variant,input,weather,layers=[],sheet,spriteFile
+  let cropBottom=315,cropLeft=0,cropRight=560
   let visible=false,frame=0,last=0,clock=0
   function draw(){
     if(!ctx||!background||!canvas.width)return
@@ -34,8 +35,13 @@ export function createRenderer(host,tools){
     if(!tools?.disabled.has("celestial"))skyLight(ctx,variant,input.conditions,weather,t)
 
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
-      const anchor=variant.anchors[Math.abs(input.seed)%variant.anchors.length]
-      paintCharacter(ctx,characters[variant.mascot],sheet,anchor,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
+      const anchors=variant.anchors
+      const first=Math.abs(input.seed)%anchors.length
+      // Keep feet and the full hop path in the visible cover rectangle.
+      const anchor=anchors[first]
+      const safe=([x,y,size])=>y+8<cropBottom && x-size*1.35>cropLeft && x+size*1.35<cropRight
+      const perch=safe(anchor)?anchor:anchors.find(safe)??anchor
+      paintCharacter(ctx,characters[variant.mascot],sheet,perch,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
     localEffects(ctx,variant,weather,t)
     const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,weather,t,input.seed,animate)
@@ -45,11 +51,16 @@ export function createRenderer(host,tools){
     if(!background)return
     const [w,h]=variant.grid
     const width=Math.min(1536,Math.ceil(Math.max(host.clientWidth,host.clientHeight*w/h)*Math.min(devicePixelRatio,1.5)))
+    const scale=Math.max(host.clientWidth/w,host.clientHeight/h)
+    if(!scale)return
+    cropBottom=h-(h-host.clientHeight/scale)*.4
+    cropLeft=(w-host.clientWidth/scale)*.55
+    cropRight=cropLeft+host.clientWidth/scale
     if(width && width!==canvas.width){
       canvas.width=width
       canvas.height=Math.round(width*h/w)
-      draw()
     }
+    draw()
   }
   function tick(now){
     if(!last)last=now
@@ -110,7 +121,6 @@ export function createRenderer(host,tools){
       if(next.mode==='static'||!ctx)layers=[]
       else if(changed||!layers.length)layers=prepareSurfaces(image,scene)
       resize()
-      draw()
       sync()
     }catch(error){
       if(token!==generation)return

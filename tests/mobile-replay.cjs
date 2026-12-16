@@ -1,0 +1,26 @@
+const launch=require('./launch.cjs')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+async function check(){
+ const b=await launch()
+ try{
+  const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  p.setDefaultTimeout(8000)
+  await p.goto(pathToFileURL('dist/WeatherPrism.html').href)
+  await p.click('#dates button:nth-child(2)')
+  await p.waitForSelector('.astroSoon')
+  await p.locator('#sky').screenshot({path:'dist/upcoming-mobile.png'})
+  await p.click('a.lunar')
+  await p.waitForSelector('.skyDetails')
+  await p.click('nav a[href="#overview"]')
+  await p.selectOption('#metric','barometer')
+  assert.equal(await p.inputValue('#metric'),'barometer')
+  assert.equal(await p.evaluate(()=>document.activeElement.id==='metric'),false)
+  assert.equal(await p.isVisible('#permalink'),false)
+  await p.click('#settings')
+  await p.selectOption('#pref-language','de')
+  assert.equal(await p.evaluate(()=>document.activeElement.id==='pref-language'),false)
+  console.log('Mobile moon, chart, settings and replay controls passed')
+ }finally{await b.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1})

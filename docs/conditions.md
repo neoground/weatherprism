@@ -19,7 +19,7 @@ From Overview or Observations, choose a briefing item to open the corresponding 
 
 ## Scene inputs and inference limits
 
-[WeatherScene](scene-authoring.md) receives the scene anchor timestamp, rendering options and conditions calculated through that anchor. Briefings and measurements follow the actual selection. A missing dimension is null. Robin’s Retreat illustrates selected conditions with weather effects on snowless winter paintings.
+[WeatherScene](scene-authoring.md) receives the scene anchor timestamp, rendering options and conditions calculated through the selected reading. Briefings and measurements follow the actual selection. A missing dimension is null. Robin’s Retreat illustrates selected conditions with weather effects on both winter sets.
 
 - The sky estimate requires computed solar altitude of at least 10°, measured irradiance and modeled maxSolarRad of at least 120 W/m² for the reference. At least two contiguous eligible intervals are required within the trailing 30 minutes. Ratio of duration-weighted measured to modeled energy at or above 0.80 suggests mostly clear conditions, at or below 0.35 suggests cloudy, and intermediate results suggest partial cloud. Shading, aerosols and calibration can bias this proxy. Nighttime darkness never implies clear skies.
 - A positive rain amount or rate supplies precipitation evidence. Wet-bulb temperature is preferred over outdoor temperature. At or below 0°C snow is possible, above 0 through 2°C mixed precipitation is possible, and above 2°C rain is likely. Gauges can lag precipitation and these thresholds cannot determine phase reliably. Rate bands use 2.5 and 10 mm/h as illustrative boundaries. A positive amount in the preceding hour suggests possible wet ground. Snow depth and lightning counts require separately published observations.
@@ -42,6 +42,12 @@ The hero compass shows the current source, recent directions and an optional ora
 
 ### Scene readings and replay
 
-The expanded view sums observed rain amounts in complete intervals wholly inside the preceding six hours. Coverage below six hours is labelled partial. An empty set gives an unavailable reading. Rain animation still uses the scene snapshot. The dry summary rounds down to whole hours and switches to whole days after 48 hours.
+The expanded view sums observed rain amounts in complete intervals wholly inside the preceding six hours. Coverage below six hours is labelled partial. An empty set gives an unavailable reading. Rain animation responds to precipitation evidence at the cursor. A six-hour accumulation alone never implies current rain. The dry summary rounds down to whole hours and switches to whole days after 48 hours.
 
 Day labels seek the available interval end nearest station-local noon. Previous and next aim five minutes away, advancing at least one observation. Shift-click or use the slider arrow keys for one record. Playback targets 15 minutes per tick. Both controls follow actual timestamps without interpolation.
+
+### Cold-weather and astronomy notes
+
+From 0 to 2 °C the brief can flag possible ground frost. Below zero it reports the measured air condition. At or below zero with current precipitation or a wet interval in the past hour it can flag possible ice on wet surfaces. These are descriptive cues, with no measurement of road temperature or confirmation of ice. Zero wind means no wind detected. The brief describes positive speeds below 0.5 m/s as a very light breeze.
+
+Solar journey and Almanac highlight new and full moons, solstices and equinoxes in the next seven days relative to the selected reading if supplied by the station. The moon links to Almanac only when enabled.

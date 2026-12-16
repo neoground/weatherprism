@@ -230,7 +230,11 @@ export function analyze(d:Report,i:number){
   const uv=reading(d,'UV',i)
   if(uv!==null && uv>=6)facts.push({type:'uv',key:'UV',value:uv,at:i,rank:74})
   if(wind.gust.high!==null && wind.gust.high>=10)facts.push({type:'gust',key:'windGust',value:wind.gust.high,at:wind.gust.peak,rank:78})
-  if(conditions.temperature!==null && conditions.temperature<0)facts.push({type:'frost',key:'outTemp',value:conditions.temperature,at:i,rank:76})
+  if(conditions.temperature!==null && conditions.temperature<=2){
+    const type=conditions.temperature<=0 && (conditions.wetGroundPossible || conditions.precipitation.detected)
+      ?'ice':conditions.temperature<0?'frost':'groundFrost'
+    facts.push({type,key:'outTemp',value:conditions.temperature,at:i,rank:type==='ice'?96:76})
+  }
   const pressureKey=deltas.barometer?.[3]?'barometer':deltas.pressure?.[3]?'pressure':
     reading(d,'barometer',i)!==null || !d.order.includes('pressure')?'barometer':'pressure'
   return {conditions,wind,rain,deltas,pressureKey,pressure:tendency(d,pressureKey,i),uv,facts:facts.sort((a,b)=>b.rank-a.rank).slice(0,3),

@@ -99,11 +99,11 @@ export function ClimateLens({all,years,channel,sensor,zone,open,year,month,selec
         <option value="0">{tr('Year to last observation')}</option>
         {months().map((m,i)=><option value={i+1} disabled={i+1>Number(finalDay.slice(5,7))}>{m}</option>)}</select>
       <button onClick={()=>{setBalance(18);setGrowth(10);location.hash='climate'}}>{tr('Reset explorer')}</button>
-      <button onClick={()=>open(year,month,channel)}>{tr('Inspect archive')} →</button></div>
+      <button onClick={()=>open(year,month,channel)}>{tr('Inspect archive')} →︎</button></div>
     <p>{tr('Through')} {isoDay(new Date(windowFor(year,month,last).stop-86400000).toISOString().slice(0,10))} · {tr('Each index uses complete days only.')}</p>
     <div class="lensGrid">
     <section><h3>{sensorLabel(sensor)} · {amount?tr('Sum'):tr('Weighted mean')} ({chart.unit})</h3>
-      <div class="yearBars">{series.map(s=><button aria-pressed={year===s.y} onClick={()=>choose(s.y)}>
+      <div class="yearBars">{[...series].reverse().map(s=><button aria-pressed={year===s.y} onClick={()=>choose(s.y)}>
         {s.y}<i>{s.value!==null&&<u style={{left:pos(Math.min(0,s.value)),width:posWidth(s.value,low,high)}}/>}
         {ref!==null&&<em style={{left:pos(ref)}}/>}</i>
         <b>{s.value===null?'—':chart.format(s.value)+(s.partial?'*':'')}</b></button>)}</div>

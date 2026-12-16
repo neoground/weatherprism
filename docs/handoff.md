@@ -1,4 +1,10 @@
-# Current handoff · 0.17.2
+# Current handoff · 0.17.3
+
+Local [release checksums](evidence/SHA256SUMS-0.17.3). Archive and climate recovery can renew an expired year reference during replay. See [climate](climate.md), [scenery](scene-authoring.md) and [briefing](conditions.md) for updated controls, effect timing and visual snow memory.
+
+Package workflow, 32 Python tests, JavaScript checks, WeeWX fixture lifecycle, Chromium scene replay and 18 variants passed. Chromium and Playwright WebKit both recovered simulated retired year files in both views. WebKit mobile emulation passed the astronomy and select-focus checks in tests/mobile-replay.cjs. Physical iOS picker behavior and native package upgrades remain unverified. No deployment.
+
+## Previous handoff · 0.17.2
 
 Local [release checksums](evidence/SHA256SUMS-0.17.2). The wind input now follows the cursor independently of the scene anchor. Directional rain, quieter feeder movement, broad sky lighting and sharper foreground patches apply to both winter sets. See [scene authoring](scene-authoring.md) for limitations and [conditions](conditions.md) for noon navigation, replay speed, dry summaries and six-hour precipitation.
 

@@ -8,7 +8,7 @@ const pad=(n:number)=>String(n).padStart(2,'0')
 function RecordLine({run,label,open}:{run?:Spell;label:string;open:Props['open']}){
   if(!run)return <div>{label} · {tr("unavailable")}</div>
   return <button onClick={()=>open(run.first.slice(0,4),Number(run.first.slice(5,7)),'rain')}>
-    <span>{label} ↗</span>
+    <span>{label} ↗︎</span>
     <strong>{run.days} <small>{run.days===1?tr("day"):tr("days")} · {rainScale().format(run.sum)} {rainScale().unit}</small></strong>
     <small>{isoDay(run.first)} – {isoDay(run.last)}</small>
   </button>

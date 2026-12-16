@@ -361,7 +361,8 @@ header{padding-top:env(safe-area-inset-top)}
 .byline{gap:2px 12px;padding-block:.72em}
 #scene{display:block;color:white;text-decoration:none}
 #scene[href]:focus-visible{outline-offset:-4px}
-#scene[href]::before{content:'↗';position:absolute;z-index:1;right:12px;top:12px;background:#102839ab;border:1px solid #ffffff66;border-radius:50%;width:30px;text-align:center;line-height:30px;font-size:1.15em}
+#scene[href]::before{content:'';height:30px;position:absolute;z-index:1;right:12px;top:12px;background:#102839ab;border:1px solid #ffffff66;border-radius:50%;width:30px;text-align:center;line-height:30px;font-size:1.15em}
+#scene[href]::after{content:'';position:absolute;z-index:2;right:20px;top:20px;width:15px;height:15px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M3 13 13 3M5 3h8v8'/%3E%3C/svg%3E")}
 #scene[href]:hover::before{background:#102839}
 @media(min-width:1251px){
  main:not(.immersive) #hero #scene{align-self:stretch;max-height:none;aspect-ratio:auto}
@@ -408,3 +409,9 @@ header{padding-top:env(safe-area-inset-top)}
  .immersive #conditions .value{font-size:1.35rem}
 }
 .byline:has(+ #identity:not([hidden])){padding-bottom:.12em}
+
+.astroSoon{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.45em 2em;border-top:1px solid var(--line);padding-top:.75em;color:var(--muted)}
+.astroSoon b,a.lunar:hover h2{color:var(--accent)}
+a.lunar{color:inherit;text-decoration:none}
+#sceneReplay,#permalink{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px}
+@media(max-width:760px){#sceneReplay,#permalink{display:none}}

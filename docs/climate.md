@@ -37,3 +37,11 @@ Reset explorer restores the latest year, year-to-date window, default channel an
 Year bars default to calendar years. Completed years span 365 or 366 days. The current year ends at the indicated cutoff. Matching that cutoff across years can give different day counts around leap years. Recorded extrema describe available readings, so gaps can hide a more extreme event.
 
 The monthly temperature grid, annual curve and year bars accept duration-weighted descriptive means with at least 75% valid time in the displayed window. An asterisk flags partial results. The denominator for coverage includes 24 hours per absent date and actual civil lengths for known dates. Boundary-crossing summaries are excluded. The mean divides by valid time only. This display threshold is a project choice and cannot correct seasonal or time-of-day sampling bias. Reference comparisons and rainfall totals still require complete coverage. Faint marks on the rain calendar distinguish gaps from measured zero.
+
+## Archive recovery and descriptive grids in 0.17.3
+
+A paused replay can retain a year filename that publication has retired. After the ordinary file retry fails, fetch current.json without cache. Accept a changed year index only for the same station, zone and archive sensor configuration. Keep the recent timeline and selection. Load the new content-addressed year with the usual integrity checks. An unchanged index or incompatible publication still reports failure. Reproduce with `node tests/replay-archive.cjs`.
+
+The climate year bars and monthly grid start with the latest year. Select observed minimum or maximum alongside the existing mean. Amounts use the lowest or highest complete daily sum since the archive lacks interval extrema for amounts. Asterisks flag partial months. These are descriptive values and do not change comparison thresholds.
+
+Accumulated rainfall adds observed amounts without extrapolation. Break the line for absent days. Dot only the affected segment when daily coverage falls below 95% or an interval crosses the boundary. Show duration coverage beside partial totals, counting absent days as 24 hours where no local-day metadata exists. This percentage can therefore be approximate across DST gaps.

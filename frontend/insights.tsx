@@ -44,6 +44,8 @@ function describe(p:Props,f:Fact){
       ?tr('For at least {days} days',{days:Math.floor(f.value/86400)})
       :tr('For at least {hours} hours',{hours:Math.floor(f.value/3600)})]
     case 'fog':return [tr("Fog possible"),tr('Dew point spread')+' '+display(p,'dewpoint',f.value,true)+' · '+tr('light wind')]
+    case 'ice':return [tr('Ice possible on wet surfaces'),value+' · '+tr('Recent precipitation')]
+    case 'groundFrost':return [tr('Ground frost possible'),value+' · '+tr('Air temperature')]
     case 'frost':return [tr("Air below freezing"),value+' · '+tr('outdoor sensor')]
     case 'lightning':return [tr("Lightning detected"),f.value+' '+tr('strikes in interval')]
     case 'uv':return [tr('UV index')+' · '+uvBand(f.value),value+' · '+tr('selected reading')]
@@ -56,14 +58,14 @@ function Brief(p:Props){
   const sky=c.sky?tr('Estimated')+' '+tr(c.sky):null
   const wet=c.precipitation
   const state=wet.detected?wet.phase?tr(wet.phase):tr('Precipitation recorded'):c.fogPossible?tr("Fog possible"):sky
-  const context=[c.illumination?tr(c.illumination):null,state,c.wind.band?tr(c.wind.band+' wind'):null].filter(Boolean).join(' · ')
+  const context=[c.illumination?tr(c.illumination):null,state,c.wind.speed===0?tr('No wind detected'):c.wind.speed!==null && c.wind.speed<.5?tr('Very light breeze'):c.wind.band?tr(c.wind.band+' wind'):null].filter(Boolean).join(' · ')
   if(!facts.length && !context)return null
   return <div class="brief">
     {context && <a href="#evidence" onClick={e=>{
       e.preventDefault()
       const details=document.querySelector<HTMLDetailsElement>('#evidence')
       if(details){details.open=true;details.focus();details.scrollIntoView({block:'nearest'})}
-    }}><small>{tr("At this observation")}</small><span>{capital(context)} ↘</span></a>}
+    }}><small>{tr("At this observation")}</small><span>{capital(context)} ↘︎</span></a>}
     {facts.map(f=>{
       const [headline,detail]=describe(p,f)
       return <button key={f.key+f.type} onClick={()=>p.jump(f.key,p.selected)}>
@@ -131,19 +133,19 @@ function EventRow({p,event:e}:{p:Props;event:Event}){
   const d=p.data
   const start=d.times[e.start]-d.durations[e.start]
   return <div class="eventRow">
-    <button onClick={()=>p.jump('rain',e.start)}>{d.label(start)} · {d.clock(start)} ↗<small>{e.startKnown?tr("First wet interval"):tr("Partial start")}</small></button>
+    <button onClick={()=>p.jump('rain',e.start)}>{d.label(start)} · {d.clock(start)} ↗︎<small>{e.startKnown?tr("First wet interval"):tr("Partial start")}</small></button>
     <span>{duration(d.times[e.last]-start)}<small>{e.status==='recent'?tr("Open"):tr(capital(e.status))}</small></span>
     <span>{display(p,'rain',e.sum)}<small>{tr("Observed amount")}</small></span>
     {e.peakRate===null?<span>—<small>{tr("Rate unavailable")}</small></span>:
-      <button onClick={()=>p.jump('rainRate',e.peak)}>{display(p,'rainRate',e.peakRate)} ↗<small>{tr("Peak rate")} · {d.clock(d.times[e.peak])}</small></button>}
-    <button class="replayWet" onClick={()=>p.jump('rain',e.last)}>{tr("Replay")} ↗<small>{tr("Last wet")} · {d.clock(d.times[e.last])}</small></button>
+      <button onClick={()=>p.jump('rainRate',e.peak)}>{display(p,'rainRate',e.peakRate)} ↗︎<small>{tr("Peak rate")} · {d.clock(d.times[e.peak])}</small></button>}
+    <button class="replayWet" onClick={()=>p.jump('rain',e.last)}>{tr("Replay")} ↗︎<small>{tr("Last wet")} · {d.clock(d.times[e.last])}</small></button>
   </div>
 }
 
 function Rain(p:Props){
   const {rain,rainWindows}=p.analysis
   return <section class="rainDetail">
-    <h3><button onClick={()=>p.jump('rain',p.selected)}>{tr("Precipitation")} ↗</button></h3>
+    <h3><button onClick={()=>p.jump('rain',p.selected)}>{tr("Precipitation")} ↗︎</button></h3>
     <p>{rain.dry===null?tr("Interval amount unavailable"):rain.dry===0?tr("Wet interval"):rain.lastWet<0?tr('No rain recorded for at least {time}',{time:duration(rain.dry)}):tr('{time} since last measured rain',{time:duration(rain.dry)})}</p>
     {trace(p,'rain',undefined,true)}
     <div class="deltas">{rainWindows.map((v,i)=><span>
@@ -154,7 +156,7 @@ function Rain(p:Props){
       const log=document.querySelector<HTMLDetailsElement>('.eventList')!
       log.open=true
       log.querySelector('summary')?.focus()
-    }}>{rain.events.length===1?tr('Inspect one event'):tr('Inspect {n} rain events',{n:rain.events.length})} ↘</button>}
+    }}>{rain.events.length===1?tr('Inspect one event'):tr('Inspect {n} rain events',{n:rain.events.length})} ↘︎</button>}
   </section>
 }
 
@@ -166,7 +168,7 @@ function Wind(p:Props){
   const source=wind.gust.high && peak>=0?bearing(p.data.series.windGustDir?.[peak]??NaN):''
   const values=[wind.mean.mean,wind.mean.high,wind.gust.high]
   const max=Math.max(...values.map(v=>v??0),.1)
-  return <section class="windDetail"><h3><button onClick={()=>p.jump('windSpeed',p.selected)}>{tr("Wind structure")} ↗</button></h3>
+  return <section class="windDetail"><h3><button onClick={()=>p.jump('windSpeed',p.selected)}>{tr("Wind structure")} ↗︎</button></h3>
     <p>{tr("Past hour")} · {duration(wind.mean.seconds)} {tr("with speed readings")}</p>
     <div class="windBars">{values.map((v,i)=><div>
       <span>{[tr("Mean speed"),tr("Peak speed"),tr("Peak gust")][i]}</span><b>{i===2 && source && <span class="gust">{source} · </span>}{display(p,i===2?'windGust':'windSpeed',v)}</b>
@@ -185,7 +187,7 @@ function Solar(p:Props){
   const {sun,uv,conditions:c}=p.analysis
   const rad=p.data.order.includes('radiation')
   const reference=rad&&p.data.order.includes('maxSolarRad')
-  return <section class="solarDetail"><h3><button onClick={()=>p.jump(rad?'radiation':'UV',p.selected)}>{tr("Solar exposure")} ↗</button></h3>
+  return <section class="solarDetail"><h3><button onClick={()=>p.jump(rad?'radiation':'UV',p.selected)}>{tr("Solar exposure")} ↗︎</button></h3>
     <p>{reference?tr("Irradiance · grey shows the clear-sky model"):rad?tr("Measured irradiance · past 24 h"):tr("UV index · past 24 h")}</p>
     {trace(p,rad?'radiation':'UV',reference?'maxSolarRad':undefined)}
     {rad && <p>{tr("Observed energy")} · {sun.weighted===null?'—':num(sun.weighted/3600000,2)+' kWh/m² '+tr('over')+' '+duration(sun.seconds)}</p>}
@@ -217,14 +219,14 @@ function Instruments(p:Props){
     <div class="sectionHead"><h2>{tr("Weather in context")}</h2><span>{stamp(p,i)} · {tr("trailing intervals")}</span></div>
     <div class="investigate">
     {has(k)&&<section class="pressureDetail">
-      <h3><button onClick={()=>p.jump(k,i)}>{sensorLabel(d.sensors[k])} ↗</button></h3>
+      <h3><button onClick={()=>p.jump(k,i)}>{sensorLabel(d.sensors[k])} ↗︎</button></h3>
       <p>{pressure?tr(pressure.shape)+' '+tr('over')+' '+duration(pressure.delta.seconds):tr("Three-hour tendency unavailable")}
       {pressure?.turn!=null && ' · '+tr('turn at')+' '+d.clock(d.times[pressure.turn])}</p>
       {trace(p,k)}{changes(p,k)}
     </section>}
     {has('rain')&&<Rain {...p}/>}
     {temp&&<section class="tempDetail">
-      <h3><button onClick={()=>p.jump('outTemp',i)}>{tr("Temperature & moisture")} ↗</button></h3>
+      <h3><button onClick={()=>p.jump('outTemp',i)}>{tr("Temperature & moisture")} ↗︎</button></h3>
       <p>{dew?tr("Air · grey shows dew point"):tr("Air temperature · past 24 h")}</p>
       {trace(p,'outTemp',dew?'dewpoint':undefined)}
       {changes(p,'outTemp')}
@@ -232,7 +234,7 @@ function Instruments(p:Props){
     </section>}
     {has('windSpeed')&&<Wind {...p}/>}
     {(has('radiation')||has('UV'))&&<Solar {...p}/>}
-    {has('outHumidity')&&<section class="humidityDetail"><h3><button onClick={()=>p.jump('outHumidity',i)}>{tr("Relative humidity")} ↗</button></h3>
+    {has('outHumidity')&&<section class="humidityDetail"><h3><button onClick={()=>p.jump('outHumidity',i)}>{tr("Relative humidity")} ↗︎</button></h3>
       <p>{tr("Change in percentage points")}</p>
       {trace(p,'outHumidity')}{changes(p,'outHumidity')}
       {has('outWetbulb')&&<p>{tr("Wet bulb")} · {display(p,'outWetbulb',d.series.outWetbulb[i])}</p>}

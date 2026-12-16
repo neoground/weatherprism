@@ -5,12 +5,14 @@ type Crossings = Record<'moonrise'|'moonset'|'moonTransit'|'nauticalDawn'|'nauti
 type Day = Partial<Crossings> & {start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
 type SkyEvent = {kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
 type Sky = {events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean,number?][]}
-type Props = {snapshot?:Snapshot; zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
+type Props = {link:boolean; snapshot?:Snapshot; zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
 
-function SkyView({snapshot,day,position,stamp,clock,expanded,events,zone}:Props) {
+function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:Props) {
   const names={new:tr('New moon'),first:tr('First quarter'),full:tr('Full moon'),last:tr('Last quarter'),
     equinox:tr('Equinox'),solstice:tr('Solstice')}
   const upcoming=events?.filter(e=>e.time>stamp)??[]
+  const soon=upcoming.filter(e=>e.time-stamp<=7*86400 && !['first','last'].includes(e.kind))
+  const Moon=link && !expanded?'a':'div'
   const crossings:[keyof Crossings,string][]=[
     ['moonrise',tr('Moonrise')],['moonTransit',tr('Lunar transit')],['moonset',tr('Moonset')],
     ['nauticalDawn',tr('Nautical dawn')],['nauticalDusk',tr('Nautical dusk')],
@@ -55,7 +57,7 @@ function SkyView({snapshot,day,position,stamp,clock,expanded,events,zone}:Props)
       {expanded && <p>{tr("Civil dawn")} {event(day.dawn)} · {tr("Civil dusk")} {event(day.dusk)}
         {duration!==null && ' · '+tr('Daylight')+' '+Math.floor(duration/60)+' h '+duration%60+' min'}</p>}
     </div>
-    <div class="lunar">
+    <Moon class="lunar" {...(Moon==='a'?{href:'#almanac',title:tr('Almanac')}:{})}>
       <h2>{tr(phase)}</h2>
       <svg viewBox="0 0 112 112" role="img" aria-label={num(lit,1)+' '+tr('percent illuminated')}>
         <circle cx="56" cy="56" r="43" fill="#25394e" stroke="#90a5bb"/>
@@ -67,7 +69,8 @@ function SkyView({snapshot,day,position,stamp,clock,expanded,events,zone}:Props)
       </svg>
       <p>{num(lit,1)}% {tr("illuminated")} · {tr("Elevation")} {num(lunar,1)}°{expanded && moonAz!=null && ' · '+tr("Azimuth")+' '+num(moonAz,1)+'° '+bearing(moonAz)} · {tr(lunar>=0?'Above horizon':'Below horizon')}</p>
       {expanded && <small>{tr("Computed for the selected instant. Illumination describes the lit fraction of the Moon, independent of local cloud cover.")}</small>}
-    </div>
+    </Moon>
+    {!!soon.length && <div class="astroSoon">{soon.map(e=><span key={e.time}><b>{names[e.kind]}</b> · {date(e.time,zone,'short')} · {clock(e.time)}</span>)}</div>}
     {expanded && day.moonrise!==undefined && <details class="skyDetails">
       <summary>{tr('Lunar events, twilight and upcoming dates')}</summary>
       <div>
@@ -87,9 +90,9 @@ function SkyView({snapshot,day,position,stamp,clock,expanded,events,zone}:Props)
 }
 
 export function showSky(host:HTMLElement, sky:Sky|undefined, index:number, stamp:number,
-                        clock:Props['clock'], expanded:boolean, zone:string, snapshot?:Snapshot) {
+                        clock:Props['clock'], expanded:boolean, zone:string, snapshot?:Snapshot, link=false) {
   const day=sky?.days.find(d=>stamp>=d.start && stamp<d.stop)
-  render(day && sky ? <SkyView day={day} position={sky.positions[index]} stamp={stamp}
+  render(day && sky ? <SkyView link={link} day={day} position={sky.positions[index]} stamp={stamp}
     clock={clock} expanded={expanded} snapshot={snapshot} zone={zone} events={sky.events}/> : null,host)
 }
 
