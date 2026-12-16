@@ -28,6 +28,7 @@ async function check(){
    for(const j of rows){
      d.sky.positions[j][0]={day:26,twilight:-3,night:-22}[light]
      Object.assign(d.series.windSpeed,{[j]:7})
+     if(!i)d.series.windSpeed[j]=d.series.windGust[j]=0
      d.series.windDir[j]=255
      d.series.rainRate[j]=rate
      d.series.rain[j]=rate/6
@@ -41,6 +42,19 @@ async function check(){
    await p.waitForSelector('#scene[data-running=true]')
    assert(files.includes('rr-'+loc+(snowy?'-snowy-winter-':'-winter-')+light+'.webp'))
    assert.equal(files.length,2)
+   if(!i){
+     // Exercise the real app at zero wind, independently of Robin and rain.
+     const sample=()=>p.evaluate(()=>{
+       const c=document.querySelector('#scene canvas'),ctx=c.getContext('2d')
+       return [[234,15],[476,96],[367,86],[344,26]].map(([x,y])=>
+         ctx.getImageData(x*c.width/560,y*c.height/315,15,12).data.reduce((a,b)=>a+b,0))
+     })
+     const before=await sample()
+     await p.waitForTimeout(730)
+     const after=await sample()
+     for(const [j,name] of ['smoke','feeder','sky','branches'].entries())
+       assert.notEqual(before[j],after[j],name)
+   }
    await p.locator('#scene').screenshot({path:'dist/rr-'+i+'.jpg'})
    i++
  }

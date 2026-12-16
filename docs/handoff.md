@@ -1,4 +1,10 @@
-# Current handoff · 0.17.0
+# Current handoff · 0.17.1
+
+Local scenery patch with ambient motion at zero wind, swinging feeder, smoke displacement, layered cloud drift, stronger lake reflections and soft celestial halos. See [authoring](scene-authoring.md) and [checksums](evidence/SHA256SUMS-0.17.1).
+
+Package checks and Chromium retreat, surfaces, lake and lab tests passed. Visual checks included cottage motion, halo clearance and lakeside reflections. Retest on the operator’s device after report regeneration and PWA reload. No production deployment or native upgrade test. The painted feeder patch needs separate calibration if the surrounding branches change.
+
+## Previous handoff · 0.17.0
 
 Local ZIP, DEB and RPM built with `bash scripts/packages.sh`. See [checksums](evidence/SHA256SUMS-0.17.0). Includes automatic rotation, longer artistic twilight, Robin flight, wind-driven lake reflections and nine snowy paintings. See [scene authoring](scene-authoring.md) for the development lab, snow selection and mapping. The 27 other paintings remain unprocessed. Masters stay outside Git.
 

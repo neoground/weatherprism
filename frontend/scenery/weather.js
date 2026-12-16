@@ -27,7 +27,7 @@ export function atmosphere(c,scene){
 function glow(ctx,x,y,r,color){
   const gradient=ctx.createRadialGradient(x,y,0,x,y,r)
   gradient.addColorStop(0,color)
-  gradient.addColorStop(1,'transparent')
+  gradient.addColorStop(1,color.slice(0,7)+'00')
   ctx.fillStyle=gradient
   ctx.fillRect(x-r,y-r,2*r,2*r)
 }
@@ -44,6 +44,8 @@ export function skyLight(ctx,scene,c,a,t){
       ctx.fillRect(random(i)*w,random(i+520)*h*.42,.63,.63)
     }
   }
+  ctx.restore() // Only stars need a hard clip. Let scattered light spill over branches.
+  ctx.save()
   const moon=a.night
   const alt=moon?c.lunarElevation:c.solarElevation
   const az=moon?c.lunarAzimuth:c.solarAzimuth
@@ -71,10 +73,10 @@ export function localEffects(ctx,scene,a,t){
   const {night,intensity,cross,speed}=a
   if(scene.smoke){
     const [x,y]=scene.smoke
-    for(let i=0;i<19;i++){
-      const u=fraction(t*.19+i/19)
-      ctx.globalAlpha=(1-u)*.25
-      glow(ctx,x+u*u*cross*Math.min(50,speed*5)+Math.sin(u*6-t)*u*3,y-u*35,2+u*10,night?'#c3d6fc':'#f3f1e7')
+    for(let i=0;i<26;i++){
+      const u=fraction(t*.34+i/26)
+      ctx.globalAlpha=(1-u)*(.37+.17*Math.sin(14*u-5*t))
+      glow(ctx,x+u*u*cross*Math.min(38,9+speed*4)+Math.sin(u*8-t*2.7)*u*8,y-u*39,2+u*12,night?'#c3d6fc':'#f3f1e7')
     }
     ctx.globalAlpha=1
   }

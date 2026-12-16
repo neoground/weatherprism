@@ -89,6 +89,14 @@ The call does not supply raw observations, coordinates, interval duration, fresh
 4. For another package register the manifest in [package.js](../frontend/scenery/package.js), update sceneAllowed in app.js and lab location choices, station validation in settings.py and localized labels in scene.js. Extend the flat file inventory in install.py, report.py and the service worker cache allowlist. No external runtime resources are needed.
 5. The shared Canvas 2D compositor keeps a decoded background and a transparent overlay. It caps the drawing surface at 1280 pixels wide and targets 24 frames per second. Intersection and visibility events suspend the loop. Static draws on input or size changes only. Without a canvas context the graded image remains. The null call disposes observers, animation callbacks and backing storage.
 
+## Animation direction
+
+Animated mode keeps a gentle baseline of motion with calm or unavailable wind. This is artistic direction only. Station values and scientific classifications stay unchanged. Speed and gusts increase movement along a saturating curve. Two scroll speeds and a soft light texture reshape the sampled sky. The sun and moon disks require clearance inside the sky polygon, while their glow can spill onto the foreground. Preserve the glow hue at zero alpha to avoid grey fringes.
+
+For the cottage, `feeder` gives the hook position on the design grid. The swinging patch includes a margin around the feeder to cover its painted position. Check it at maximum swing against adjacent branches. The chimney uses both a moving patch of painted smoke and emitted wisps. Recalibrate patch dimensions in surfaces.js for new silhouettes. In static mode all moving patches are skipped.
+
+Run `node tests/retreat.cjs` to sample calm movement through the application. In the lab check Cottage at solar altitude 16° and azimuth 202° for a halo crossing the sky mask. Compare calm and windy lake reflections without rain.
+
 ## Weather interpretation
 
 [weather.js](../frontend/scenery/weather.js) uses the shared conditions. Optional cloudCover is published cloudcover in percent. Otherwise the sky estimate controls grading. Rain rate below 0.5 mm/h uses a fine drizzle treatment. Phase estimates control snow and mixed particles. Mist uses possible fog and precipitation. A diffuse pulse requires interval lightning counts. Wind direction is projected against the artistic viewing direction. Moon azimuth in degrees and waxing state come from the same optional geometry as lunar altitude. Celestial accents appear only within the protected sky region. Stars are decorative. These are illustrated cues and cannot establish actual visibility, cloud location or lightning timing.
