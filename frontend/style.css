@@ -407,3 +407,4 @@ header{padding-top:env(safe-area-inset-top)}
  .immersive #conditions .icon{display:none}
  .immersive #conditions .value{font-size:1.35rem}
 }
+.byline:has(+ #identity:not([hidden])){padding-bottom:.12em}

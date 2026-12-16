@@ -39,3 +39,9 @@ Nonnegative wind speed, solar irradiance, UV and rate plots use a zero baseline 
 Choose a plotted low or high to replay its observation. The observation table opens on the selected row and renders up to 48 samples per page. The page slider appears from six pages onward. Table navigation leaves the replay cursor unchanged. CSV and JSON retain all plotted samples.
 
 The hero compass shows the current source, recent directions and an optional orange gust marker. The one-hour directional persistence meter requires at least 48 minutes of vector coverage and positive wind weight. It measures alignment of weighted directions. High persistence can coexist with substantial changes in wind speed.
+
+### Scene readings and replay
+
+The expanded view sums observed rain amounts in complete intervals wholly inside the preceding six hours. Coverage below six hours is labelled partial. An empty set gives an unavailable reading. Rain animation still uses the scene snapshot. The dry summary rounds down to whole hours and switches to whole days after 48 hours.
+
+Day labels seek the available interval end nearest station-local noon. Previous and next aim five minutes away, advancing at least one observation. Shift-click or use the slider arrow keys for one record. Playback targets 15 minutes per tick. Both controls follow actual timestamps without interpolation.

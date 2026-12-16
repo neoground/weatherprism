@@ -1,4 +1,4 @@
-import {analyze,type Report} from './analysis.ts'
+import {analyze,windAt,type Report} from './analysis.ts'
 
 // Absolute boundaries keep replay deterministic through DST and reverse seeks.
 // Never borrow evidence from the future or across an archive outage.
@@ -30,10 +30,12 @@ export function sceneTimeline(render:(host:HTMLElement,input:Input|null)=>void){
     const index=sceneIndex(data,selected,minutes)
     const timestamp=data.times[index]
     const style=JSON.stringify([options,document.documentElement.lang])
-    const key=timestamp+style
+    const wind=windAt(data,selected)
+    const key=timestamp+style+JSON.stringify(wind)
     if(key===committed && source===data)return
     const update=()=>{
       const conditions=analyze(data,index).conditions
+      conditions.wind=wind
       const next=JSON.stringify(conditions)
       source=data
       if(key===committed && signature===next)return

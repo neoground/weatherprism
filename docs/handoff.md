@@ -1,4 +1,10 @@
-# Current handoff · 0.17.1
+# Current handoff · 0.17.2
+
+Local [release checksums](evidence/SHA256SUMS-0.17.2). The wind input now follows the cursor independently of the scene anchor. Directional rain, quieter feeder movement, broad sky lighting and sharper foreground patches apply to both winter sets. See [scene authoring](scene-authoring.md) for limitations and [conditions](conditions.md) for noon navigation, replay speed, dry summaries and six-hour precipitation.
+
+Passed packaging, 32 Python tests, JS checks, WeeWX fixture lifecycle, scene navigation, lake, lab and 18-variant Chromium checks. The browser closed during a concurrent run. The isolated rerun passed. Native upgrades and sustained kiosk performance remain unverified. No production changes.
+
+## Previous handoff · 0.17.1
 
 Local scenery patch with ambient motion at zero wind, swinging feeder, smoke displacement, layered cloud drift, stronger lake reflections and soft celestial halos. See [authoring](scene-authoring.md) and [checksums](evidence/SHA256SUMS-0.17.1).
 

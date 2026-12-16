@@ -42,7 +42,7 @@ async function check(){
    await p.waitForSelector('#scene[data-running=true]')
    assert(files.includes('rr-'+loc+(snowy?'-snowy-winter-':'-winter-')+light+'.webp'))
    assert.equal(files.length,2)
-   if(!i){
+   if(i===0 || i===9){
      // Exercise the real app at zero wind, independently of Robin and rain.
      const sample=()=>p.evaluate(()=>{
        const c=document.querySelector('#scene canvas'),ctx=c.getContext('2d')
@@ -53,7 +53,8 @@ async function check(){
      await p.waitForTimeout(730)
      const after=await sample()
      for(const [j,name] of ['smoke','feeder','sky','branches'].entries())
-       assert.notEqual(before[j],after[j],name)
+       if(!i && j>0)assert.equal(before[j],after[j],name)
+       else assert.notEqual(before[j],after[j],name)
    }
    await p.locator('#scene').screenshot({path:'dist/rr-'+i+'.jpg'})
    i++

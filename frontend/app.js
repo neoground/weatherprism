@@ -1,3 +1,4 @@
+import {nearNoon,advance} from './weather.js'
 import {inspect} from './traces.ts'
 import {WeatherScene} from './scene.js'
 import {sceneTimeline} from './scene-timing.ts'
@@ -9,7 +10,7 @@ import {availability,prepare,esc,finite,stats,scale,color,bearing,windLabel} fro
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
 import {mountAtlas} from './atlas.tsx'
-import {analyze,change} from './analysis.ts'
+import {analyze,change,windowStats} from './analysis.ts'
 import {showInsights} from './insights.tsx'
 import './insights.css'
 import './style.css'
@@ -98,7 +99,7 @@ function apply(){
   for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
   updateTitle()
   $('#settings').innerHTML=icon('settings')+' '+esc(tr('Preferences'))
-  $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${rows.at(-1)}" title="${day}" aria-label="${esc(tr('Last interval of {day}',{day}))}">${date(d.times[rows[0]]-1,d.timeZone,'weekday')}</button>`).join('')
+  $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${nearNoon(d,rows)}" title="${day}" aria-label="${esc(tr('Near noon on {day}',{day}))}">${date(d.times[rows[0]]-1,d.timeZone,'weekday')}</button>`).join('')
   $('#resetPrefs').onclick=()=>{
     try{localStorage.removeItem(storage)}catch{}
     options()
@@ -441,6 +442,11 @@ function sceneReadings(){
   const fields=['outTemp','windSpeed','windGust','rain','outHumidity','barometer'].filter(k=>keys.includes(k))
   if(!fields.length)fields.push(heroKey())
   return fields.map(k=>{
+    if(k==='rain'){
+      const rain=windowStats(d,k,selected,6)
+      const partial=rain.coverage<1?' · '+tr('partial'):''
+      return `<div>${icon('amount')} ${tr('Rain')} · ${tr('Last 6 h')}${partial}<strong>${reading(k,rain.total)}</strong></div>`
+    }
     const dir=k==='windSpeed'?'windDir':k==='windGust'?'windGustDir':null
     const bearingLabel=dir?windLabel(d.series,dir,selected):''
     return `<div>${icon(kind(k))} ${title(k)}<strong>${reading(k)} ${esc(bearingLabel)}</strong></div>`
@@ -761,8 +767,8 @@ $('.skip').onclick=e=>{
 }
 $('#cursor').oninput=e=>seek(+e.target.value,false,+e.target.value===d.times.length-1)
 $('#cursor').onchange=()=>{if(follow)refresh()}
-$('#previous').onclick=()=>seek(selected-1)
-$('#next').onclick=()=>seek(selected+1)
+$('#previous').onclick=e=>seek(e.shiftKey?selected-1:advance(d.times,selected,-300))
+$('#next').onclick=e=>seek(e.shiftKey?selected+1:advance(d.times,selected,300))
 $('#latest').onclick=()=>{seek(d.times.length-1,false,true);refresh()}
 $('#play').onclick=()=>{
   if(playing)return stop()
@@ -770,7 +776,7 @@ $('#play').onclick=()=>{
   $('#play').textContent='Ⅱ'
   $('#play').setAttribute('aria-label',tr('Pause observations'))
   playing=setInterval(()=>{
-    seek(selected+1,true)
+    seek(advance(d.times,selected,900),true)
     if(selected===d.times.length-1)stop()
   },500)
 }

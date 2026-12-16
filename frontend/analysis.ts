@@ -142,10 +142,15 @@ function season(d:Report,t:number) {
   return ['winter','spring','summer','autumn'][(Math.floor(month%12/3)+(hemisphere==='south'?2:0))%4]
 }
 
+export function windAt(d:Report,i:number){
+  const speed=reading(d,'windSpeed',i),gust=reading(d,'windGust',i)
+  return {speed,gust,from:speed===null||speed===0?null:reading(d,'windDir',i),band:speed===null?null:speed===0?'calm':speed<3?'light':speed<8?'moderate':'strong'}
+}
+
 function classify(d:Report,i:number,rain:ReturnType<typeof precipitation>){
   const get=(k:string)=>reading(d,k,i)
   const temp=get('outTemp'),dew=get('dewpoint'),wet=get('outWetbulb'),humidity=get('outHumidity')
-  const speed=get('windSpeed'),gust=get('windGust'),amount=get('rain'),rate=get('rainRate')
+  const wind=windAt(d,i),speed=wind.speed,amount=get('rain'),rate=get('rainRate')
   const spread=temp!==null && dew!==null && temp>=dew?temp-dew:null
   const position=d.sky?.positions[i]
   const elevation=position?.[0]??null
@@ -188,7 +193,7 @@ function classify(d:Report,i:number,rain:ReturnType<typeof precipitation>){
     },
     precipitation:{detected:detected?true:amount===null&&rate===null?null:false,phase,
       phaseSource:phase===null?null:wet!==null?'outWetbulb':'outTemp',intensity,rate,amount},
-    wind:{speed,gust,from:speed===null||speed===0?null:get('windDir'),band:speed===null?null:speed===0?'calm':speed<3?'light':speed<8?'moderate':'strong'},
+    wind,
     temperature:temp,thermal:temp===null?null:temp<0?'freezing':temp<10?'cold':temp<20?'mild':temp<30?'warm':'hot',
     dewSpread:spread,fogPossible:fog,wetGroundPossible:rain.lastWet>=0 && d.times[i]-d.times[rain.lastWet]<=hour?true:null,
     snowDepth:snow,snowAmount:get('snow'),snowRate:get('snowRate'),lightningCount:get('lightning_strike_count')

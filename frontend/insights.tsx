@@ -40,7 +40,9 @@ function describe(p:Props,f:Fact){
     case 'phase':return [capital(tr(c.precipitation.phase!)),label+' · '+value]
     case 'event':return [rain.events.at(-1)?.startKnown?tr("Recent precipitation"):tr("Partial precipitation event"),
       value+' · '+tr('last wet interval')+' '+p.data.clock(p.data.times[f.at])]
-    case 'dry':return [tr("No measurable rain"),duration(f.value)+(rain.lastWet<0?' '+tr('or longer'):'')+' '+tr('of zero readings')]
+    case 'dry':return [tr("No measurable rain"),f.value>=172800
+      ?tr('For at least {days} days',{days:Math.floor(f.value/86400)})
+      :tr('For at least {hours} hours',{hours:Math.floor(f.value/3600)})]
     case 'fog':return [tr("Fog possible"),tr('Dew point spread')+' '+display(p,'dewpoint',f.value,true)+' · '+tr('light wind')]
     case 'frost':return [tr("Air below freezing"),value+' · '+tr('outdoor sensor')]
     case 'lightning':return [tr("Lightning detected"),f.value+' '+tr('strikes in interval')]

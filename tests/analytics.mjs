@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {stats,prepare,scale} from '../frontend/weather.js'
+import {stats,prepare,scale,nearNoon,advance} from '../frontend/weather.js'
 import {rose,plot} from '../frontend/charts.js'
 
 const data=prepare({schemaVersion:2,timeZone:'Europe/Berlin',
@@ -28,3 +28,9 @@ assert.deepEqual(availability(samples,'rain',3),{last:300,count:4,valid:240,flat
 assert.deepEqual(availability(samples,'rain',4),{last:300,count:4,valid:240,flat:0})
 assert.equal(availability(samples,'rain',0).last,60)
 assert.equal(availability({...samples,series:{rain:[null]}},'rain',0).last,null)
+
+const minuteDay={timeZone:'Europe/Berlin',times:Array.from({length:1440},(_,i)=>Date.UTC(2026,0,2,23,i+1)/1000)}
+assert.equal(nearNoon(minuteDay,minuteDay.times.map((_,i)=>i)),719)
+assert.equal(advance(minuteDay.times,33,300),38)
+assert.equal(advance(minuteDay.times,33,-900),18)
+assert.equal(advance([0,600,1200],1,300),2)

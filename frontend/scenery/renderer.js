@@ -44,7 +44,7 @@ export function createRenderer(host,tools){
   function resize(){
     if(!background)return
     const [w,h]=variant.grid
-    const width=Math.min(1280,Math.ceil(Math.max(host.clientWidth,host.clientHeight*w/h)*Math.min(devicePixelRatio,1.5)))
+    const width=Math.min(1536,Math.ceil(Math.max(host.clientWidth,host.clientHeight*w/h)*Math.min(devicePixelRatio,1.5)))
     if(width && width!==canvas.width){
       canvas.width=width
       canvas.height=Math.round(width*h/w)
@@ -103,7 +103,7 @@ export function createRenderer(host,tools){
       weather=atmosphere(next.conditions,scene)
       tools?.adjust(weather)
       background.alt=label
-      background.dataset.observedAt=String(next.timestamp)
+      if(background.dataset.observedAt!==String(next.timestamp))background.dataset.observedAt=String(next.timestamp)
       background.dataset.illumination=next.conditions.illumination??'unknown'
       host.hidden=false
       stage.style.filter=weather.grade

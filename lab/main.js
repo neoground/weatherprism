@@ -69,7 +69,7 @@ select(bird,'pose','Activity',['automatic','hidden',...Object.keys(characters.ro
 select(bird,'anchor','Placement',['automatic','1','2','3'])
 range(bird,'seed','Scene seed',0,100)
 const fx=group('Effect layers',false)
-const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',tree:'Branches',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin'}
+const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',feeder:'Feeder',tree:'Branches',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin'}
 fx.insertAdjacentHTML('beforeend','<div id="effects">'+Object.entries(layers).map(([id,name])=>`<label><input type="checkbox" checked id="fx-${id}">${name}</label>`).join('')+'</div>')
 function overlay(s){
  const map=$('map')

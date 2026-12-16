@@ -89,3 +89,31 @@ export function availability({times,durations,series},key,end){
   }
   return {last,count,valid,flat}
 }
+
+// Station-local noon, including partial days and DST. Midnight ends the
+// preceding archive day but is never preferred over a same-date reading.
+export function nearNoon(data,rows){
+  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:data.timeZone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+  const distance=i=>{
+    const [h,m,s]=clock.format(data.times[i]*1000).split(':').map(Number)
+    return Math.abs(h*3600+m*60+s-43200)
+  }
+  let best=rows[0],delta=distance(best)
+  for(const i of rows){
+    const d=distance(i)
+    if(d<delta){best=i;delta=d}
+    if(!delta)break
+  }
+  return best
+}
+
+export function advance(times,index,seconds){
+  const direction=Math.sign(seconds)
+  const target=times[index]+seconds
+  let i=index
+  while(times[i+direction]!=null && (target-times[i])*direction>0){
+    i+=direction
+    if(i!==index+direction && Math.abs(times[i]-target)>Math.abs(times[i-direction]-target))return i-direction
+  }
+  return i
+}

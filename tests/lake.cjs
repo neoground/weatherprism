@@ -29,8 +29,8 @@ async function check(){
   }
   const calm=await measure(0), windy=await measure(13)
   console.log({calm,windy})
-  assert(calm>1,"Calm reflections must remain visible")
-  assert(windy>calm*1.5)
+  assert.equal(calm,0)
+  assert(windy>1)
   await p.locator('#frame').screenshot({path:'dist/lake-wind.jpg'})
   await p.click('text=Heavy snow')
   await p.waitForFunction(()=>document.querySelector('#scene img').src===document.getElementById('rr-lakeside-snowy-winter-day.webp').content)

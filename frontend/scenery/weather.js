@@ -76,7 +76,7 @@ export function localEffects(ctx,scene,a,t){
     for(let i=0;i<26;i++){
       const u=fraction(t*.34+i/26)
       ctx.globalAlpha=(1-u)*(.37+.17*Math.sin(14*u-5*t))
-      glow(ctx,x+u*u*cross*Math.min(38,9+speed*4)+Math.sin(u*8-t*2.7)*u*8,y-u*39,2+u*12,night?'#c3d6fc':'#f3f1e7')
+      glow(ctx,x+u*u*cross*Math.min(38,speed*5)+Math.sin(u*8-t*2.7)*u*8,y-u*39,2+u*12,night?'#c3d6fc':'#f3f1e7')
     }
     ctx.globalAlpha=1
   }
@@ -93,6 +93,18 @@ export function localEffects(ctx,scene,a,t){
       ctx.ellipse(x,190+random(i+3)*85+Math.sin(t+i)*4,1.35,.48,t+i,0,tau)
       ctx.fill()
     }
+  }
+  // Broad cloud shadows move more slowly across the distant land.
+  // Leave the foreground and illuminated night windows undimmed.
+  if(!night && a.cloud && speed && !intensity){
+    const shift=t*Math.tanh(speed/6)*(.09+Math.abs(cross)*.12)*(cross<0?-1:1)
+    const x=w*(.5+.78*Math.sin(shift))
+    ctx.save()
+    ctx.translate(x,scene.horizon+42)
+    ctx.scale(1,.34)
+    ctx.globalAlpha=.16*a.cloud
+    glow(ctx,0,0,195,'#243553')
+    ctx.restore()
   }
   if(a.haze){
     const fog=ctx.createLinearGradient(0,0,0,h)
@@ -128,14 +140,14 @@ export function precipitation(ctx,scene,a,t,seed,animate){
   }
   if(!intensity)return
   const count=Math.floor(105+intensity*830)
-  const drift=cross*Math.min(1,speed/12)
+  const drift=cross*Math.tanh(speed/7)
   for(let i=0;i<count;i++){
     const n=i+seed
     const depth=.35+random(n*3)*.65
     const snow=a.snow || (a.mix && i%2===0)
-    const v=snow?(12+24*depth):(220+380*depth)*(.55+intensity*.65)
+    const v=snow?(12+24*depth):(155+260*depth)*(.56+intensity*.52)
     const y=fraction(random(n*3+1)+t*v/(h+32))*(h+32)-16
-    const vx=drift*(snow?56:v*.52)
+    const vx=drift*(snow?56:v*.88)
     const x=fraction(random(n*3+2)+t*vx/(w+44))*(w+44)-22+(snow?Math.sin(t*1.3+i)*6:0)
     ctx.globalAlpha=depth*(snow?.93:night?.58:.74)
     ctx.beginPath()
