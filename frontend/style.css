@@ -384,7 +384,8 @@ header{padding-top:env(safe-area-inset-top)}
  .immersive #conditions .value{font-size:clamp(1rem,4.2vw,1.35rem);white-space:normal}
 }
 :root{--gust:light-dark(#a54a12,#ffb473)}
-.gust{color:var(--gust);font-weight:500}
+.gust{color:var(--muted);font-weight:500}
+.strongGust{color:var(--gust)}
 .persistence{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:1em}
 .persistence meter{grid-column:1/-1;width:100%;height:1.3em;accent-color:var(--accent)}
 .persistence meter::-webkit-meter-optimum-value{background:var(--accent)}
@@ -410,8 +411,27 @@ header{padding-top:env(safe-area-inset-top)}
 }
 .byline:has(+ #identity:not([hidden])){padding-bottom:.12em}
 
-.astroSoon{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.45em 2em;border-top:1px solid var(--line);padding-top:.75em;color:var(--muted)}
-.astroSoon b,a.lunar:hover h2{color:var(--accent)}
+.skyNotes{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));align-items:center;gap:var(--gap);border-top:1px solid var(--line);padding-top:var(--gap)}
+.daySpan strong{font:500 1.8rem var(--wp-font-data);font-variant-numeric:tabular-nums}
+.daySpan strong small{font-size:.6em;color:var(--muted)}
+.dayTrack{position:relative;height:7px;border-radius:4px;background:#546989;margin:14px 0}
+.dayTrack i{position:absolute;height:100%;background:#eda338}
+.dayTrack b{position:absolute;top:-4px;width:3px;height:15px;box-shadow:0 0 0 2px var(--panel);background:var(--ink)}
+.twilightTimes{display:flex;justify-content:space-between;color:var(--muted);font-size:.9em}
+.twilightTimes span:last-child{text-align:right}
+.twilightTimes b,.astroSoon time{display:block;font-weight:500;color:var(--ink);margin-top:.18em}
+.astroSoon{display:grid;gap:8px}
+.astroSoon>div{display:flex;align-items:center;gap:12px;background:var(--tint);padding:.8em 1em;border-radius:8px}
+.astroSoon .sunNote{color:var(--gust);background:color-mix(in srgb,#e7a334 12%,var(--panel))}
+.astroSoon svg{width:38px;flex-shrink:0}
+.astroSoon time{font-size:.9em;color:var(--muted)}
+.moonNote,a.lunar:hover h2{color:var(--accent)}
+@media(min-width:1100px){
+ .sky{grid-template-columns:minmax(0,2fr) minmax(210px,1fr) minmax(235px,1fr)}
+ .skyNotes{grid-column:auto;grid-template-columns:1fr;align-content:center;border-top:0;border-left:1px solid var(--line);padding:0 0 0 var(--gap)}
+ .sky>div:first-child{max-width:none}
+ .sky>div:first-child svg{max-height:none}
+}
 a.lunar{color:inherit;text-decoration:none}
 #sceneReplay,#permalink{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px}
 @media(max-width:760px){#sceneReplay,#permalink{display:none}}

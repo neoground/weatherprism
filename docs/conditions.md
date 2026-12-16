@@ -51,3 +51,5 @@ Day labels seek the available interval end nearest station-local noon. Previous 
 From 0 to 2 °C the brief can flag possible ground frost. Below zero it reports the measured air condition. At or below zero with current precipitation or a wet interval in the past hour it can flag possible ice on wet surfaces. These are descriptive cues, with no measurement of road temperature or confirmation of ice. Zero wind means no wind detected. The brief describes positive speeds below 0.5 m/s as a very light breeze.
 
 Solar journey and Almanac highlight new and full moons, solstices and equinoxes in the next seven days relative to the selected reading if supplied by the station. The moon links to Almanac only when enabled.
+
+When no major event falls within seven days, the astronomy panel shows the next supplied event, including quarter phases. Daylight duration and the daylight bar require an ordered sunrise and sunset pair. The marker uses the actual local day length. Dawn and dusk refer to civil twilight. The overview uses orange gust emphasis from 10 m/s, matching the briefing threshold independently of display units.

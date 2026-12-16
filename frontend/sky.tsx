@@ -12,6 +12,7 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
     equinox:tr('Equinox'),solstice:tr('Solstice')}
   const upcoming=events?.filter(e=>e.time>stamp)??[]
   const soon=upcoming.filter(e=>e.time-stamp<=7*86400 && !['first','last'].includes(e.kind))
+  const next=soon.length?soon:upcoming.slice(0,1)
   const Moon=link && !expanded?'a':'div'
   const crossings:[keyof Crossings,string][]=[
     ['moonrise',tr('Moonrise')],['moonTransit',tr('Lunar transit')],['moonset',tr('Moonset')],
@@ -54,8 +55,6 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
         <text x="20" y="106">0°</text>
       </svg>
       <div class="events"><span>{tr("Sunrise")} {event(day.rise)}</span><span>{tr("Solar noon")} {event(day.noon)}</span><span>{tr("Sunset")} {event(day.set)}</span></div>
-      {expanded && <p>{tr("Civil dawn")} {event(day.dawn)} · {tr("Civil dusk")} {event(day.dusk)}
-        {duration!==null && ' · '+tr('Daylight')+' '+Math.floor(duration/60)+' h '+duration%60+' min'}</p>}
     </div>
     <Moon class="lunar" {...(Moon==='a'?{href:'#almanac',title:tr('Almanac')}:{})}>
       <h2>{tr(phase)}</h2>
@@ -70,7 +69,32 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
       <p>{num(lit,1)}% {tr("illuminated")} · {tr("Elevation")} {num(lunar,1)}°{expanded && moonAz!=null && ' · '+tr("Azimuth")+' '+num(moonAz,1)+'° '+bearing(moonAz)} · {tr(lunar>=0?'Above horizon':'Below horizon')}</p>
       {expanded && <small>{tr("Computed for the selected instant. Illumination describes the lit fraction of the Moon, independent of local cloud cover.")}</small>}
     </Moon>
-    {!!soon.length && <div class="astroSoon">{soon.map(e=><span key={e.time}><b>{names[e.kind]}</b> · {date(e.time,zone,'short')} · {clock(e.time)}</span>)}</div>}
+    <div class="skyNotes">
+      <div class="daySpan">
+        <h2>{tr('Daylight')}</h2>
+        {duration!==null && <strong>{Math.floor(duration/60)}<small> h </small>{duration%60}<small> min</small></strong>}
+        {duration!==null && <div class="dayTrack" aria-hidden="true">
+          <i style={{left:100*(day.rise!-day.start)/(day.stop-day.start)+'%',width:100*(day.set!-day.rise!)/(day.stop-day.start)+'%'}}/>
+          <b style={{left:100*(stamp-day.start)/(day.stop-day.start)+'%'}}/>
+        </div>}
+        <div class="twilightTimes"><span>{tr('Civil dawn')}<b>{event(day.dawn)}</b></span><span>{tr('Civil dusk')}<b>{event(day.dusk)}</b></span></div>
+      </div>
+      {!!next.length && <div class="astroSoon">{next.map(e=>{
+        const solar=e.kind==='solstice'||e.kind==='equinox'
+        return <div key={e.time} class={solar?'sunNote':'moonNote'}>
+          <svg viewBox="0 0 42 42" aria-hidden="true">
+            {solar?<>
+              {Array.from({length:12},(_,i)=><path d="M21 2v5" stroke="currentColor" stroke-width="2" transform={'rotate('+i*30+' 21 21)'}/>)}
+              <circle cx="21" cy="21" r="10" fill="currentColor"/>
+            </>:<>
+              <circle cx="21" cy="21" r="16" stroke="#91a9c1" fill={e.kind==='full'?'#ffedc5':'#25394e'}/>
+              {(e.kind==='first'||e.kind==='last') && <path d="M21 5a16 16 0 0 1 0 32Z" transform={e.kind==='last'?'rotate(180 21 21)':undefined} fill="#ffedc5"/>}
+            </>}
+          </svg>
+          <div><b>{names[e.kind]}</b><time dateTime={new Date(e.time*1000).toISOString()}>{date(e.time,zone,'short')} · {clock(e.time)}</time></div>
+        </div>
+      })}</div>}
+    </div>
     {expanded && day.moonrise!==undefined && <details class="skyDetails">
       <summary>{tr('Lunar events, twilight and upcoming dates')}</summary>
       <div>

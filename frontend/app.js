@@ -151,7 +151,7 @@ function wind() {
   const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
   const label=val('windSpeed')===0?tr('No wind detected'):finite(dir)?`${tr('From')} ${bearing(dir)} · ${fmt('windDir',dir)}°`:tr('Direction unavailable')
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
-  ${keys.includes('windGust')?`<span class="gust">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
+  ${keys.includes('windGust')?`<span class="gust${val('windGust')>=10?' strongGust':''}">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
   ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)),source?gust:null)}</button>`
 }
 function rain() {

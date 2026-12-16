@@ -1,4 +1,10 @@
-# Current handoff · 0.17.3
+# Current handoff · 0.17.4
+
+Local [release checksums](evidence/SHA256SUMS-0.17.4). Scene enlargement keeps the same perch. See [scene authoring](scene-authoring.md) for crop and fog handling and [conditions](conditions.md) for astronomy and gust emphasis.
+
+Verified packaging, 32 Python tests, JS checks, WeeWX fixture lifecycle, Chromium sprite coordinates and zero-gust styling, and mobile WebKit controls. Inspected light and dark desktop astronomy, mobile astronomy and fog at all three locations. Native upgrades and physical iOS remain untested. No deployment.
+
+## Previous handoff · 0.17.3
 
 Local [release checksums](evidence/SHA256SUMS-0.17.3). Archive and climate recovery can renew an expired year reference during replay. See [climate](climate.md), [scenery](scene-authoring.md) and [briefing](conditions.md) for updated controls, effect timing and visual snow memory.
 

@@ -1,3 +1,4 @@
+import {paintFog} from './fog.js'
 import {polygon} from './surfaces.js'
 
 const tau=Math.PI*2
@@ -20,7 +21,7 @@ export function atmosphere(c,scene){
   const night=scene.light==='night'
   const shade=.12*cloud+.23*intensity+(storm?.14:0)
   return {speed,gust,cross,cloud,fog,storm,night,intensity,snow,mix,
-    haze:Math.max(fog?.55:0,intensity*.38,cloud*.14),
+    haze:Math.max(fog?.39:0,intensity*.38,cloud*.14),
     grade:`brightness(${1-shade}) saturate(${1-.3*cloud-.27*intensity}) contrast(${1-.09*cloud})`}
 }
 
@@ -107,6 +108,7 @@ export function localEffects(ctx,scene,a,t){
     ctx.restore()
   }
   if(a.haze){
+    if(a.fog)paintFog(ctx,scene,a,t)
     const fog=ctx.createLinearGradient(0,0,0,h)
     const tone=night?'133,159,192':'203,216,225'
     for(const [p,f] of [[0,.22],[scene.horizon/h,1],[.8,.22],[1,.04]])

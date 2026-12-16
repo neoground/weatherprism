@@ -21,7 +21,7 @@ export function createRenderer(host,tools){
   stage.append(canvas)
   host.replaceChildren(stage)
   let generation=0,background,variant,input,weather,layers=[],sheet,spriteFile
-  let cropBottom=315,cropLeft=0,cropRight=560
+  let perch
   let visible=false,frame=0,last=0,clock=0
   function draw(){
     if(!ctx||!background||!canvas.width)return
@@ -35,12 +35,6 @@ export function createRenderer(host,tools){
     if(!tools?.disabled.has("celestial"))skyLight(ctx,variant,input.conditions,weather,t)
 
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
-      const anchors=variant.anchors
-      const first=Math.abs(input.seed)%anchors.length
-      // Keep feet and the full hop path in the visible cover rectangle.
-      const anchor=anchors[first]
-      const safe=([x,y,size])=>y+8<cropBottom && x-size*1.35>cropLeft && x+size*1.35<cropRight
-      const perch=safe(anchor)?anchor:anchors.find(safe)??anchor
       paintCharacter(ctx,characters[variant.mascot],sheet,perch,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
     localEffects(ctx,variant,weather,t)
@@ -53,9 +47,18 @@ export function createRenderer(host,tools){
     const width=Math.min(1536,Math.ceil(Math.max(host.clientWidth,host.clientHeight*w/h)*Math.min(devicePixelRatio,1.5)))
     const scale=Math.max(host.clientWidth/w,host.clientHeight/h)
     if(!scale)return
-    cropBottom=h-(h-host.clientHeight/scale)*.4
-    cropLeft=(w-host.clientWidth/scale)*.55
-    cropRight=cropLeft+host.clientWidth/scale
+    // Frame the same perch in both views. object-position allocates the
+    // excess image size to the left/top of the visible rectangle.
+    const extraX=w-host.clientWidth/scale,extraY=h-host.clientHeight/scale
+    let left=extraX*.55,top=extraY*.6
+    if(perch){
+      const [x,y,size]=perch
+      const margin=size*1.35
+      left=Math.min(extraX,Math.max(0,Math.min(x-margin,Math.max(left,x+margin-w+extraX))))
+      top=Math.min(extraY,Math.max(top,y+12-h+extraY))
+    }
+    const position=(extraX>0?100*left/extraX:55)+'% '+(extraY>0?100*top/extraY:60)+'%'
+    background.style.objectPosition=canvas.style.objectPosition=position
     if(width && width!==canvas.width){
       canvas.width=width
       canvas.height=Math.round(width*h/w)
@@ -111,6 +114,7 @@ export function createRenderer(host,tools){
       spriteFile=sprite?file:null
       variant=scene
       input=next
+      perch=scene.anchors?.length?scene.anchors[Math.abs(next.seed)%scene.anchors.length]:null
       weather=atmosphere(next.conditions,scene)
       tools?.adjust(weather)
       background.alt=label
