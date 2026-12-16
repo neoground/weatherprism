@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenery lab · WeatherPrism</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1800px;background:#101b25;color:#eff6fc;font:15px/1.45 system-ui;color-scheme:dark;padding:2vw}
+header,.row,nav,label,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(22px,2vw,34px);letter-spacing:-.04em;margin:0}small,footer,output{color:#afc7d7;font-variant-numeric:tabular-nums}
+button,select{font:inherit;font-size:14px;padding:8px 11px;background:#223748;border:1px solid #3c5264;color:inherit;border-radius:6px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#102931;background:#87e2cc}nav,.row{flex-wrap:wrap;justify-content:start}nav{margin:18px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:22px;align-items:start}
+section{position:sticky;top:10px;min-width:0}#frame{position:relative;overflow:hidden;border-radius:10px;background:#08121b;aspect-ratio:16/9}
+.landscape,#scene,img,canvas,svg,#original{position:absolute;inset:0;width:100%;height:100%}
+#original{clip-path:inset(0 calc(100% - var(--cut,0%)) 0 0)}
+#scene span{display:none}svg{pointer-events:none}footer{flex-wrap:wrap;font-size:13px;padding:12px 0}
+aside{background:#1b2c3b;border-radius:10px;padding:0 16px}
+details{padding:14px 0;border-bottom:1px solid #344757}summary{font-weight:600;cursor:pointer;color:#90e2d2}
+label{margin-top:11px;font-size:14px}input{accent-color:#7ddfc7;min-width:0}input[type=range]{width:100%;margin:5px 0}output{color:#a1e5d7}
+#split{width:min(230px,40vw)}#effects{display:grid;grid-template-columns:repeat(2,1fr)}
+#effects label{justify-content:start}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5cddd}
+@media(max-width:850px){main{grid-template-columns:1fr}section{position:static}section .row{gap:6px}header{flex-wrap:wrap}}
+</style>
+<!--assets-->
+<header><div><small>WeatherPrism / Robin’s Retreat</small><h1>Scenery lab</h1></div><div class="row"><small>Synthetic observations</small><button id="reset">Reset</button></div></header>
+<nav id="presets"></nav>
+<main><section>
+<div id="frame"><div id="scene"></div><img id="original" alt=""><svg id="map"></svg></div>
+<footer><span id="status"></span><span id="stats"></span></footer>
+<div class="row"><button id="compare">Original</button><input id="split" type="range" min="0" max="100" value="0" aria-label="Original image percentage"><button id="mask">Show mappings</button><button id="pause">Static</button></div>
+<details><summary>Renderer input</summary><pre id="json"></pre></details>
+</section>
+<aside id="controls"></aside></main>
+<!--script-->
+</html>

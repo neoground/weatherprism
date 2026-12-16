@@ -12,7 +12,7 @@ async function decode(file){
 
 // One isolated instance per scene host. A generation token supersedes stale
 // decodes. Keep the current frame visible until the new painting is ready.
-export function createRenderer(host){
+export function createRenderer(host,tools){
   const stage=document.createElement('div')
   stage.className='landscape'
   const canvas=document.createElement('canvas')
@@ -25,20 +25,22 @@ export function createRenderer(host){
   let visible=false,frame=0,last=0,clock=0
   function draw(){
     if(!ctx||!background||!canvas.width)return
+    const start=tools?performance.now():0
     const [w,h]=variant.grid
     const animate=input.mode==='animated'
     const t=animate?clock:0
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     ctx.clearRect(0,0,w,h)
-    for(const paint of layers)paint(ctx,t,weather)
-    skyLight(ctx,variant,input.conditions,weather,t)
+    for(const paint of layers)if(!tools?.disabled.has(paint.kind))paint(ctx,t,weather)
+    if(!tools?.disabled.has("celestial"))skyLight(ctx,variant,input.conditions,weather,t)
 
-    if(sheet && variant.anchors?.length){
+    if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
       const anchor=variant.anchors[Math.abs(input.seed)%variant.anchors.length]
-      paintCharacter(ctx,characters[variant.mascot],sheet,anchor,t+Math.abs(input.seed*13+3)%characters[variant.mascot].cycle,weather.night)
+      paintCharacter(ctx,characters[variant.mascot],sheet,anchor,t+Math.abs(input.seed*13+3)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
     localEffects(ctx,variant,weather,t)
-    precipitation(ctx,variant,weather,t,input.seed,animate)
+    const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,weather,t,input.seed,animate)
+    tools?.sample(performance.now()-start,count||0)
   }
   function resize(){
     if(!background)return
@@ -100,6 +102,7 @@ export function createRenderer(host){
       variant=scene
       input=next
       weather=atmosphere(next.conditions,scene)
+      tools?.adjust(weather)
       background.alt=label
       background.dataset.observedAt=String(next.timestamp)
       background.dataset.illumination=next.conditions.illumination??'unknown'

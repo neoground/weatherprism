@@ -38,6 +38,7 @@ Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP i
 - [Standalone packages, Actions workflow and VM verification](docs/packages.md)
 
 - [Station settings, navigation and media](docs/station-settings.md)
+- [Interactive scenery lab](docs/scene-authoring.md#interactive-scenery-lab) · run `npm run lab` and open `dist/preview/scenery-lab.html`.
 - [Scene authoring, component inputs and artwork installation](docs/scene-authoring.md)
 - [Six example station profiles](examples/)
 

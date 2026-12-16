@@ -1,14 +1,14 @@
 import robin from './mascots/robin.json'
 export const characters={robin}
 
-export function paintCharacter(ctx,definition,sheet,anchor,t,night){
+export function paintCharacter(ctx,definition,sheet,anchor,t,night,fixed){
   const {size,cycle,visible,activities,poses}=definition
-  const phase=t%cycle
+  const phase=fixed?3:t%cycle
   if(phase>=visible)return
   const [x,y,width,cover=0]=anchor
   const jump=night?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(phase-9)/.44)))
   const step=night?0:Math.min(1,Math.max(0,(phase-9)/.44))
-  const pose=night?'sleep':jump>.01?'hop':activities.findLast(([start])=>phase>=start)[1]
+  const pose=fixed || (night?'sleep':jump>.01?'hop':activities.findLast(([start])=>phase>=start)[1])
   ctx.save()
   ctx.translate(x-width*.46*step,y)
   ctx.globalAlpha=Math.min(1,(visible-phase)*2,phase*2)

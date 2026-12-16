@@ -137,7 +137,7 @@ export function precipitation(ctx,scene,a,t,seed,animate){
     }
   }
   ctx.globalAlpha=1
-  if(a.snow)return
+  if(a.snow)return count
   ctx.save()
   if(scene.water)ctx.clip(polygon(scene.water))
   ctx.strokeStyle='#c9e6ff'
@@ -154,4 +154,5 @@ export function precipitation(ctx,scene,a,t,seed,animate){
     if(u<.25)ctx.fillRect(px,py-2,.65,1.5)
   }
   ctx.restore()
+  return count
 }

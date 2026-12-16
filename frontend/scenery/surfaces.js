@@ -40,7 +40,7 @@ function patch(image,grid,points,kind,phase){
   texture.globalCompositeOperation='destination-in'
   texture.drawImage(mask.canvas,0,0)
   const {width:W,height:H}=work.canvas
-  return (ctx,t,wind)=>{
+  const paint=(ctx,t,wind)=>{
     const {speed,cross,gust}=wind
     const force=Math.min(1,(speed+Math.max(0,gust-speed)*(.5+.5*Math.sin(t*1.6)))/10)
     if(kind!=='water' && !force)return
@@ -68,6 +68,8 @@ function patch(image,grid,points,kind,phase){
     work.globalCompositeOperation='source-over'
     ctx.drawImage(work.canvas,x,y,w,h)
   }
+  paint.kind=kind
+  return paint
 }
 
 export function prepareSurfaces(image,scene){

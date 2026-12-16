@@ -12,6 +12,7 @@
   },
   "scripts": {
     "language": "node scripts/language.mjs",
+    "lab": "node scripts/lab.mjs",
     "build": "tsc --noEmit && vite build",
     "test": "node tests/analytics.mjs && node tests/conditions.mjs && node tests/units.mjs && node tests/climate.mjs"
   },

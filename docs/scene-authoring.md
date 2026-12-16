@@ -101,3 +101,13 @@ python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
 Open the modular preview and compare it with dist/WeatherPrism.html. With Playwright installed run `node tests/retreat.cjs` for nine weather captures and mode limits, then `node tests/scene.cjs` for replay and motion. Inspect both scene sizes, reduced motion, foreground boundaries and actual asset requests. Use `bash scripts/packages.sh` for release verification.
+
+## Interactive scenery lab
+
+Run `npm run lab` after installing the project dependencies. Open `dist/preview/scenery-lab.html` directly in a browser. Rebuild after changing code or artwork. The file embeds the local derivatives, requires no server and is excluded from all installation packages. It uses synthetic data and separate controls. Station preferences and observations remain untouched.
+
+Choose a preset and location, then adjust the weather or celestial inputs. Lighting sets a representative solar elevation. The shared classifier determines twilight, possible fog and automatic precipitation phase. The lab estimates dew point from relative humidity and temperature using the Magnus approximation. Selecting a precipitation type explicitly overrides phase for visual inspection. Unavailable seasons use the labelled winter fallback.
+
+Use Original or drag the comparison slider. Show mappings draws sky and water polygons in cyan, vegetation in green, emitters and puddles in orange and numbered mascot anchors in white. Robin controls let you pin an individual pose and location. Effect layers isolate individual rendering passes. Static mode freezes animation and starts enabled under reduced motion. Reset restores the opening state.
+
+FPS counts canvas draws and draw time measures JavaScript submission costs, excluding final GPU composition. Particle counts cover rain and snow. Expand Renderer input to inspect the synthetic scene request. Run `node tests/lab.cjs` with Playwright available for a browser smoke test.
