@@ -18,9 +18,8 @@ export function createRenderer(host,tools){
   const canvas=document.createElement('canvas')
   canvas.setAttribute('aria-hidden','true')
   const ctx=canvas.getContext('2d')
-  const caption=document.createElement('span')
   stage.append(canvas)
-  host.replaceChildren(stage,caption)
+  host.replaceChildren(stage)
   let generation=0,background,variant,input,weather,layers=[],sheet,spriteFile
   let visible=false,frame=0,last=0,clock=0
   function draw(){
@@ -36,7 +35,7 @@ export function createRenderer(host,tools){
 
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
       const anchor=variant.anchors[Math.abs(input.seed)%variant.anchors.length]
-      paintCharacter(ctx,characters[variant.mascot],sheet,anchor,t+Math.abs(input.seed*13+3)%characters[variant.mascot].cycle,weather.night,tools?.pose)
+      paintCharacter(ctx,characters[variant.mascot],sheet,anchor,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
     localEffects(ctx,variant,weather,t)
     const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,weather,t,input.seed,animate)
@@ -106,7 +105,6 @@ export function createRenderer(host,tools){
       background.alt=label
       background.dataset.observedAt=String(next.timestamp)
       background.dataset.illumination=next.conditions.illumination??'unknown'
-      caption.textContent=label
       host.hidden=false
       stage.style.filter=weather.grade
       if(next.mode==='static'||!ctx)layers=[]

@@ -15,7 +15,6 @@ CHOICES = {
     "pressure": "hPa mbar kPa inHg mmHg", "height": "m ft", "distance": "km mi nmi",
     "hemisphere": "unknown north south", "climate_profile": "neutral temperate tropical arid",
     "chart_hours": "3 24 72 168", "scene_mode": "off none static animated",
-    "scene_location": "cottage meadow lakeside",
 }
 
 
@@ -165,7 +164,7 @@ def preferences(options, fields):
         value = options["instruments"]
         result["instruments"] = [] if value == "none" else sequence(value, "instruments", fields)
     result["media"] = media(options)
-    known = set(result) | set(CHOICES) | {"public_name", "time_zone", "publish", "Sensors",
+    known = {"scene_location"} | set(result) | set(CHOICES) | {"public_name", "time_zone", "publish", "Sensors",
         "archive_fields", "archive_revision", "Webcam", "Radar", "primary", "instruments"}
     for key in set(options) - known:
         LOG.warning("WeatherPrism.%s is unknown and ignored", key)

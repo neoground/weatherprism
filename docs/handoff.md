@@ -1,3 +1,7 @@
+# Unreleased scenery refinements
+
+Run npm run lab for manual location and lighting selection. The app rotates through three locations. See [scene authoring](scene-authoring.md) for updated timing, twilight and mascot behavior. Sky motion uses mirrored horizontal samples, water uses local wavelets, and only selected outer branches move. Flight uses discrete wing poses and remains a review item. No release version change.
+
 # Current handoff · 0.16.0
 
 Robin’s Retreat is ready for snowless winter review. [Authoring and settings](scene-authoring.md) describe the three locations, nine illustrations, sprite derivation and shared Canvas renderer. Masters under reference/robins-retreat are ignored. Only derivatives ship. No detailed work on the other 36 paintings. Confirm rights for artwork and derived imagery before public distribution.

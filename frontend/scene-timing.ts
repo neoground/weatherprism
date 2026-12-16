@@ -10,7 +10,7 @@ export function sceneIndex(data:Report,selected:number,minutes:number){
   return i
 }
 
-type Options={packageId:string;location:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
+type Options={packageId:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
 type Input=Options & {timestamp:number;seed:number;conditions:ReturnType<typeof analyze>['conditions']}
 
 // One retained renderer for the Overview and expanded view. Coalesce scrubbing
@@ -37,8 +37,8 @@ export function sceneTimeline(render:(host:HTMLElement,input:Input|null)=>void){
       const next=JSON.stringify(conditions)
       source=data
       if(key===committed && signature===next)return
-      // Renderers can vary their layout hourly without randomizing every frame.
-      render(host,{...options,timestamp,seed:Math.floor(timestamp/3600),conditions})
+      // Renderers can vary their layout every three hours without randomizing every frame.
+      render(host,{...options,timestamp,seed:Math.floor(timestamp/10800),conditions})
       presentation=style
       committed=key
       signature=next

@@ -39,8 +39,8 @@ async function check(){
     await page.evaluate(()=>{
       window.art=document.querySelector('#scene img')
       window.changes=[]
-      new MutationObserver(()=>changes.push(art.dataset.observedAt))
-        .observe(art,{attributes:true,attributeFilter:['data-observed-at']})
+      new MutationObserver(()=>changes.push(document.querySelector('#scene img').dataset.observedAt))
+        .observe(art.parentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['data-observed-at']})
       window.scrub=steps=>{
         const cursor=document.querySelector('#cursor')
         for(const offset of steps){
@@ -50,7 +50,7 @@ async function check(){
       }
       scrub([2,45,11,1])
     })
-    await page.waitForFunction(t=>Number(art.dataset.observedAt)===t,anchor)
+    await page.waitForFunction(t=>Number(document.querySelector('#scene img').dataset.observedAt)===t,anchor)
     await page.evaluate(()=>scrub([2,1,2]))
     await page.waitForTimeout(220)
     assert.deepEqual(await page.evaluate(()=>changes),[stamp])

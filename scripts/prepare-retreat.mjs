@@ -6,7 +6,7 @@ const dest=root+'/robins-retreat/backgrounds'
 mkdirSync(dest,{recursive:true})
 mkdirSync(root+'/mascots',{recursive:true})
 const convert=(args,input)=>execFileSync('convert',args,{input,maxBuffer:16000000})
-for(const place of ['cottage','meadow','lakeside']){
+if(!process.argv.includes('--sprites-only'))for(const place of ['cottage','meadow','lakeside']){
   const season=place==='lakeside'?'winter':'snowless-winter'
   for(const light of ['day','twilight','night']){
     convert([`${source}/${place}-${season}-${light}.webp`,'-resize','1536x864','-strip','-quality','79',`${dest}/rr-${place}-winter-${light}.webp`])
@@ -17,7 +17,7 @@ for(const place of ['cottage','meadow','lakeside']){
 // Remove white matte from the partially covered pixels at feather edges.
 const sheet=convert([source+'/robin-sprite.png','-depth','8','rgba:-'])
 const width=1448,size=320
-const boxes=[[14,19,305,350],[399,26,712,350],[822,27,1010,350],[392,471,737,693],[742,451,1045,693],[1109,441,1400,695],[23,755,314,1046]]
+const boxes=[[14,19,305,350],[399,26,712,350],[822,27,1010,350],[392,471,737,693],[742,451,1045,693],[1109,441,1400,695],[23,755,314,1046],[363,723,649,1035],[679,793,1114,999]]
 const atlas=Buffer.alloc(size*size*4*boxes.length)
 for(const [pose,[x0,y0,x1,y1]] of boxes.entries()){
   const w=x1-x0,h=y1-y0

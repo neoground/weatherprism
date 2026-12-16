@@ -4,9 +4,11 @@ try{
  const p=await b.newPage({viewport:{width:1250,height:840}})
  p.setDefaultTimeout(6000)
  await p.goto('file://'+process.cwd()+'/dist/WeatherPrism.html')
- await p.click('#settings')
- await p.selectOption('#pref-scene_location','lakeside')
- await p.keyboard.press('Escape')
+ await p.evaluate(()=>{
+   const slider=document.querySelector('#cursor')
+   slider.value=slider.max-18
+   slider.dispatchEvent(new Event('input'))
+ })
  await p.waitForSelector('#scene[data-running=true] img[alt^=Lakeside]')
  const sample=()=>p.evaluate(()=>{
  const c=document.querySelector('#scene canvas'),ctx=c.getContext('2d')

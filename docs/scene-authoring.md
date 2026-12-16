@@ -1,6 +1,6 @@
 # WeatherPrism scenery · Robin’s Retreat
 
-The 0.16.0 package contains three snowless winter locations, each painted in daylight, twilight and night. All other seasons currently use the clearly labelled winter study. A snowy observation can produce falling snow without changing the painted ground.
+The development package contains three snowless winter locations, each painted in daylight, twilight and night. All other seasons currently use the winter study. A snowy observation can produce falling snow without changing the painted ground.
 
 ## Enable the bundled scene
 
@@ -12,11 +12,10 @@ Merge these settings into your existing weewx.conf report, retaining its current
         [[[WeatherPrism]]]
             scene_package = robins-retreat
             scene_mode = animated
-            scene_location = cottage
             scene_minutes = 30
 ```
 
-The same keys work under [WeatherPrism] in skin.conf. Choose cottage, meadow or lakeside. Enable the station almanac for solar lighting. Unknown illumination uses the day illustration. Restart after upgrade and regenerate the named report. Check data/current.json and the ten WebP files in HTML_ROOT. The report generator publishes them on first run or when missing for enabled stations. Disabling scenes does not erase previously published files.
+The same keys work under [WeatherPrism] in skin.conf. Cottage, Meadow and Lakeside rotate every three hours of archive time. The lab alone supports manual selection. Old scene_location settings are ignored. Artistic twilight spans −10° through +6° solar elevation without changing the scientific classification. Enable the station almanac for solar lighting. Unknown illumination uses the day illustration. Restart after upgrade and regenerate the named report. Check data/current.json and the ten WebP files in HTML_ROOT. The report generator publishes them on first run or when missing for enabled stations. Disabling scenes does not erase previously published files.
 
 Preferences → Appearance offers the station's maximum mode and all lower modes. Animated permits static and none. Static permits none. None is the shipping default and accepts the legacy name off. Both the visitor's Reduced setting and system motion reduction cap animation at static. Stored choices are constrained again on each report. Compact layout suppresses the Overview scene. The dedicated view respects the mode limit.
 
@@ -36,7 +35,7 @@ Mount and presentation changes apply immediately. Timeline updates wait for 140 
 
 ## Asset production
 
-Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce only the initial nine 1536 × 864 derivatives and the seven-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
+Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce only the initial nine 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
 
 The normal build uses checked-in derivatives. It flattens unique WebP filenames for the WeeWX skin. The standalone preview embeds all ten as data URLs. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
 
@@ -47,7 +46,7 @@ The normal build uses checked-in derivatives. It flattens unique WebP filenames 
 | Property | Meaning |
 |---|---|
 | `packageId` | Local ID matching `[a-z0-9-]+`. Defaults to `robins-retreat`. Unknown IDs currently hide the scene. |
-| `seed` | Integer Unix hour of the scene anchor. Stable across half-hour updates within that hour. |
+| `seed` | Integer three-hour Unix slot of the scene anchor. Stable across weather updates in that slot. |
 | `timestamp` | Scene anchor interval end in Unix **seconds**. Use `new Date(timestamp * 1000)` for a JavaScript instant. |
 | `timeZone` | Station IANA zone from the report, for example `Europe/Berlin`. Pass it to Intl.DateTimeFormat when interpreting the selected instant. |
 | `hemisphere` | Configured `north`, `south` or `unknown`. Do not infer it from the time zone. |
@@ -82,8 +81,8 @@ The call does not supply raw observations, coordinates, interval duration, fresh
 
 1. Inspect [the manifest](../frontend/scenery/robins-retreat/manifest.json). Its 560 × 315 design grid scales to the full illustration. Fields merge in order from package defaults through location base, appearance base and individual light. Arrays replace whole arrays. Use null to disable inherited details. Add an appearance key matching the classifier or snowy-winter and provide day, twilight and night assets. Unsupported appearances use the package fallback.
 2. Trace safe sky and water polygons inside clear areas. Leave room for branches, buildings, posts and reflected bank edges. [surfaces.js](../frontend/scenery/surfaces.js) feathers both sampled pixels and destination edges. Wind moves strips of the original texture only inside these bounds. Vegetation rectangles use x, y, width and height. Smoke uses an origin, windows use center and radius, puddles use center and two radii. The facing angle is an artistic viewing direction in degrees clockwise from north.
-3. Character anchors use foot x, foot y, sprite width and optional bottom occlusion depth. Omit mascot or set null to disable. Register an atlas in [mascot.js](../frontend/scenery/mascot.js) with pose indices, timing and activity definitions. This repertoire uses one illustrated hop, standing, turning, feeding and resting with intervals away. Poses are discrete. Avoid morphing unrelated drawings.
-4. For another package register the manifest in [package.js](../frontend/scenery/package.js), update sceneAllowed and the location choices in app.js, station validation in settings.py and localized labels in scene.js. Extend the flat file inventory in install.py, report.py and the service worker cache allowlist. No external runtime resources are needed.
+3. Character anchors use foot x, foot y, sprite width and optional bottom occlusion depth. Omit mascot or set null to disable. Register an atlas in [mascot.js](../frontend/scenery/mascot.js) with pose indices, timing and activity definitions. The bird flies in and out using two wing silhouettes, keeps its facing during a visit and follows a sequence of hops, pecks and rests. Its scale is limited by the depth of its anchor. Poses are discrete. Avoid morphing unrelated drawings.
+4. For another package register the manifest in [package.js](../frontend/scenery/package.js), update sceneAllowed in app.js and lab location choices, station validation in settings.py and localized labels in scene.js. Extend the flat file inventory in install.py, report.py and the service worker cache allowlist. No external runtime resources are needed.
 5. The shared Canvas 2D compositor keeps a decoded background and a transparent overlay. It caps the drawing surface at 1280 pixels wide and targets 24 frames per second. Intersection and visibility events suspend the loop. Static draws on input or size changes only. Without a canvas context the graded image remains. The null call disposes observers, animation callbacks and backing storage.
 
 ## Weather interpretation

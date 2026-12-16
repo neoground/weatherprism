@@ -32,36 +32,74 @@ function patch(image,grid,points,kind,phase){
   mask.fill(path)
   mask.globalCompositeOperation='destination-out'
   mask.lineJoin='round'
-  mask.globalAlpha=.27
-  for(let i=1;i<=9;i++){
-    mask.lineWidth=i*(kind==='sky'?2.5:1)
+  mask.globalAlpha=kind==='sky'?.105:.27
+  for(let i=1;i<=(kind==='sky'?28:9);i++){
+    mask.lineWidth=i*(kind==='sky'?2:1)
     mask.stroke(path)
   }
-  texture.globalCompositeOperation='destination-in'
-  texture.drawImage(mask.canvas,0,0)
   const {width:W,height:H}=work.canvas
+  // Mirror a clean inner sky sample to form a seamless wind-driven ribbon.
+  // Never scroll the edge of a painting or the surrounding tree silhouettes.
+  let ribbon
+  if(kind==='sky'){
+    ribbon=buffer(2*W,H)
+    // Use only empty sky at the original elevation. Never import a
+    // foreground pixel from the bounding rectangle of a sloping mask.
+    const pixels=mask.getImageData(0,0,W,H).data
+    for(let i=0;i<2;i++){
+      for(let row=0;row<H;row++){
+        const alpha=u=>pixels[(row*W+u)*4+3]
+        let left=0,right=W-1
+        while(left<W && alpha(left)<42)left++
+        while(right>left && alpha(right)<42)right--
+        if(right-left>8)ribbon.drawImage(texture.canvas,left,row,right-left,1,0,row,W,1)
+      }
+      ribbon.translate(W*2,0)
+      ribbon.scale(-1,1)
+    }
+  }
   const paint=(ctx,t,wind)=>{
     const {speed,cross,gust}=wind
-    const force=Math.min(1,(speed+Math.max(0,gust-speed)*(.5+.5*Math.sin(t*1.6)))/10)
+    const pulse=.5+.3*Math.sin(t*1.35+phase)+.2*Math.sin(t*2.7+phase*.31)
+    const force=Math.min(1,(speed+Math.max(0,gust-speed)*pulse)/10)
     if(kind!=='water' && !force)return
     work.clearRect(0,0,W,H)
-    const step=kind==='water'?3:kind==='grass'?6:12
-    for(let i=0;i<H;i+=step){
-      const f=i/H
-      let dx,dy=0
-      if(kind==='water'){
-        const wave=2*Math.sin(i*.35+t*1.5)+Math.cos(i*.8-t*2)
-        dx=(.16+force)*wave*cross
-        dy=(.35+force)*Math.sin(i*.6+t*(1+force*2))*(.4+f)
-      }else if(kind==='grass'){
-        dx=force*(1-f)*cross*(6*Math.sin(t*2+phase)+2*Math.cos(t*3.4+f+phase))
-      }else{
-        dx=force*cross*22*Math.sin(t*(.08+force*.09)+f*.48)
-        dy=force*5*Math.sin(t*.17+f)
+    if(kind==='sky'){
+      const drift=(cross<0?-1:1)*(.35+Math.abs(cross))*Math.min(14,speed)*1.8
+      const u=((t*drift)%(2*W)+2*W)%(2*W)
+      work.drawImage(ribbon.canvas,u-2*W,0)
+      work.drawImage(ribbon.canvas,u,0)
+    }else if(kind==='water'){
+      // Independent, low relief wavelets. Preserve the underlying reflections.
+      const strength=.12+.65*force
+      for(let j=0;j<320;j++){
+        const depth=((j*137)%317)/317
+        const wave=t*(1.3+(j%9)*.14)+j
+        const v=depth*H+Math.sin(wave)*1.4
+        const u=(j*173%W)+cross*Math.sin(wave*.53)*5
+        const width=(6+j%24)*(.55+depth)
+        const height=1+depth*2
+        work.globalAlpha=strength*(.55+.45*Math.sin(wave))
+        work.drawImage(texture.canvas,u,v+2+force*3,width,height,u,v,width,height)
+        work.fillStyle=j%3?'#dceaff55':'#17263d66'
+        work.fillRect(u,v,width*.6,depth+.35)
       }
-      const band=Math.min(step,H-i)
-      // Clip copies at texture edges, leaving the original visible underneath.
-      work.drawImage(texture.canvas,dx,i+dy,W,band,0,i,W,band)
+      work.globalAlpha=1
+    }else{
+      const tree=kind==='tree'
+      const direction=Math.abs(cross)<.25?.3:cross
+      const bend=force*(tree?5:12)*(.45*direction+.55*Math.sin(t*(tree?1.2:2.1)+phase)+.29*Math.sin(t*3.1+phase))
+      // Pivot around the branch base or the roots, retaining the attachment.
+      if(tree){
+        work.translate(W/2,H/2)
+        work.rotate(bend/W)
+        work.drawImage(texture.canvas,-W/2+bend*.45,-H/2+bend*.35)
+        work.setTransform(1,0,0,1,0,0)
+      }else{
+        work.transform(1,0,-bend/H,1,bend,0)
+        work.drawImage(texture.canvas,0,0)
+        work.setTransform(1,0,0,1,0,0)
+      }
     }
     work.globalCompositeOperation='destination-in'
     work.drawImage(mask.canvas,0,0)
@@ -77,8 +115,8 @@ export function prepareSurfaces(image,scene){
   for(const key of ['sky','water']){
     if(scene[key])layers.push(patch(image,scene.grid,scene[key],key,0))
   }
-  for(const [x,y,w,h] of scene.vegetation||[]){
-    layers.push(patch(image,scene.grid,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],'grass',x))
+  for(const [kind,regions] of [['tree',scene.branches],['grass',scene.vegetation]])for(const [x,y,w,h] of regions||[]){
+    layers.push(patch(image,scene.grid,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],kind,x))
   }
   return layers
 }

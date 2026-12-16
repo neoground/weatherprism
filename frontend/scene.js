@@ -1,9 +1,10 @@
 import {t as tr} from './locale.ts'
-import {resolveScene} from './scenery/package.js'
+import {resolveScene,locationFor} from './scenery/package.js'
 import {createRenderer} from './scenery/renderer.js'
 
 let renderer
 export function WeatherScene(host,input){
+  if(input)input={...input,location:locationFor(input)}
   const scene=input && input.mode!=='none' && resolveScene(input)
   if(!scene){
     renderer?.dispose()

@@ -1,5 +1,5 @@
 import {analyze} from '../frontend/analysis.ts'
-import {resolveScene,packages} from '../frontend/scenery/package.js'
+import {artLight,resolveScene,packages} from '../frontend/scenery/package.js'
 import {createRenderer} from '../frontend/scenery/renderer.js'
 import {characters} from '../frontend/scenery/mascot.js'
 
@@ -69,14 +69,14 @@ select(bird,'pose','Activity',['automatic','hidden',...Object.keys(characters.ro
 select(bird,'anchor','Placement',['automatic','1','2','3'])
 range(bird,'seed','Scene seed',0,100)
 const fx=group('Effect layers',false)
-const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin'}
+const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',tree:'Branches',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin'}
 fx.insertAdjacentHTML('beforeend','<div id="effects">'+Object.entries(layers).map(([id,name])=>`<label><input type="checkbox" checked id="fx-${id}">${name}</label>`).join('')+'</div>')
 function overlay(s){
  const map=$('map')
  map.setAttribute('viewBox','0 0 '+s.grid.join(' '))
  map.innerHTML=maps?`<g stroke-width="1" fill-opacity=".2">
  ${['sky','water'].map(k=>s[k]?`<polygon points="${s[k].join(' ')}" fill="#40eaff" stroke="#40eaff"/>`:'').join('')}
- ${s.vegetation.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="#adff52" fill="#adff52"/>`).join('')}
+ ${[...s.vegetation,...s.branches||[]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="#adff52" fill="#adff52"/>`).join('')}
  ${[s.smoke,s.puddle,...s.windows||[]].filter(Boolean).map(([x,y,r,h])=>`<ellipse cx="${x}" cy="${y}" rx="${r||4}" ry="${h||r||4}" fill="orange" stroke="orange"/>`).join('')}
  ${s.anchors.map(([x,y,w],i)=>`<circle cx="${x}" cy="${y}" r="${w/2}" stroke="white"/><text x="${x}" y="${y}" fill-opacity="1" fill="white" font-size="9">${i+1}</text>`).join('')}</g>`:''
 }
@@ -95,7 +95,7 @@ async function render(){
  const phase={rain:'rain likely',mixed:'mixed precipitation possible',snow:'snow possible'}[type]
  if(rate && phase)conditions.precipitation.phase=phase
  conditions.season=$('season').value
- $('light').value=conditions.illumination
+ $('light').value=artLight(conditions.solarElevation)
  const input={packageId:pack.id,location:$('place').value,conditions,mode:paused?'static':'animated',timestamp:0,seed:n('seed')}
  const variant=resolveScene(input)
  $('status').textContent=[variant.asset.replace('.webp',''),conditions.season==='winter'?'':'Winter fallback',conditions.fogPossible?'Fog possible':''].filter(Boolean).join(' · ')

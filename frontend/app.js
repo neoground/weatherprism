@@ -22,7 +22,7 @@ for(const [path,pack] of Object.entries(import.meta.glob('./locales/*.ts',{eager
 const $=s=>document.querySelector(s)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const modes=['none','static','animated']
-const choices={scene_mode:modes,scene_location:['cottage','meadow','lakeside'],motion:['auto','Reduced'],theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
+const choices={scene_mode:modes,motion:['auto','Reduced'],theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
   language:[...Object.keys(languages),'auto'],region:regions,clock:['24','12','auto'],downloads:['canonical','display'],...units}
 const prefs={}
 let d,keys,selected,metric,page,scales,playing,compare=false,hours=24,follow=true
@@ -60,9 +60,9 @@ const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.g
 const groups=[
   ['Language & region',['language','region','clock']],
   ['Measurements',['preset',...Object.keys(units),'downloads']],
-  ['Appearance',['scene_mode','scene_location','theme','accent','density','motion']]
+  ['Appearance',['scene_mode','theme','accent','density','motion']]
 ]
-const labels={scene_mode:'Scenery',scene_location:'Location',language:'Language',region:'Number & date format',clock:'Clock',preset:'Unit preset',
+const labels={scene_mode:'Scenery',language:'Language',region:'Number & date format',clock:'Clock',preset:'Unit preset',
   temperature:'Temperature',speed:'Wind speed',pressure:'Pressure',rain:'Precipitation',height:'Height',distance:'Distance',
   motion:'Motion',theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
 let overrides={}
@@ -88,13 +88,12 @@ function apply(){
   const matched=Object.keys(profiles).find(id=>Object.entries(profiles[id]).every(([k,v])=>v===prefs[k]))
   const field=k=>{
     const values=k==='preset'?[...Object.keys(profiles),...(!matched?['custom']:[])]:choices[k]
-    const name=v=>k==='scene_location'||k==='scene_mode'?tr(v[0].toUpperCase()+v.slice(1)):k==='language'&&languages[v]?languages[v].name:k==='region'&&v==='language'?tr('Match language'):
+    const name=v=>k==='scene_mode'?tr(v[0].toUpperCase()+v.slice(1)):k==='language'&&languages[v]?languages[v].name:k==='region'&&v==='language'?tr('Match language'):
       k==='clock'&&v!=='auto'?tr(v+'-hour'):units[k]?v:tr(v)
     return pick(tr(labels[k]),'pref-'+k,values.map(v=>[v,name(v)]),k==='preset'?matched||'custom':prefs[k])
   }
   $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
-  $('#pref-scene_location').parentElement.hidden=choices.scene_mode.length===1
   for(const [el,key] of staticText)el.textContent=tr(key)
   for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
   updateTitle()
@@ -489,7 +488,6 @@ function render(){
   updateScene(scene,d,selected,d.preferences.scene_minutes??30,showScene?{
     timeZone:d.timeZone, hemisphere:d.preferences.hemisphere||'unknown',
     packageId:d.preferences.scene_package||'robins-retreat',
-    location:prefs.scene_location,
     mode:reduced.matches || prefs.motion==='Reduced'?'static':prefs.scene_mode,
     motion:!reduced.matches && prefs.motion!=='Reduced'
   } : null)

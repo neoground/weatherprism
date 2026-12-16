@@ -20,7 +20,8 @@ async function check(){
  let i=0
  for(const loc of ['cottage','meadow','lakeside'])for(const light of ['day','twilight','night']){
    const rate=[0,.3,13,3,0,0,16,2,0][i]
-   d.preferences.scene_location=loc
+   const shift=10800*['cottage','meadow','lakeside'].indexOf(loc)
+   d.times=d.times.map(t=>t-(d.times.at(-1)-1791720000)+shift)
    for(const j of rows){
      d.sky.positions[j][0]={day:26,twilight:-3,night:-22}[light]
      Object.assign(d.series.windSpeed,{[j]:7})
