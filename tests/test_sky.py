@@ -60,3 +60,29 @@ class Astronomy(unittest.TestCase):
         day = almanac([noon(6,21)],"UTC",89,0)["days"][0]
         for key in ("moonrise","moonset","nauticalDawn","astronomicalDusk"):
             self.assertIsNone(day[key])
+
+    def test_calendar_and_local_opportunities(self):
+        def station(lat, lon, zone):
+            return almanac([noon(7,30),noon(8,13),noon(12,21)],zone,lat,lon)
+        north = station(52,0,'Europe/London')
+        south = station(-34,151,'Australia/Sydney')
+        def showers(report):
+            return [{s['shower'] for s in day['observing'] if 'shower' in s}
+                    for day in report['days']]
+        self.assertEqual(showers(north),[set(),{'PER'},{'URS'}])
+        self.assertEqual(showers(south),[{'SDA'},set(),set()])
+        for sky,season in ((north,'winter'),(south,'summer')):
+            self.assertEqual(next(e for e in sky['events'] if e['kind']=='solstice')['season'],season)
+            for day in sky['days']:
+                for item in day['observing']:
+                    if 'planet' in item:
+                        self.assertGreaterEqual(item['alt'],20)
+                        self.assertTrue(0 <= item['az'] < 360)
+        self.assertFalse(station(80,0,'UTC')['days'][0]['observing'])
+
+    def test_today_survives_after_event(self):
+        stamp = noon(12,21)+11*3600
+        events = almanac([stamp],'Europe/London',52,0)['events']
+        self.assertEqual(events[0]['kind'],'solstice')
+        self.assertLess(events[0]['time'],stamp)
+        self.assertTrue(any(e['kind']=='solstice' and e['time']>stamp for e in events))

@@ -2,17 +2,63 @@ import {t as tr,num,date,bearing} from './locale.ts'
 import {render} from 'preact'
 
 type Crossings = Record<'moonrise'|'moonset'|'moonTransit'|'nauticalDawn'|'nauticalDusk'|'astronomicalDawn'|'astronomicalDusk',number|null>
-type Day = Partial<Crossings> & {start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
-type SkyEvent = {kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
+type Opportunity={time:number} & ({planet:string;alt:number;az:number}|{shower:string;glare:boolean})
+type Day = Partial<Crossings> & {observing?:Opportunity[];start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
+type SkyEvent = {season?:'spring'|'summer'|'autumn'|'winter';kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
 type Sky = {events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean,number?][]}
 type Props = {link:boolean; snapshot?:Snapshot; zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
+
+// Count calendar dates, including 23/25-hour station days.
+function localDay(t:number,zone:string){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(t*1000)
+  const fields=Object.fromEntries(parts.map(p=>[p.type,+p.value]))
+  return Date.UTC(fields.year,fields.month-1,fields.day)/86400000
+}
+
+function NightNotes({day,stamp,zone,clock}:Pick<Props,'day'|'stamp'|'zone'|'clock'>){
+  const showers:Record<string,string>={QUA:tr('Quadrantids'),LYR:tr('Lyrids'),ETA:tr('Eta Aquariids'),
+    SDA:tr('Southern Delta Aquariids'),PER:tr('Perseids'),ORI:tr('Orionids'),LEO:tr('Leonids'),
+    GEM:tr('Geminids'),URS:tr('Ursids')}
+  const samples=day.observing?.filter(item=>item.time>=stamp)??[]
+  const planet=samples.find(item=>'planet' in item)
+  const shower=samples.find(item=>'shower' in item)
+  if(!planet && !shower)return null
+  const when=(t:number)=>date(t,zone,'short')+' · '+clock(t)
+  return <section class="nightNotes">
+    <div><h3>{tr('Night sky')}</h3><small>{tr('If skies are clear · station time')}</small></div>
+    {planet && 'planet' in planet && <div>
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        <circle cx="21" cy="21" r="12" fill="currentColor"/>
+        <path d="M11 16q10 5 20 0M10 23q11 5 22 0" fill="none" stroke="var(--panel)" stroke-opacity=".55" stroke-width="2"/>
+        {planet.planet==='Saturn' && <ellipse cx="21" cy="21" rx="20" ry="5" transform="rotate(-25 21 21)" fill="none" stroke="currentColor" stroke-width="2"/>}
+      </svg>
+      <div><b>{tr(planet.planet)} · {num(planet.alt)}° {bearing(planet.az)}</b>
+        <small>{when(planet.time)} · {tr('Elevation above horizon')}</small></div>
+    </div>}
+    {shower && 'shower' in shower && <div>
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        <path d="M5 32L35 4 9 35ZM19 36L40 17 22 38ZM4 18L19 4 7 20Z" fill="currentColor"/>
+        <circle cx="7" cy="34" r="3" fill="currentColor"/>
+      </svg>
+      <div><b>{showers[shower.shower]} · {tr('Meteor shower')}</b>
+        <small>{when(shower.time)} · {shower.glare?tr('Moonlight may interfere'):tr('Near the usual peak')}</small></div>
+    </div>}
+  </section>
+}
 
 function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:Props) {
   const names={new:tr('New moon'),first:tr('First quarter'),full:tr('Full moon'),last:tr('Last quarter'),
     equinox:tr('Equinox'),solstice:tr('Solstice')}
   const upcoming=events?.filter(e=>e.time>stamp)??[]
-  const soon=upcoming.filter(e=>e.time-stamp<=7*86400 && !['first','last'].includes(e.kind))
-  const next=soon.length?soon:upcoming.slice(0,1)
+  const seasonal={spring:tr('Spring equinox'),summer:tr('Summer solstice'),autumn:tr('Autumn equinox'),winter:tr('Winter solstice')}
+  const onset={spring:tr('Astronomical spring begins'),summer:tr('Astronomical summer begins'),
+    autumn:tr('Astronomical autumn begins'),winter:tr('Astronomical winter begins')}
+  const today=localDay(day.start,zone)
+  const nearby=(events??[]).filter(e=>e.time>=day.start && e.time<day.stop+7*90000)
+    .map(e=>({...e,days:localDay(e.time,zone)-today}))
+    .filter(e=>e.days<=7 && (!e.days || !['first','last'].includes(e.kind)))
+    .sort((a,b)=>a.days-b.days || Number(!!b.season)-Number(!!a.season))
+  const next=nearby.length?nearby.slice(0,2):upcoming.slice(0,1).map(e=>({...e,days:localDay(e.time,zone)-today}))
   const Moon=link && !expanded?'a':'div'
   const crossings:[keyof Crossings,string][]=[
     ['moonrise',tr('Moonrise')],['moonTransit',tr('Lunar transit')],['moonset',tr('Moonset')],
@@ -81,7 +127,7 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
       </div>
       {!!next.length && <div class="astroSoon">{next.map(e=>{
         const solar=e.kind==='solstice'||e.kind==='equinox'
-        return <div key={e.time} class={solar?'sunNote':'moonNote'}>
+        return <div key={e.time} class={(solar?'sunNote':'moonNote')+(e.days===0?' todayNote':'')}>
           <svg viewBox="0 0 42 42" aria-hidden="true">
             {solar?<>
               {Array.from({length:12},(_,i)=><path d="M21 2v5" stroke="currentColor" stroke-width="2" transform={'rotate('+i*30+' 21 21)'}/>)}
@@ -91,10 +137,14 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
               {(e.kind==='first'||e.kind==='last') && <path d="M21 5a16 16 0 0 1 0 32Z" transform={e.kind==='last'?'rotate(180 21 21)':undefined} fill="#ffedc5"/>}
             </>}
           </svg>
-          <div><b>{names[e.kind]}</b><time dateTime={new Date(e.time*1000).toISOString()}>{date(e.time,zone,'short')} · {clock(e.time)}</time></div>
+          <div><small>{e.days===0?tr('Today'):e.days===1?tr('Tomorrow'):tr('In {days} days',{days:e.days})}</small>
+            <b>{e.season?seasonal[e.season]:names[e.kind]}</b>
+            {e.season && <span>{onset[e.season]}</span>}
+            <time dateTime={new Date(e.time*1000).toISOString()}>{date(e.time,zone,'short')} · {clock(e.time)}</time></div>
         </div>
       })}</div>}
     </div>
+    <NightNotes day={day} stamp={stamp} clock={clock} zone={zone}/>
     {expanded && day.moonrise!==undefined && <details class="skyDetails">
       <summary>{tr('Lunar events, twilight and upcoming dates')}</summary>
       <div>

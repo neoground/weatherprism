@@ -1,4 +1,10 @@
-# Current handoff · 0.17.4
+# Current handoff · 0.18.0
+
+Local [release checksums](evidence/SHA256SUMS-0.18.0). Next iteration is 0.19.0 regardless of scope. See [current data](current.md) for astronomical season labels, local observing samples, nine shower windows and scientific limitations. Regenerate the station report after upgrading to supply the new optional fields.
+
+Verified 34 Python tests, JavaScript checks, package workflow including WeeWX 5.6 SQLite lifecycle, Chromium countdown and mobile German layout, and WebKit mobile navigation. Compared London, Sydney and high-latitude fixtures. No production deployment, native upgrades or independent ephemeris validation.
+
+## Previous handoff · 0.17.4
 
 Local [release checksums](evidence/SHA256SUMS-0.17.4). Scene enlargement keeps the same perch. See [scene authoring](scene-authoring.md) for crop and fog handling and [conditions](conditions.md) for astronomy and gust emphasis.
 

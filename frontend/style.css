@@ -435,3 +435,14 @@ header{padding-top:env(safe-area-inset-top)}
 a.lunar{color:inherit;text-decoration:none}
 #sceneReplay,#permalink{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px}
 @media(max-width:760px){#sceneReplay,#permalink{display:none}}
+.astroSoon small,.astroSoon span{display:block}
+.astroSoon small{font-weight:600;letter-spacing:.045em;font-size:.78em;text-transform:uppercase}
+.astroSoon span{font-size:.92em;color:var(--ink)}
+.astroSoon .todayNote{border-inline-start:4px solid currentColor;background:color-mix(in srgb,currentColor 15%,var(--panel))}
+.todayNote b{font-size:1.15em}
+.nightNotes{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:1em;border-top:1px solid var(--line);padding-top:var(--gap)}
+.nightNotes>div{display:flex;align-items:center;gap:12px}
+.nightNotes>div:first-child{display:block}
+.nightNotes h3{margin:0;font-size:1.1em}
+.nightNotes svg{width:38px;flex-shrink:0;color:light-dark(#47678b,#a3c9f9)}
+.nightNotes small{display:block;color:var(--muted);margin-top:.2em}

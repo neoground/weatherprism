@@ -1,7 +1,78 @@
 """Optional, observer-local almanac. Nothing from the station config is serialized."""
 from datetime import datetime, timedelta, timezone
-from math import degrees
+from math import degrees, radians
 from zoneinfo import ZoneInfo
+
+
+# AMS annual shower table, https://www.amsmeteors.org/meteor-showers/2020-meteor-shower-list/
+# Approximate MMDD window, nominal maximum and radiant RA (hours), Dec (degrees).
+SHOWERS = (
+    ("QUA", 1226, 116, 103, "15:20", 49.7),
+    ("LYR", 417, 426, 422, "18:08", 33.3),
+    ("ETA", 415, 527, 505, "22:28", -1.4),
+    ("SDA", 719, 813, 730, "22:40", -16.4),
+    ("PER", 717, 829, 813, "03:17", 58.1),
+    ("ORI", 1002, 1112, 1023, "06:25", 15.8),
+    ("LEO", 1028, 1207, 1118, "10:16", 21.8),
+    ("GEM", 1201, 1221, 1214, "07:33", 32.4),
+    ("URS", 1213, 1224, 1222, "14:38", 75.3),
+)
+
+
+def night_sky(observer, midnight):
+    """Sample from midnight through the following dawn, keeping only local opportunities."""
+    import ephem
+    planets = {name: getattr(ephem, name)() for name in ("Venus", "Jupiter", "Saturn", "Mars")}
+    sun, moon = ephem.Sun(), ephem.Moon()
+    results = []
+    for offset, hours in ((0, 12), (12, 24)):
+        begin = midnight + timedelta(hours=offset)
+        end = begin + timedelta(hours=hours)
+        best = {}
+        scores = {}
+        radiants = {}
+        for stamp in range(int(begin.timestamp()), int(end.timestamp()), 1800):
+            local = datetime.fromtimestamp(stamp, midnight.tzinfo)
+            observer.date = local.astimezone(timezone.utc)
+            sun.compute(observer)
+            if degrees(sun.alt) > -12:
+                continue
+            for name, body in planets.items():
+                body.compute(observer)
+                alt = degrees(body.alt)
+                if alt < 20 or body.mag > 1.5:
+                    continue
+                score = alt - 4 * body.mag
+                if score > scores.get("planet", -1):
+                    scores["planet"] = score
+                    best["planet"] = dict(planet=name, time=stamp, alt=round(alt), az=round(degrees(body.az)) % 360)
+            if degrees(sun.alt) > -18:
+                continue
+            code = local.month * 100 + local.day
+            for name, start, stop, peak, ra, dec in SHOWERS:
+                active = start <= code <= stop if start <= stop else code >= start or code <= stop
+                if not active:
+                    continue
+                peak_day = local.replace(month=peak // 100, day=peak % 100)
+                if abs((local.date() - peak_day.date()).days) > 3:
+                    continue
+                if name not in radiants:
+                    radiant = ephem.FixedBody()
+                    radiant._ra, radiant._dec, radiant._epoch = ephem.hours(ra), radians(dec), ephem.J2000
+                    radiants[name] = radiant
+                radiant = radiants[name]
+                radiant.compute(observer)
+                alt = degrees(radiant.alt)
+                if alt < 25:
+                    continue
+                moon.compute(observer)
+                glare = moon.alt > 0 and moon.phase >= 60
+                score = alt - 25 * glare
+                if score > scores.get("meteor", -1):
+                    scores["meteor"] = score
+                    best["meteor"] = dict(shower=name, time=stamp, glare=glare)
+        results.extend(best.values())
+    return results
 
 
 def almanac(times, zone, latitude, longitude):
@@ -24,10 +95,14 @@ def almanac(times, zone, latitude, longitude):
         for name, method in (("new", ephem.next_new_moon), ("first", ephem.next_first_quarter_moon),
                              ("full", ephem.next_full_moon), ("last", ephem.next_last_quarter_moon),
                              ("equinox", ephem.next_equinox), ("solstice", ephem.next_solstice)):
-            date = method(instant(times[0]))
+            date = method(datetime.fromtimestamp(times[0], local).replace(hour=0, minute=0, second=0, fold=0).astimezone(timezone.utc) - timedelta(seconds=1))
             while True:
                 timestamp = seconds(date)
-                events.append({"kind": name, "time": timestamp})
+                item = {"kind": name, "time": timestamp}
+                if name in ("solstice", "equinox") and latitude:
+                    index = instant(timestamp).month // 3 - 1
+                    item["season"] = ("spring", "summer", "autumn", "winter")[(index + (2 if latitude < 0 else 0)) % 4]
+                events.append(item)
                 if timestamp > times[-1]:
                     break
                 date = method(date + ephem.hour)
@@ -65,7 +140,7 @@ def almanac(times, zone, latitude, longitude):
         noon = seconds(observer.next_transit(sun))
         observer.date = instant(start)
         transit = seconds(observer.next_transit(moon))
-        result[start] = dict(start=start, stop=stop, path=path, noon=noon if start <= noon < stop else None,
+        result[start] = dict(start=start, stop=stop, path=path, observing=night_sky(observer, midnight), noon=noon if start <= noon < stop else None,
                              moonTransit=transit if start <= transit < stop else None,
                              moonrise=event(observer.next_rising, moon, "-0:34", False),
                              moonset=event(observer.next_setting, moon, "-0:34", False),

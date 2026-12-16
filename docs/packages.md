@@ -2,7 +2,7 @@
 
 ## Versioning
 
-Starting with 0.11.0, advance the middle number for each iteration and reset the last number to zero. Use plain numeric versions without alpha suffixes. The native packaging revision is separate. This does not authorize publication. Check [0.11.0 digests](evidence/SHA256SUMS-0.11.0) before upgrade comparisons. Older examples below retain their original artifact names.
+Starting with 0.11.0, advance the middle number for each iteration and reset the last number to zero. Use plain numeric versions without alpha suffixes. For example, 0.18.0 advances directly to 0.19.0 regardless of scope. The release builder rejects a nonzero patch component or suffix. The native packaging revision is separate. This does not authorize publication. Check [0.11.0 digests](evidence/SHA256SUMS-0.11.0) before upgrade comparisons. Older examples below retain their original artifact names.
 
 ## Package timestamps from 0.11.1
 

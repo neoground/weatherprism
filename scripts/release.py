@@ -22,7 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
 NAME = "weewx-weatherprism"
 VERSION = re.search(r'version="([^"]+)"', (ROOT/"install.py").read_text()).group(1)
-NATIVE = re.sub(r"(a|b|rc)(\d+)$", r"~\1\2", VERSION)
+if not re.fullmatch(r"[0-9]+\.[0-9]+\.0", VERSION):
+    raise ValueError("Each iteration advances the middle version number, e.g. 0.18.0 to 0.19.0")
+NATIVE = VERSION
 ZIP = OUT / f"weatherprism-{VERSION}.zip"
 SKIN = "/etc/weewx/skins/WeatherPrism"
 USER = "/etc/weewx/bin/user/weatherprism"
