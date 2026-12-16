@@ -2,7 +2,7 @@
 
 import base64
 import hashlib
-from PIL import Image
+
 from release import EPOCH, ZIP
 import time
 import subprocess
@@ -26,7 +26,8 @@ from fixtures.climate import older
 from user.weatherprism.archive import daily, write_years
 from user.weatherprism.registry import definition
 
-ASSETS = ("concept.webp", "index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
+ART = sorted((ROOT/"frontend/scenery").rglob("*.webp"))
+ASSETS = tuple(f.name for f in ART) + ( "index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
           "manifest.webmanifest", "icon-192.png", "icon-512.png", "maskable-512.png")
 
 
@@ -37,7 +38,7 @@ def standalone(preview):
 
     html = (preview / "index.html").read_text(encoding="utf-8")
     html = "\n".join(line for line in html.splitlines() if 'rel="manifest"' not in line and 'apple-touch-icon' not in line)
-    art = uri("image/png", (preview / "concept.png").read_bytes())
+    art = "".join(f'<meta id="{f.name}" content="{uri("image/webp", f.read_bytes())}">' for f in ART)
     report = uri("application/json", (preview.parent / "fixture/data/current.json").read_bytes())
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
     html = html.replace("./style.css", uri("text/css", (preview / "style.css").read_bytes()))
@@ -45,7 +46,7 @@ def standalone(preview):
     html = html.replace('href="./NOTICES.txt"', f'href="{notices}"')
     html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"')
     loader = '<script type="module" src="' + uri("text/javascript", (preview / "app.js").read_bytes()) + '"></script>'
-    html = html.replace('<title>', f'<meta id="concept" name="concept" content="{art}"><title>')
+    html = html.replace('<title>', f'{art}<title>')
     html = html.replace('<script type="module" src="./app.js"></script>', loader)
     (preview.parent / "WeatherPrism.html").write_text(html, encoding="utf-8")
 
@@ -78,8 +79,8 @@ def main():
                for name in ("preact", "@fontsource/barlow")]
     notices.insert(0, "WeatherPrism\n" + (ROOT / "LICENSE").read_text(encoding="utf8"))
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
-    with Image.open(ROOT / "reference/robins-retreat-concept.png") as image:
-        image.save(compiled / "concept.webp", quality=83)
+    for image in ART:
+        shutil.copyfile(image, compiled/image.name)
     subprocess.run(["node", "scripts/icons.mjs", str(compiled)], cwd=ROOT, check=True)
     for asset in ASSETS:
         source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg", "manifest.webmanifest") else compiled / asset

@@ -174,6 +174,8 @@ function classify(d:Report,i:number,rain:ReturnType<typeof precipitation>){
   const snow=get('snowDepth')
   return {
     timestamp:d.times[i],illumination,solarElevation:elevation,solarAzimuth:position?.[1]??null,
+    lunarAzimuth:position?.[5]??null,lunarWaxing:position?.[4]??null,
+    cloudCover:get('cloudcover'),
     lunarElevation:position?.[2]??null,lunarIllumination:position?.[3]??null,
     season:season(d,d.times[i]),profile:d.preferences?.climate_profile??'neutral',
     sky,solarRatio:ratio,skySource:ratio===null?null:'estimated from irradiance',

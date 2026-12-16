@@ -14,7 +14,8 @@ CHOICES = {
     "temperature": "°C °F K", "speed": "m/s km/h mph kn", "rain": "mm in",
     "pressure": "hPa mbar kPa inHg mmHg", "height": "m ft", "distance": "km mi nmi",
     "hemisphere": "unknown north south", "climate_profile": "neutral temperate tropical arid",
-    "chart_hours": "3 24 72 168", "scene_mode": "off static animated",
+    "chart_hours": "3 24 72 168", "scene_mode": "off none static animated",
+    "scene_location": "cottage meadow lakeside",
 }
 
 
@@ -117,6 +118,8 @@ def preferences(options, fields):
             if value not in choices.split():
                 invalid(key, "choose from " + choices)
             result[key] = value
+    if result.get("scene_mode", "off") == "off":
+        result["scene_mode"] = "none"
     result.setdefault("hemisphere", "unknown")
     result.setdefault("climate_profile", "neutral")
     for key, default, low, high in (("rain_break_minutes", 60, 1, 1440),

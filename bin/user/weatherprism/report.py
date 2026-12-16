@@ -64,10 +64,11 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
         # Older operator-maintained skin.conf files lack new copy_once entries.
         # WeeWX runs report generators in the installed skin directory.
         if options.get("scene_mode") in ("animated", "static"):
-            target = root / "concept.webp"
-            if self.first_run or not target.is_file():
-                root.mkdir(parents=True, exist_ok=True)
-                atomic_write(target, Path("concept.webp").read_bytes())
+            for name in tuple(f"rr-{place}-winter-{light}.webp" for place in ("cottage","meadow","lakeside") for light in ("day","twilight","night")) + ("robin.webp",):
+                target = root / name
+                if self.first_run or not target.is_file():
+                    root.mkdir(parents=True, exist_ok=True)
+                    atomic_write(target, Path(name).read_bytes())
         archive = aggregate(root, manager, stamp, options, option_as_list(options["publish"]),
                             option_as_list(options.get("archive_fields", [])), convert)
         if archive:

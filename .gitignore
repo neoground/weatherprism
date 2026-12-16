@@ -7,3 +7,6 @@ dist/
 *.sdb
 *.sqlite*
 weewx.conf
+
+# Local high-resolution scenery masters
+/reference/robins-retreat/

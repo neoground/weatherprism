@@ -1,34 +1,24 @@
-# Authoring a WeatherPrism scene
+# WeatherPrism scenery · Robin’s Retreat
 
-This guide describes WeatherPrism 0.15.0. Choose the smallest change that fits your artwork.
-
-| Goal | Where to work |
-|---|---|
-| Show the included Robin’s Retreat | Enable the scene in the report configuration below. |
-| Replace the illustration and keep the existing behavior | Change the source PNG and captions, then rebuild. |
-| Respond to weather, light or historical time | Add a local renderer and connect it at both selection points below. |
-
-The browser renders the scene inside the Overview hero and the dedicated scene view. WeeWX publishes the inputs and files. A package ID selects code compiled into the app. There is no runtime plugin directory, remote script loader or URL setting for artwork. The larger [iteration 15 plan](roadmap.md) describes future capabilities.
+The 0.16.0 package contains three snowless winter locations, each painted in daylight, twilight and night. All other seasons currently use the clearly labelled winter study. A snowy observation can produce falling snow without changing the painted ground.
 
 ## Enable the bundled scene
 
-Merge the inner options into the existing report in weewx.conf. Keep the station's own report name and HTML_ROOT.
+Merge these settings into your existing weewx.conf report, retaining its current name and paths.
 
 ```ini
 [StdReport]
     [[WeatherPrismReport]]
-        skin = WeatherPrism
-        HTML_ROOT = /var/www/weatherprism
         [[[WeatherPrism]]]
-            scene_mode = animated
             scene_package = robins-retreat
+            scene_mode = animated
+            scene_location = cottage
             scene_minutes = 30
-            density = experience
 ```
 
-The same four keys can go directly under `[WeatherPrism]` in skin.conf. Report overrides take precedence. The installed default is `off`. Use `static` for a still or `animated` for a gentle light effect. The illustration stays mounted. Solar elevation controls dusk and night shading when sky data is published. With no sky data the picture keeps its original lighting. In visitor preferences choose Experience density. Compact mode hides the Overview illustration. A direct scene link still works when the report enables the renderer. The scene is available during Overview replay and absent on Observations.
+The same keys work under [WeatherPrism] in skin.conf. Choose cottage, meadow or lakeside. Enable the station almanac for solar lighting. Unknown illumination uses the day illustration. Restart after upgrade and regenerate the named report. Check data/current.json and the ten WebP files in HTML_ROOT. The report generator publishes them on first run or when missing for enabled stations. Disabling scenes does not erase previously published files.
 
-After an upgrade or configuration change restart WeeWX as appropriate and regenerate the named report, for example `weectl report run WeatherPrismReport` as the service user. Check the published `data/current.json` preferences and load `concept.webp` next to `index.html`. With the example path this is `/var/www/weatherprism/concept.webp`.
+Preferences → Appearance offers the station's maximum mode and all lower modes. Animated permits static and none. Static permits none. None is the shipping default and accepts the legacy name off. Both the visitor's Reduced setting and system motion reduction cap animation at static. Stored choices are constrained again on each report. Compact layout suppresses the Overview scene. The dedicated view respects the mode limit.
 
 ## Large view and replay
 
@@ -42,17 +32,13 @@ The instruments, URL and cursor follow every observation. [scene-timing.ts](../f
 
 The renderer can lag actual conditions by up to one window. Short events can fall between anchors. Use the exact readings for quantitative information. An anchor may change when the retained week advances, an operator corrects an observation or the report first starts partway through a window.
 
-Mount and presentation changes apply immediately. Timeline updates wait for 140 ms of quiet. Revisiting the displayed window cancels pending work. A refreshed report with identical scene inputs keeps the running scene intact. The browser does not queue intermediate animations. Robin’s Retreat uses two opacity layers with 650 ms transitions in animated mode. The ambient light cycle runs independently. Static mode and reduced motion skip the fades.
+Mount and presentation changes apply immediately. Timeline updates wait for 140 ms of quiet. The renderer keeps the previous frame until the selected illustration decodes and replaces it directly. No painting transition is applied.
 
-Reuse the renderer and its animation clock across calls. Use the hourly seed for optional variation such as cloud placement. Keep terrain fixed. For an asset change, prepare the replacement offscreen, reject outdated completions and blend only after decoding succeeds. Retain the old layer until the replacement is visible. The current scheduler supplies timing and data. A custom renderer owns its internal transitions.
+## Asset production
 
-## Replace just the illustration
+Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce only the initial nine 1536 × 864 derivatives and the seven-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
 
-1. Supply a licensed PNG at [reference/robins-retreat-concept.png](../reference/robins-retreat-concept.png), or change **both** source references in [scripts/build.py](../scripts/build.py). Keep the existing ID for a private artwork swap. Update the image description and visible caption in [frontend/scene.js](../frontend/scene.js) and their [translations](localization.md). Record the artist, permission and required attribution separately from the code license.
-2. Compose around 16:9 with generous margins. The desktop frame can approach 2:1. The image fills its box with `object-fit: cover` and a focal point of 55% across and 60% down. Keep important details away from the lower-left caption. Check [frontend/style.css](../frontend/style.css) for the responsive rules.
-3. Rebuild as described below. The standalone HTML embeds the PNG through `meta#concept`. The modular preview and installed app use `./concept.webp`, encoded at quality 83. Check both versions before approving the crop and compression.
-
-The standard Debian installation places the source WebP at `/etc/weewx/skins/WeatherPrism/concept.webp`. Other layouts use the configured skin directory. With static or animated mode enabled, [report.py](../bin/user/weatherprism/report.py) atomically copies the file from the skin on the generator's first run or if the destination is missing. Editing the published copy alone is temporary. Disabling the scene does not delete previously published artwork.
+The normal build uses checked-in derivatives. It flattens unique WebP filenames for the WeeWX skin. The standalone preview embeds all ten as data URLs. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
 
 ## Component call and parameters
 
@@ -65,7 +51,7 @@ The standard Debian installation places the source WebP at `/etc/weewx/skins/Wea
 | `timestamp` | Scene anchor interval end in Unix **seconds**. Use `new Date(timestamp * 1000)` for a JavaScript instant. |
 | `timeZone` | Station IANA zone from the report, for example `Europe/Berlin`. Pass it to Intl.DateTimeFormat when interpreting the selected instant. |
 | `hemisphere` | Configured `north`, `south` or `unknown`. Do not infer it from the time zone. |
-| `mode` | `static` or `animated` when shown. Treat `off` as disabled. Static scenes can still update when the selection changes. |
+| `mode` | `static` or `animated` when shown. Disabled mode sends null. Static scenes can still update when the selection changes. |
 | `motion` | Boolean. False for the visitor's Reduced setting. True alone does not grant permission to animate. Also respect the operating system preference. |
 | `conditions` | Scene anchor result from [analysis.ts](../frontend/analysis.ts) via `analyze(...).conditions`. Uses canonical units regardless of the visitor's display units. |
 
@@ -92,58 +78,17 @@ Missing measurements and unsupported inferences use `null`. Preserve zero. The n
 
 The call does not supply raw observations, coordinates, interval duration, freshness, replay flag or viewport. Avoid inferring these from the browser clock. If a new renderer needs more information, extend the shared analysis and caller explicitly and document its privacy and replay behavior.
 
-## Add a second local component
+## Extending the package
 
-The example uses CSS painted in a child element to test selection and replay without new image assets. It stays still in both modes. The ID is `local-sky`.
+1. Inspect [the manifest](../frontend/scenery/robins-retreat/manifest.json). Its 560 × 315 design grid scales to the full illustration. Fields merge in order from package defaults through location base, appearance base and individual light. Arrays replace whole arrays. Use null to disable inherited details. Add an appearance key matching the classifier or snowy-winter and provide day, twilight and night assets. Unsupported appearances use the package fallback.
+2. Trace safe sky and water polygons inside clear areas. Leave room for branches, buildings, posts and reflected bank edges. [surfaces.js](../frontend/scenery/surfaces.js) feathers both sampled pixels and destination edges. Wind moves strips of the original texture only inside these bounds. Vegetation rectangles use x, y, width and height. Smoke uses an origin, windows use center and radius, puddles use center and two radii. The facing angle is an artistic viewing direction in degrees clockwise from north.
+3. Character anchors use foot x, foot y, sprite width and optional bottom occlusion depth. Omit mascot or set null to disable. Register an atlas in [mascot.js](../frontend/scenery/mascot.js) with pose indices, timing and activity definitions. This repertoire uses one illustrated hop, standing, turning, feeding and resting with intervals away. Poses are discrete. Avoid morphing unrelated drawings.
+4. For another package register the manifest in [package.js](../frontend/scenery/package.js), update sceneAllowed and the location choices in app.js, station validation in settings.py and localized labels in scene.js. Extend the flat file inventory in install.py, report.py and the service worker cache allowlist. No external runtime resources are needed.
+5. The shared Canvas 2D compositor keeps a decoded background and a transparent overlay. It caps the drawing surface at 1280 pixels wide and targets 24 frames per second. Intersection and visibility events suspend the loop. Static draws on input or size changes only. Without a canvas context the graded image remains. The null call disposes observers, animation callbacks and backing storage.
 
-**1. Create `frontend/local-sky.js`.** Retain the same element across updates. Use a neutral fallback for unavailable astronomy.
+## Weather interpretation
 
-```js
-const skies = {
-  daylight: 'linear-gradient(#4588bd, #cbe8f6)',
-  twilight: 'linear-gradient(#374775, #f8b585)',
-  night: 'linear-gradient(#101834, #334867)'
-}
-
-export function localSky(host, {timestamp, conditions}) {
-  let layer = host.querySelector('.local-sky')
-  if (!layer) {
-    layer = document.createElement('div')
-    layer.className = 'local-sky'
-    layer.setAttribute('aria-hidden', 'true')
-    host.replaceChildren(layer)
-  }
-  layer.dataset.observedAt = String(timestamp)
-  layer.style.background = skies[conditions.illumination] ?? '#657886'
-  host.hidden = false
-}
-```
-
-Add `.local-sky { position: absolute; inset: 0; }` to `frontend/style.css`. The parent already reserves the scene area.
-
-**2. Allow the ID in `frontend/app.js`.** In the `sceneAllowed()` function, replace only the final package equality check with the expression below. Retain the mode guard and the separate Overview density check.
-
-```js
-['robins-retreat', 'local-sky'].includes(d.preferences.scene_package || 'robins-retreat')
-```
-
-**3. Dispatch in `frontend/scene.js`.** Add `import {localSky} from './local-sky.js'` at module scope. Insert the following branch at the start of `WeatherScene`, before its existing rejection of other IDs. Leave the existing null cleanup and Robin’s Retreat code in place.
-
-```js
-if (input?.packageId === 'local-sky' && input.mode !== 'off' && input.timestamp != null) {
-  host.classList.remove('ambient')
-  return localSky(host, input)
-}
-```
-
-**4. Select and preview.** Set `scene_package = local-sky` in the report. For the synthetic preview add `scene_package="local-sky", scene_mode="static"` to the `OPTIONS` dictionary in [fixtures/station.py](../fixtures/station.py) in a development checkout. Rebuild. Restore the fixture defaults before running the standard Robin’s Retreat browser checks. The module ships through the static import in the Vite bundle. This example still requires the existing concept.webp in the skin because the current generator copies it for either enabled mode.
-
-### Production renderer checklist
-
-- Keep the mounted canvas, SVG or image on slider changes. Update from the selected input only. Reject late asset loads for obsolete selections. A failed asset should hide the scene and leave all measurements usable.
-- If animating, require `input.mode === 'animated' && input.motion && matchMedia('(prefers-reduced-motion: no-preference)').matches`. Handle preference changes. Pause while hidden or offscreen. Draw one frame in static mode. On null input or package switch cancel animation frames and detach observers and listeners **before** replacing children. An empty host alone cannot cancel a timer.
-- Keep decorative layers out of the accessibility tree. Provide localized captions or descriptions where meaningful. Keep actual measurements available in the instruments.
-- For extra files, include them in [scripts/build.py](../scripts/build.py) compilation, ASSETS and preview handling, [install.py](../install.py) skin inventory and the report publication step. Resolve published files relative to the app root so station subdirectories work. Embed assets separately for standalone HTML. Review [sw.js](../frontend/sw.js) if offline art is required. The default shell does not precache concept.webp. Avoid external dependencies and runtime downloads of executable code.
+[weather.js](../frontend/scenery/weather.js) uses the shared conditions. Optional cloudCover is published cloudcover in percent. Otherwise the sky estimate controls grading. Rain rate below 0.5 mm/h uses a fine drizzle treatment. Phase estimates control snow and mixed particles. Mist uses possible fog and precipitation. A diffuse pulse requires interval lightning counts. Wind direction is projected against the artistic viewing direction. Moon azimuth in degrees and waxing state come from the same optional geometry as lunar altitude. Celestial accents appear only within the protected sky region. Stars are decorative. These are illustrated cues and cannot establish actual visibility, cloud location or lightning timing.
 
 ## Build and verify locally
 
@@ -155,4 +100,4 @@ python scripts/build.py
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
-Open [the modular preview](http://127.0.0.1:8080/) and compare it with `dist/WeatherPrism.html`. Scrub across sunrise, sunset and missing input. Inspect `#scene` for a single retained child layer and changing `data-observed-at`. Switch to Observations and back, test Compact and Reduced, and check mobile and large desktop crops. If the installed site still shows the previous scene, verify the published preferences and files first, then close old PWA tabs so the new worker can activate. Use `bash scripts/packages.sh` to rebuild and verify all installation formats before distributing a custom build.
+Open the modular preview and compare it with dist/WeatherPrism.html. With Playwright installed run `node tests/retreat.cjs` for nine weather captures and mode limits, then `node tests/scene.cjs` for replay and motion. Inspect both scene sizes, reduced motion, foreground boundaries and actual asset requests. Use `bash scripts/packages.sh` for release verification.

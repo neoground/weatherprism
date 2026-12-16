@@ -20,7 +20,9 @@ for(const [path,pack] of Object.entries(import.meta.glob('./locales/*.ts',{eager
   if(/^[a-z]{2,3}$/.test(code) && code!=='en')languages[code]=pack
 }
 const $=s=>document.querySelector(s)
-const choices={motion:['auto','Reduced'],theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const modes=['none','static','animated']
+const choices={scene_mode:modes,scene_location:['cottage','meadow','lakeside'],motion:['auto','Reduced'],theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
   language:[...Object.keys(languages),'auto'],region:regions,clock:['24','12','auto'],downloads:['canonical','display'],...units}
 const prefs={}
 let d,keys,selected,metric,page,scales,playing,compare=false,hours=24,follow=true
@@ -58,15 +60,17 @@ const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.g
 const groups=[
   ['Language & region',['language','region','clock']],
   ['Measurements',['preset',...Object.keys(units),'downloads']],
-  ['Appearance',['theme','accent','density','motion']]
+  ['Appearance',['scene_mode','scene_location','theme','accent','density','motion']]
 ]
-const labels={language:'Language',region:'Number & date format',clock:'Clock',preset:'Unit preset',
+const labels={scene_mode:'Scenery',scene_location:'Location',language:'Language',region:'Number & date format',clock:'Clock',preset:'Unit preset',
   temperature:'Temperature',speed:'Wind speed',pressure:'Pressure',rain:'Precipitation',height:'Height',distance:'Distance',
   motion:'Motion',theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
 let overrides={}
 function options(){
   try{overrides=JSON.parse(localStorage.getItem(storage))||{}}catch{}
   const station=d.preferences
+  const allowed=Math.max(0,modes.indexOf(station.scene_mode))
+  choices.scene_mode=modes.slice(0,allowed+1)
   const base=Object.hasOwn(profiles,station.preset)?profiles[station.preset]:profiles.metric
   const defaults={...station,...base}
   for(const k of Object.keys(units))if(units[k].includes(station[k]))defaults[k]=station[k]
@@ -84,12 +88,13 @@ function apply(){
   const matched=Object.keys(profiles).find(id=>Object.entries(profiles[id]).every(([k,v])=>v===prefs[k]))
   const field=k=>{
     const values=k==='preset'?[...Object.keys(profiles),...(!matched?['custom']:[])]:choices[k]
-    const name=v=>k==='language'&&languages[v]?languages[v].name:k==='region'&&v==='language'?tr('Match language'):
+    const name=v=>k==='scene_location'||k==='scene_mode'?tr(v[0].toUpperCase()+v.slice(1)):k==='language'&&languages[v]?languages[v].name:k==='region'&&v==='language'?tr('Match language'):
       k==='clock'&&v!=='auto'?tr(v+'-hour'):units[k]?v:tr(v)
     return pick(tr(labels[k]),'pref-'+k,values.map(v=>[v,name(v)]),k==='preset'?matched||'custom':prefs[k])
   }
   $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
+  $('#pref-scene_location').parentElement.hidden=choices.scene_mode.length===1
   for(const [el,key] of staticText)el.textContent=tr(key)
   for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
   updateTitle()
@@ -430,7 +435,7 @@ function currentMedia(){
 }
 const updateScene=sceneTimeline(WeatherScene)
 function sceneAllowed(){
-  return (d.demo?d.preferences.scene_mode!=='off':['static','animated'].includes(d.preferences.scene_mode)) &&
+  return choices.scene_mode.includes(prefs.scene_mode) && prefs.scene_mode!=='none' &&
     (d.preferences.scene_package||'robins-retreat')==='robins-retreat'
 }
 function sceneReadings(){
@@ -446,6 +451,10 @@ function render(){
   if(!d || !keys.length || !d.times.length)return
   if(!$('#unavailable').hidden)return
   currentMedia()
+  if(page==='scene-view' && !sceneAllowed()){
+    history.replaceState(history.state,'',follow?'#overview':replayLink('overview'))
+    return route()
+  }
   const overview=page==='overview',large=page==='scene-view'
   const analysis=(overview || page==='observations')?analyze(d,selected):null
   showInsights($('#brief'),$('#context'),analysis?{data:d,selected,analysis,scales,color,
@@ -480,7 +489,9 @@ function render(){
   updateScene(scene,d,selected,d.preferences.scene_minutes??30,showScene?{
     timeZone:d.timeZone, hemisphere:d.preferences.hemisphere||'unknown',
     packageId:d.preferences.scene_package||'robins-retreat',
-    mode:d.preferences.scene_mode||'static', motion:prefs.motion!=='Reduced'
+    location:prefs.scene_location,
+    mode:reduced.matches || prefs.motion==='Reduced'?'static':prefs.scene_mode,
+    motion:!reduced.matches && prefs.motion!=='Reduced'
   } : null)
   $('#cursor').value=selected
   $('#cursor').style.setProperty('--progress',(d.times.length===1?50:selected*100/(d.times.length-1))+'%')
@@ -790,6 +801,7 @@ $('#credits').onkeydown=e=>{
     $('#credits summary').focus()
   }
 }
+reduced.addEventListener('change',()=>render())
 window.onhashchange=route
 let resize,viewportWidth=innerWidth
 window.onresize=()=>{

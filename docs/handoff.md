@@ -1,4 +1,12 @@
-# Current handoff · 0.15.0
+# Current handoff · 0.16.0
+
+Robin’s Retreat is ready for snowless winter review. [Authoring and settings](scene-authoring.md) describe the three locations, nine illustrations, sprite derivation and shared Canvas renderer. Masters under reference/robins-retreat are ignored. Only derivatives ship. No detailed work on the other 36 paintings. Confirm rights for artwork and derived imagery before public distribution.
+
+Build epoch 1797425449 matches [the local packages](evidence/SHA256SUMS-0.16.0). Linux package checks, Python and Node tests, SQLite and WeeWX ZIP lifecycle passed. Chromium tests/retreat.cjs covered nine lighting and weather combinations, two requested assets per active scene, reduced motion and preference ceilings. tests/surfaces.cjs sampled moving sky and water, an unchanged jetty patch and viewport suspension. Scene replay, locale, PWA and general browser tests passed. The general browser suite required an isolated rerun after the browser closed. Native upgrades, hardware kiosks and iOS were not retested.
+
+Review the contact sheet in dist/retreat-review.jpg. Check moving edges at full size before expanding calibration. Protected sky and water polygons intentionally leave margins still. Fine tree silhouettes and hanging feeder stay fixed. Robin has no flight cycle. Lighting, wet surfaces, celestial placement and sky motion are illustrative. No physical visibility estimate, reconstructed sky or painted snow accumulation is implied. The 24 fps target is a cap, not a measured device guarantee.
+
+## Previous handoff · 0.15.0
 
 [Scene timing](scene-authoring.md#stable-scenery-during-replay) defaults to 30 minutes. Existing configurations inherit this value. The dashboard and expanded scene share the same retained renderer. The bundled art has solar shading and ambient light. The next renderer should use the hourly seed for optional variation and manage its own asset transitions. A short shower may be visible only in the precise instruments.
 

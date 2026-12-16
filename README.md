@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.15.0
+**Weather in all its dimensions.** Neoground · local engineering preview 0.16.0
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 
@@ -49,4 +49,4 @@ Open [the modular preview](http://127.0.0.1:8080/). The separate extension ZIP i
 - [Research and decisions](docs/decisions.md)
 - [Experience design](spec/experience-design.md) and [original references](reference/README.md)
 
-Read AGENTS.md and all of spec/ before changing the implementation. Keep the fixture out of the station bundle. WeatherPrism code is [MIT licensed](LICENSE). Bundled dependencies retain their own licenses in NOTICES.txt. Reference images and concept art are outside the code license. Final art remains pending. Informational use only.
+Read AGENTS.md and all of spec/ before changing the implementation. Keep the fixture out of the station bundle. WeatherPrism code is [MIT licensed](LICENSE). Bundled dependencies retain their own licenses in NOTICES.txt. Reference images and concept art are outside the code license. Robin’s Retreat includes only the nine snowless winter variants for review. Informational use only.

@@ -341,15 +341,8 @@ details[open]>.bodyLine strong:before{transform:rotate(90deg)}
  #conditions{gap:2vw;padding-inline:2vw}
  .primary{flex:.8}
 }
-.scene-light,.scene-light:before,.scene-light:after{position:absolute;inset:0;pointer-events:none}
-.scene-light:before,.scene-light:after{content:''}
-.scene-light:before{background:linear-gradient(180deg,#642e7859,#ff95432e 48%,#732a4826);opacity:var(--dusk)}
-.scene-light:after{background:linear-gradient(165deg,#0b1842bd,#18265699 42%,#041433c4);opacity:var(--night)}
-@media(prefers-reduced-motion:no-preference){
- #scene.ambient .scene-light:before,#scene.ambient .scene-light:after{transition:opacity .65s ease-in-out}
- #scene.ambient:after{content:'';position:absolute;inset:0;background:linear-gradient(125deg,#ffe9ae22,transparent 65%);pointer-events:none;animation:light-shift 14s ease-in-out infinite alternate}
- @keyframes light-shift{from{opacity:0}to{opacity:1}}
-}
+.landscape{position:absolute;inset:0;pointer-events:none}
+.landscape canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 60%}
 .orbit{display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:1em;margin-block:1em}
 .orbit>div{display:grid;grid-template-columns:1fr 1fr;gap:1em}
 .orbit b{display:block;color:var(--accent);font:500 1.5em var(--wp-font-data)}

@@ -1,0 +1,2 @@
+{"asset":"robin.webp","size":192,"poses":{"stand":0,"left":1,"look":2,"feed":3,"rest":4,"sleep":5,"hop":6},
+ "cycle":42,"visible":31,"activities":[[0,"stand"],[5,"look"],[8,"left"],[12,"feed"],[13,"left"],[17,"look"],[20,"rest"],[28,"stand"]]}

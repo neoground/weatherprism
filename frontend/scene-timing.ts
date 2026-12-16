@@ -10,7 +10,7 @@ export function sceneIndex(data:Report,selected:number,minutes:number){
   return i
 }
 
-type Options={packageId:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
+type Options={packageId:string;location:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
 type Input=Options & {timestamp:number;seed:number;conditions:ReturnType<typeof analyze>['conditions']}
 
 // One retained renderer for the Overview and expanded view. Coalesce scrubbing

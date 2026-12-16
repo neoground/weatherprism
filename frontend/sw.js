@@ -21,6 +21,17 @@ self.addEventListener('fetch',event=>{
   const request=event.request
   if(request.method!=='GET')return
   const key=request.url===base?files[0]:request.url
+  if(key.startsWith(base) && /^(rr-(cottage|meadow|lakeside)-winter-(day|night|twilight)|robin)\.webp$/.test(key.slice(base.length))){
+    event.respondWith((async()=>{
+      const cache=await caches.open(current)
+      const hit=await cache.match(key)
+      if(hit)return hit
+      const response=await fetch(request,{cache:'reload'})
+      if(response.ok)await cache.put(key,response.clone()).catch(()=>{})
+      return response
+    })())
+    return
+  }
   if(!files.includes(key))return
   event.respondWith(caches.open(current).then(cache=>cache.match(key)).then(hit=>hit||fetch(request)))
 })
