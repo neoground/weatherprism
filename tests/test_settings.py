@@ -75,5 +75,7 @@ class StationSettings(unittest.TestCase):
 class Tips(unittest.TestCase):
     def test_switch(self):
         config = dict(public_name="Test",time_zone="UTC")
+        self.assertTrue(preferences(config,[])["scene_wildlife"])
+        self.assertFalse(preferences(dict(config, scene_wildlife="false"),[])["scene_wildlife"])
         self.assertTrue(preferences(config,[])["weather_tips"])
         self.assertFalse(preferences(dict(config, weather_tips="false"),[])["weather_tips"])

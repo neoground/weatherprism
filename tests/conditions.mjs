@@ -155,3 +155,23 @@ assert.equal(phaseArt(null,1).snowShare,.5)
 assert.equal(phaseArt(1,1,0).snowShare,0)
 assert.equal(phaseArt(null,null).thermal,0)
 assert(phaseArt(null,-8).thermal<0 && phaseArt(null,28).thermal>0)
+
+// Decorative activity must not override weather or invent a season for
+// stations using the unknown-profile winter fallback.
+const {activity}=await import('../frontend/scenery/wildlife.js')
+const mild={temperature:18,wind:{speed:2},season:'spring'}
+const fair={speed:2,gust:3,cloud:.3}
+const garden={flowers:[[40,210]],light:'day'}
+assert.equal(activity(garden,mild,fair),'butterfly')
+assert.equal(activity({...garden,light:'night'},mild,fair),undefined)
+assert.equal(activity(garden,{...mild,temperature:null},fair),undefined)
+const shore={fireflies:[[432,218]],light:'twilight'}
+assert.equal(activity(shore,mild,fair),'fireflies')
+const tray={visitor:[485,108],light:'day'}
+assert.equal(activity(tray,mild,fair),undefined)
+assert.equal(activity(tray,{...mild,season:'winter'},fair),'visitor')
+for(const scene of [garden,shore,{...tray,snowpack:true}]){
+  for(const stop of [{fog:true},{storm:true},{intensity:.14},{gust:12}]){
+    assert.equal(activity(scene,mild,{...fair,...stop}),undefined)
+  }
+}

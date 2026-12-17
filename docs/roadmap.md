@@ -1,8 +1,8 @@
 # WeatherPrism engineering roadmap
 
-## Agreed priorities after 0.25.0
+## Agreed priorities after 0.26.0
 
-- 0.22.0 delivered the [documentation source index](guide.md), [deployment requirements](deployment.md) and [refreshed measurements](performance.md). 0.23.0 and 0.24.0 refine the existing winter scenery, including cloud transport, the meadow chimney, mixed precipitation and pier reflections. 0.25.0 adds all 27 spring, summer and autumn paintings. Review the full set on station devices before adding optional wildlife.
+- 0.22.0 delivered the [documentation source index](guide.md), [deployment requirements](deployment.md) and [refreshed measurements](performance.md). 0.23.0 and 0.24.0 refine the existing winter scenery, including cloud transport, the meadow chimney, mixed precipitation and pier reflections. 0.25.0 adds all 27 spring, summer and autumn paintings. 0.26.0 refines the individual paintings and introduces optional [decorative wildlife](scene-authoring.md#decorative-wildlife). Review motion and density on physical station displays.
 - Interface packs now cover English, German, French, Spanish, Portuguese and Italian. Review the localized experience as part of 1.0 polish.
 - Backlog only · further station diagnostics. Retain the current manual and internal Playwright workflow. No additional browser infrastructure, automated historical cleanup or native qualification project. After major publication changes operators should clean and reprovision the webspace. The maintainer reports successful DEB upgrades and RPM use on a test VM.
 

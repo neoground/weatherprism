@@ -32,7 +32,7 @@ export function recentSnow(d:Report,i:number){
   return false
 }
 
-type Options={packageId:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
+type Options={wildlife?:boolean;packageId:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
 type Input=Options & {snowCover:boolean;lighting:number|null;timestamp:number;seed:number;conditions:ReturnType<typeof analyze>['conditions']}
 
 // One retained renderer for the Overview and expanded view. Coalesce scrubbing

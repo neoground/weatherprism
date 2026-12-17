@@ -1,4 +1,4 @@
-# WeatherPrism documentation source · 0.25.0
+# WeatherPrism documentation source · 0.26.0
 
 This is the reading order for the station manual and developer reference. Use the linked chapters for the current release. Keep versioned measurements with their fixtures and dates.
 

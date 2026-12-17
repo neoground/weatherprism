@@ -4,6 +4,20 @@ Robin’s Retreat includes 45 paintings across Cottage, Meadow and Lakeside. Eac
 
 For automatic seasons set `hemisphere = north` or `south` and `climate_profile = temperate` in the WeatherPrism section of skin.conf. In the north, spring starts on March 1, summer on June 1, autumn on September 1 and winter on December 1. Southern stations shift by six months. Replay uses the reading’s station-local date. Unknown hemisphere or a non-temperate profile retains the bare winter fallback. Snow cover takes priority in every season. Location rotation and solar lighting are independent of these boundaries.
 
+### Decorative wildlife
+
+Set `scene_wildlife = false` under `[WeatherPrism]` to omit the optional pass. It defaults to true in animated scenery. Robin, weather effects and the three-hour location rotation work independently. None, static and reduced motion skip this pass. These are illustrated visitors, never sightings, forecasts or an input to station analysis.
+
+Use **Flower visitors**, **Feeder visit** or **Fireflies** in the [lab](#interactive-scenery-lab). Each sets the location, season, lighting, weather and seed, and restarts the visit. Select Animate if motion is reduced. Toggle Wildlife under Effect layers to compare. Pink circles in Show mappings mark the local anchors.
+
+The [painter](../frontend/scenery/wildlife.js) uses the scene clock and seed. No extra images, timers or network requests are required. The following thresholds are artistic choices in canonical units. Rain, snow, fog, lightning or missing wind speed suppress all visits.
+
+- Daylight butterflies use `flowers` at 13 °C or warmer, under 5 m/s wind, under 8 m/s gust and under 84% cloud. One flies for up to 15 seconds per 37 seconds, or per 86 seconds in autumn.
+- Summer Lakeside `fireflies` pulse independently beside reeds at twilight or night from 15 °C in winds below 3.5 m/s and gusts below 8 m/s.
+- Winter Cottage `visitor` marks the right tray edge. A blue tit visits for up to ten seconds per 63 seconds in daylight below 7 m/s wind and 11 m/s gust. Use the same feeder pivot for tray and feet. Bare fallback art alone does not establish winter.
+
+When adding a painting, omit unsupported anchors. Check that the wing arcs clear benches and the settled pose meets a flower head. Compare the feeder at rest and under crosswind, then inspect the reed lights on a dark display.
+
 ### Calibrating leafy scenes
 
 Trace `canopy` from left to right in design coordinates. It limits cloud sampling and drawing above the open sky, while `skyline` protects the ground below. Keep the celestial `sky` polygon within that opening. Cottage `feederPosts` are the four upright centres in pixels of the 122 × 190 feeder crop. Recheck them at full resolution if the master changes. The preparation script replaces painted moon disks in the summer and autumn cottage nights with surrounding sky tones so the live moon can follow the station.
@@ -25,6 +39,7 @@ Merge these settings into your existing weewx.conf report, retaining its current
             scene_package = robins-retreat
             scene_mode = animated
             scene_minutes = 30
+            scene_wildlife = true
 ```
 
 The same keys work under [WeatherPrism] in skin.conf. Cottage, Meadow and Lakeside rotate every three hours of archive time. The lab alone supports manual selection. Old scene_location settings are ignored. Artistic twilight spans −10° through +6° solar elevation without changing the scientific classification. Enable the station almanac for solar lighting. Unknown illumination uses the day illustration. Restart after upgrade and regenerate the named report. Check data/current.json and the nineteen WebP files in HTML_ROOT. The report generator publishes them on first run or when missing for enabled stations. Disabling scenes does not erase previously published files.

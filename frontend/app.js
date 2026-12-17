@@ -511,6 +511,7 @@ function render(){
   const showScene=large || (sceneAllowed() && overview && prefs.density==='experience')
   updateScene(scene,d,selected,d.preferences.scene_minutes??30,showScene?{
     timeZone:d.timeZone, hemisphere:d.preferences.hemisphere||'unknown',
+    wildlife:d.preferences.scene_wildlife!==false,
     packageId:d.preferences.scene_package||'robins-retreat',
     mode:reduced.matches || prefs.motion==='Reduced'?'static':prefs.scene_mode,
     motion:!reduced.matches && prefs.motion!=='Reduced'

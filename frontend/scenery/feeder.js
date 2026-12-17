@@ -1,3 +1,8 @@
+// Share the actual pivot with visiting birds so their feet follow the tray.
+export function feederAngle([x,y],t,wind){
+  return .044*wind.pressure(x,y)*(.46*Math.sin(t*2.85)+.14*Math.sin(t*3.67)+.55*wind.cross)
+}
+
 // The hook stays on the tree. Trace the chain, roof, uprights and seed
 // separately so none of the outer sky or surrounding twigs swing with it.
 export function hangingFeeder(image,scene){
@@ -35,8 +40,7 @@ export function hangingFeeder(image,scene){
   g.putImageData(clean,0,0)
   const paint=(ctx,t,wind)=>{
     if(!wind.speed)return
-    const force=wind.pressure(x,y)
-    const angle=.044*force*(.46*Math.sin(t*2.85)+.14*Math.sin(t*3.67)+.55*wind.cross)
+    const angle=feederAngle(scene.feeder,t,wind)
     ctx.save()
     ctx.translate(sx/scale,sy/scale)
     ctx.scale(1/scale,1/scale)

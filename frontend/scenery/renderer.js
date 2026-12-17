@@ -1,3 +1,4 @@
+import {activity,paintWildlife} from './wildlife.js'
 import {windField} from './wind.js'
 import {prepareSurfaces} from './surfaces.js'
 import {atmosphere,localEffects,precipitation,skyLight} from './weather.js'
@@ -24,7 +25,7 @@ export function createRenderer(host,tools){
   let generation=0,background,variant,input,weather,layers=[],sheet,spriteFile
   let surfaceScale=0
   const flow=windField()
-  let perch
+  let perch,wildlife,visitStart=0
   let visible=false,frame=0,last=0,clock=0
   function draw(){
     if(!ctx||!background||!canvas.width)return
@@ -41,6 +42,7 @@ export function createRenderer(host,tools){
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
       paintCharacter(ctx,characters[variant.mascot],sheet,perch,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
+    if(wildlife)paintWildlife(ctx,wildlife,variant,t-visitStart,input.seed,air,t)
     localEffects(ctx,variant,air,t,animate)
     const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,air,t,input.seed,animate)
     tools?.sample(performance.now()-start,count||0)
@@ -129,6 +131,12 @@ export function createRenderer(host,tools){
       input=next
       perch=scene.anchors?.length?scene.anchors[Math.abs(next.seed)%scene.anchors.length]:null
       weather=atmosphere(next.conditions,scene)
+      wildlife=next.mode==='animated' && next.wildlife!==false && !tools?.disabled.has('wildlife')
+        ?activity(scene,next.conditions,weather):undefined
+      if(tools?.restartVisit){
+        visitStart=clock
+        tools.restartVisit=false
+      }
       tools?.adjust(weather)
       background.alt=label
       if(background.dataset.observedAt!==String(next.timestamp))background.dataset.observedAt=String(next.timestamp)

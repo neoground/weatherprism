@@ -1,4 +1,12 @@
-# Current handoff · 0.25.0
+# Current handoff · 0.26.0
+
+Reviewed all 45 masks and rendered variants. Adjusted open water near reeds and lily pads, canopy limits, puddles, lights and seasonal anchors. [Decorative wildlife](scene-authoring.md#decorative-wildlife) is on by default for animated scenes. Use Flower visitors, Fireflies and Feeder visit in the lab. Set scene_wildlife to false in the skin to omit them. No new asset requests or archive changes. Local review sheets are dist/season-review.jpg and dist/wildlife-review.jpg. [Package checksums](evidence/SHA256SUMS-0.26.0) use SOURCE_DATE_EPOCH=1797548010.
+
+Verified 38 Python tests, Node checks, TypeScript/Vite, WeeWX 5.6.0 SQLite publication, ZIP lifecycle, native payload parity and timestamps. All 17 existing Chromium suites passed across individual runs. The browser test now checks the persistent canvas across painting swaps and the current zero-wind and ice wording. Use the virtualenv for sky-notes and dist/audit/node_modules for axe. Checked the wildlife switch both ways with simulated readings in a 390 px overview. Automated accessibility checks left contrast for manual review.
+
+Next check motion, small silhouettes and edge masks on real station displays. No physical phone, other browser engine, prolonged kiosk or native installation retest this cycle.
+
+## Previous handoff · 0.25.0
 
 Robin’s Retreat now covers 45 paintings. See [season selection and calibration](scene-authoring.md#calibrating-leafy-scenes) and [local checksums](evidence/SHA256SUMS-0.25.0). Package timestamp 1797547255. No archive revision or schema change. To see the seasons, set hemisphere and the temperate profile. Defaults retain the winter fallback. The standalone preview embeds all the art. The installed skin fetches the selected painting and sprite on demand.
 

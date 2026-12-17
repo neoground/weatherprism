@@ -6,9 +6,11 @@ import {characters} from '../frontend/scenery/mascot.js'
 const $=id=>document.getElementById(id)
 const pack=packages['robins-retreat']
 const defaults={sun:24,az:202,moon:22,moonAz:205,phase:80,cloud:10,temp:7,rh:67,speed:4,gust:7,from:260,rate:0,storm:false}
+const visits={'Flower visitors':['meadow','spring'],'Fireflies':['lakeside','summer'],'Feeder visit':['cottage','snowy-winter']}
 const presetSeason={'Spring shower':'spring','Summer evening':'summer','Autumn storm':'autumn','Heavy snow':'winter'}
 const presets={
  'Spring shower':{sun:19,temp:13,cloud:65,rate:2},'Summer evening':{sun:3,temp:23,speed:2,gust:3},
+ 'Flower visitors':{temp:20,speed:1,gust:3},'Fireflies':{temp:19,speed:1,gust:2,sun:-14},'Feeder visit':{temp:-3,speed:1,gust:3},
  'Clear morning':{},'Still water':{speed:0,gust:0},'Gust fronts':{speed:3,gust:17,cloud:52,from:282},
  'Valley mist':{sun:-4,cloud:56,rh:99,speed:0,gust:0},
  'Foggy sunrise':{sun:2,cloud:65,rh:99,speed:1,gust:2},
@@ -73,7 +75,7 @@ select(bird,'pose','Activity',['automatic','hidden',...Object.keys(characters.ro
 select(bird,'anchor','Placement',['automatic','1','2','3'])
 range(bird,'seed','Scene seed',0,100)
 const fx=group('Effect layers',false)
-const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',feeder:'Feeder',tree:'Branches',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin'}
+const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',feeder:'Feeder',tree:'Branches',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin',wildlife:'Wildlife'}
 fx.insertAdjacentHTML('beforeend','<div id="effects">'+Object.entries(layers).map(([id,name])=>`<label><input type="checkbox" checked id="fx-${id}">${name}</label>`).join('')+'</div>')
 function overlay(s){
  const map=$('map')
@@ -82,6 +84,7 @@ function overlay(s){
  ${['sky','water'].map(k=>s[k]?`<polygon points="${s[k].join(' ')}" fill="#40eaff" stroke="#40eaff"/>`:'').join('')}
  ${[...s.vegetation,...s.branches||[]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="#adff52" fill="#adff52"/>`).join('')}
  ${[s.smoke,s.puddle,...s.windows||[]].filter(Boolean).map(([x,y,r,h])=>`<ellipse cx="${x}" cy="${y}" rx="${r||4}" ry="${h||r||4}" fill="orange" stroke="orange"/>`).join('')}
+ ${[...s.flowers||[],...s.fireflies||[],s.visitor].filter(Boolean).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#ffb5fa" stroke="#ff78ce"/>`).join('')}
  ${s.anchors.map(([x,y,w],i)=>`<circle cx="${x}" cy="${y}" r="${w/2}" stroke="white"/><text x="${x}" y="${y}" fill-opacity="1" fill="white" font-size="9">${i+1}</text>`).join('')}</g>`:''
 }
 let token=0
@@ -126,6 +129,13 @@ function apply(name){
    else $(key).value=value
  }
  $('type').value='automatic'
+ if(visits[name]){
+   const [place,season]=visits[name]
+   $('place').value=place
+   $('season').value=season
+   $('seed').value=0
+   tools.restartVisit=true
+ }
  $('season').value=presetSeason[name]??$('season').value
  render()
 }

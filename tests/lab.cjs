@@ -29,6 +29,14 @@ async function test(){
   await p.click('summary:text-is("Effect layers")')
   await p.uncheck('#fx-rain')
   await p.waitForFunction(()=>document.querySelector('#stats').textContent.endsWith('· 0 particles'))
+  await p.click('#pause')
+  await p.waitForSelector('#scene[data-running=true]')
+  for(const [preset,painting] of [['Feeder visit','cottage-snowy-winter-day'],['Flower visitors','meadow-spring-day'],['Fireflies','lakeside-summer-night']]){
+    await p.getByRole('button',{name:preset,exact:true}).click()
+    await p.waitForFunction(name=>document.querySelector('#scene img').src===document.getElementById('rr-'+name+'.webp').content,painting)
+  }
+  await p.uncheck('#fx-wildlife')
+  assert.equal(await p.isChecked('#fx-mascot'),true)
   console.log('Lab preview passed')
  }finally{await browser.close()}
 }
