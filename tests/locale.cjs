@@ -94,8 +94,94 @@ async function test(){
   await p.keyboard.press('Escape')
   assert.equal(await p.inputValue('#cursor'),replay)
   assert.match(await p.innerText('.primary'),/\d,\d.*°C/)
+  // French ships as a discovered pack, independent of regional formats.
+  await p.click('#settings')
+  assert.equal(await p.textContent('#pref-language option[value="fr"]'),'Français')
+  await select('region','language')
+  await select('language','fr')
+  await p.keyboard.press('Escape')
+  const checkFrench=async page=>{
+    assert.equal(await page.getAttribute('html','lang'),'fr')
+    assert.equal(await page.innerText('nav a[href="#overview"]'),'Vue d’ensemble')
+    assert.match(await page.innerText('.primary'),/\d,\d.*°C/)
+  }
+  await checkFrench(p)
+  assert.equal(await p.inputValue('#cursor'),replay)
+  await p.reload()
+  await p.waitForSelector('.primary')
+  await checkFrench(p)
+  await p.setViewportSize({width:390,height:844})
+  for(const [name,selector] of [['overview','.primary'],['observations','.rose'],['archive','#archiveKey'],['climate','.heat'],['almanac','.lunar'],['station','table']]){
+    await p.click('nav a[href="#'+name+'"]')
+    await p.waitForSelector(selector)
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390)
+  }
+  const frenchBrowser=await browser.newPage({locale:'fr-CA'})
+  try{
+    await frenchBrowser.goto(pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
+    await frenchBrowser.waitForSelector('.primary')
+    await frenchBrowser.click('#settings')
+    await frenchBrowser.selectOption('#pref-language','auto')
+    await frenchBrowser.keyboard.press('Escape')
+    await checkFrench(frenchBrowser)
+  }finally{await frenchBrowser.close()}
+  for(const [code,locale,name,overview,preferences] of [
+    ['es','es-MX','Español','Resumen','Preferencias'],
+    ['pt','pt-BR','Português','Visão geral','Preferências'],
+    ['it','it-CH','Italiano','Panoramica','Preferenze']
+  ]){
+    const localized=await browser.newPage({locale,viewport:{width:390,height:844}})
+    const pageErrors=[]
+    localized.on('pageerror',error=>pageErrors.push(error.message))
+    const selectLanguage=async value=>{
+      await localized.click('#settings')
+      await localized.selectOption('#pref-language',value)
+      await localized.keyboard.press('Escape')
+    }
+    const checkLanguage=async()=>{
+      assert.equal(await localized.getAttribute('html','lang'),code)
+      assert.equal(await localized.innerText('nav a[href="#overview"]'),overview)
+      assert.equal((await localized.innerText('#settings')).trim(),preferences)
+      assert.match(await localized.innerText('.primary'),/\d,\d.*°C/)
+      assert.doesNotMatch(await localized.textContent('#creditsText'),/^Powered by/)
+    }
+    try{
+      await localized.goto(pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
+      await localized.waitForSelector('.primary')
+      assert.equal(await localized.textContent('#pref-language option[value="'+code+'"]'),name)
+      await selectLanguage(code)
+      await checkLanguage()
+      await selectLanguage('auto')
+      await checkLanguage()
+      for(const [page,selector] of [['overview','.primary'],['observations','.rose'],['archive','#archiveKey'],['climate','.heat'],['almanac','.lunar'],['station','table']]){
+        await localized.click('nav a[href="#'+page+'"]')
+        await localized.waitForSelector(selector)
+        assert.equal(await localized.evaluate(()=>document.documentElement.scrollWidth),390,code+' '+page+' mobile overflow')
+      }
+      assert.deepEqual(pageErrors,[])
+    }finally{await localized.close()}
+  }
+  // The station language must work even before any observations exist.
+  const empty={schemaVersion:2,station:'Empty fixture',timeZone:'Europe/Berlin',
+    times:[],durations:[],order:[],sensors:{},series:{},preferences:{language:'de'}}
+  const preview=fs.readFileSync('dist/WeatherPrism.html','utf8')
+  const sample=/("data:application\/json;base64,)[A-Za-z0-9+/=]+(")/
+  assert.match(preview,sample)
+  const emptyFile='dist/locale-empty.html'
+  fs.writeFileSync(emptyFile,preview.replace(sample,(_,start,end)=>start+Buffer.from(JSON.stringify(empty)).toString('base64')+end))
+  const emptyPage=await browser.newPage({locale:'en-GB'})
+  try{
+    await emptyPage.goto(pathToFileURL(path.resolve(emptyFile)).href)
+    await emptyPage.waitForFunction(()=>document.documentElement.lang==='de')
+    assert.equal(await emptyPage.textContent('#status'),'Keine veröffentlichten Messwerte vorhanden.')
+    await emptyPage.click('#settings')
+    await emptyPage.selectOption('#pref-language','it')
+    await emptyPage.keyboard.press('Escape')
+    assert.equal(await emptyPage.getAttribute('html','lang'),'it')
+    assert.equal(await emptyPage.textContent('#status'),'Non sono disponibili osservazioni pubblicate.')
+  }finally{await emptyPage.close()}
   assert.deepEqual(errors,[])
-  console.log('German navigation, presets, geometry, overrides, reset and persistence passed')
+  console.log('Localized navigation, presets, geometry, overrides, persistence and language detection passed')
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

@@ -56,7 +56,7 @@ const trend=k=>{
   const amount=scales[k].format(v,true)
   return `${v>0 && amount!==scales[k].format(0,true)?'+':''}${amount} ${kind(k)==='humidity'?tr('pp'):unit(k)} / ${delta.approximate?'≈':''}3 h`
 }
-const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a:not([download]),footer button,#credits summary,#refresh')].map(el=>[el,el.textContent])
+const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a:not([download]),footer button,#credits summary,#creditsText,#refresh')].map(el=>[el,el.textContent])
 const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.getAttribute('aria-label')])
 const groups=[
   ['Language & region',['language','region','clock']],
@@ -67,8 +67,16 @@ const labels={scene_mode:'Scenery',language:'Language',region:'Number & date for
   temperature:'Temperature',speed:'Wind speed',pressure:'Pressure',rain:'Precipitation',height:'Height',distance:'Distance',
   motion:'Motion',theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
 let overrides={}
+function readOverrides(){
+  try{return JSON.parse(localStorage.getItem(storage))||{}}catch{return {}}
+}
+function localizeChrome(){
+  for(const [el,key] of staticText)el.textContent=tr(key)
+  for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
+  $('#settings').innerHTML=icon('settings')+' '+esc(tr('Preferences'))
+}
 function options(){
-  try{overrides=JSON.parse(localStorage.getItem(storage))||{}}catch{}
+  overrides=readOverrides()
   const station=d.preferences
   const allowed=Math.max(0,modes.indexOf(station.scene_mode))
   choices.scene_mode=modes.slice(0,allowed+1)
@@ -95,10 +103,9 @@ function apply(){
   }
   $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
-  for(const [el,key] of staticText)el.textContent=tr(key)
-  for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
+  localizeChrome()
+  if(!keys.length || !d.times.length)$('#status').textContent=tr('No published observations available.')
   updateTitle()
-  $('#settings').innerHTML=icon('settings')+' '+esc(tr('Preferences'))
   $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${nearNoon(d,rows)}" title="${day}" aria-label="${esc(tr('Near noon on {day}',{day}))}">${date(d.times[rows[0]]-1,d.timeZone,'weekday')}</button>`).join('')
   $('#resetPrefs').onclick=()=>{
     try{localStorage.removeItem(storage)}catch{}
@@ -758,7 +765,7 @@ async function load(retried=false){
     $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
       updateScene($('#scene'),d,0,30,null)
-      $('#status').textContent=tr('No published observations available.')
+      options()
       showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()
       $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
@@ -791,7 +798,10 @@ async function load(retried=false){
     }
   }
 }
-$('#settings').innerHTML=icon('settings')+' Preferences'
+const startupLanguage=readOverrides().language
+if(choices.language.includes(startupLanguage))configure({...profiles.metric,language:startupLanguage,region:'language',clock:'24'})
+localizeChrome()
+$('#status').textContent=tr('Reading station report…')
 $('#settings').onclick=()=>{stop();$('dialog').showModal()}
 $('.skip').onclick=e=>{
   e.preventDefault()

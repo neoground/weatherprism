@@ -3,7 +3,7 @@
 ## Agreed priorities after 0.21.0
 
 - 0.22.0 · consolidate internal technical documentation for the documentation generator, refresh performance measurements and record practical minimum versions and distributions. Keep compatibility scope simple.
-- Near 1.0, complete German and add French, Spanish, Italian and Portuguese.
+- Interface packs now cover English, German, French, Spanish, Portuguese and Italian. Review the localized experience as part of 1.0 polish.
 - Backlog only · further station diagnostics. Retain the current manual and internal Playwright workflow. No additional browser infrastructure, automated historical cleanup or native qualification project. After major publication changes operators should clean and reprovision the webspace. The maintainer reports successful DEB upgrades and RPM use on a test VM.
 
 ## Historical planning baseline

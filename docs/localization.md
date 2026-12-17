@@ -13,9 +13,9 @@ Set defaults inside the existing [WeatherPrism] section of skin.conf. In weewx.c
     downloads = canonical
 ```
 
-These settings do not change the station timezone, archive, sensor publication list or skin identity. Keep the existing public_name, time_zone and publish entries. The shipping defaults are en, language, 24, metric and canonical. For a multilingual station set language = auto and region = browser. The browser's primary language selects a supported pack with English fallback. The clock setting is 12, 24 or auto. The auto clock follows the selected region.
+These settings do not change the station timezone, archive, sensor publication list or skin identity. Keep the existing public_name, time_zone and publish entries. The shipping defaults are en, language, 24, metric and canonical. Available interface languages are English (`en`), German (`de`), French (`fr`), Spanish (`es`), Portuguese (`pt`) and Italian (`it`). Set `language` in the station configuration or select a language in Preferences. For a multilingual station set language = auto and region = browser. The browser's primary language selects a supported pack with English fallback. The clock setting is 12, 24 or auto. The auto clock follows the selected region.
 
-- region = language uses the pack's locale, en-GB or de-DE. The browser option uses its regional conventions even if that UI language is unavailable. Specific choices include en-US, en-GB, de-DE, de-AT, de-CH, fr-FR, it-IT and nl-NL. Regional choices beyond English and German format numbers and dates only.
+- region = language uses the pack's locale, en-GB, de-DE, fr-FR, es-ES, pt-PT or it-IT. The browser option uses its regional conventions even if that UI language is unavailable. Specific choices include en-US, en-GB, de-DE, de-AT, de-CH, fr-FR, es-ES, es-MX, pt-PT, pt-BR, it-IT and nl-NL. Region changes number and date formatting, not the interface language.
 - An explicit unit overrides the station preset. Visitor changes take precedence by individual field. Choosing a preset changes all six groups at once. The UI shows a custom combination when no preset matches. Restore station defaults removes the path-specific browser overrides including appearance. Settings apply to this browser and publication path.
 - Selecting German does not switch a US station to Celsius. For English text with Swiss formatting and knots use language = en, region = de-CH and preset = marine.
 
@@ -38,6 +38,7 @@ Keep local branding and custom sensor labels in station configuration. Set a def
         [[[soilTemp1]]]
             label = Orchard soil
             label_de = Boden im Obstgarten
+            label_fr = Sol du verger
             digits = 1
         [[[pondTemp]]]
             label = Pond temperature
@@ -72,12 +73,12 @@ The API always stays canonical. Chart CSV, chart JSON and archive JSON use canon
 With Node 26 and dependencies installed, run the following from the repository root.
 
 ```sh
-npm run language -- fr-FR Français
+npm run language -- nl-NL Nederlands
 ```
 
-1. Translate the values in frontend/locales/fr.ts. Keep the English keys, named placeholders and directional order. The 16 compass labels start at north and advance clockwise. Use plain text. Review units, plurals and short labels on phones. The language code must be unique. For another regional number format with the same translations, extend regions instead.
+1. Translate the values in frontend/locales/nl.ts. Keep the English keys, named placeholders and directional order. The 16 compass labels start at north and advance clockwise. Use plain text. Review units, plurals and short labels on phones. The language code must be unique. For another regional number format with the same translations, extend regions instead.
 2. Vite discovers language packs at build time. English source keys supply fallback text. The German pack is the reference list for the generator. When adding a UI string, add its German translation and update every existing pack. For ambiguous terms use a contextual key such as UV::Low, whose English fallback is Low.
-3. Run npm test and python scripts/build.py. Inspect the new language via Preferences, then set language = fr if desired. The generator provides untranslated starter values. It never replaces an existing pack.
+3. Run npm test and python scripts/build.py. Inspect the new language via Preferences, then set language = nl if desired. The generator provides untranslated starter values. It never replaces an existing pack.
 
 ## Add a unit preset
 

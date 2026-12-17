@@ -41,6 +41,16 @@ class StationSettings(unittest.TestCase):
         self.assertEqual(self.parse(instruments="rain")["instruments"], ["rain"])
         self.assertEqual(self.parse(instruments="none")["instruments"], [])
 
+    def test_localized_station_defaults(self):
+        for language, region in [
+            ("fr", "fr-FR"), ("es", "es-ES"), ("es", "es-MX"),
+            ("pt", "pt-PT"), ("pt", "pt-BR"), ("it", "it-IT"),
+        ]:
+            with self.subTest(language=language, region=region):
+                p = self.parse(language=language, region=region)
+                self.assertEqual(p["language"], language)
+                self.assertEqual(p["region"], region)
+
     def test_invalid(self):
         for path, opts in [
             ("time_zone", dict(time_zone="Invalid/Zone")),

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
+import ts from 'typescript'
 import {configure,measure,num,t,sensorLabel,profiles,units,languages,exportScale,date,threshold} from '../frontend/locale.ts'
 import {bearing} from '../frontend/weather.js'
 
@@ -53,11 +54,32 @@ check(exportScale(air).convert(5),41)
 assert.match(num(1234.5,1),/^1['’]234\.5$/)
 assert.equal(bearing(90),'E')
 assert.notEqual(date(1792888200,'Europe/Berlin','full'),date(1792891800,'Europe/Berlin','full'))
-// Every explicit text lookup must have an entry in the complete German pack.
+// Use the English source lookups, including quoted apostrophes, template
+// literals and both branches of a conditional, as the translation contract.
 const keys=new Set()
-for(const file of readdirSync('frontend').filter(f=>/\.(js|tsx)$/.test(f))){
-  const s=readFileSync('frontend/'+file,'utf8')
-  for(const [,key] of s.matchAll(/\btr\(['"]([^'"]+)['"]\s*[,)]/g))keys.add(key)
+function collect(arg){
+  if(ts.isStringLiteralLike(arg))keys.add(arg.text)
+  else if(ts.isConditionalExpression(arg)){
+    collect(arg.whenTrue)
+    collect(arg.whenFalse)
+  }else if(ts.isParenthesizedExpression(arg))collect(arg.expression)
+}
+for(const file of readdirSync('frontend',{recursive:true}).filter(f=>/\.(?:js|tsx?|jsx)$/.test(f)&&!f.startsWith('locales/'))){
+  const source=ts.createSourceFile(file,readFileSync('frontend/'+file,'utf8'),ts.ScriptTarget.Latest,true)
+  const aliases=new Set()
+  for(const node of source.statements){
+    if(!ts.isImportDeclaration(node)||!ts.isStringLiteral(node.moduleSpecifier)||!/(?:^|\/)locale(?:\.ts)?$/.test(node.moduleSpecifier.text))continue
+    const bindings=node.importClause?.namedBindings
+    if(bindings&&ts.isNamedImports(bindings)){
+      for(const binding of bindings.elements)if((binding.propertyName??binding.name).text==='t')aliases.add(binding.name.text)
+    }
+  }
+  function visit(node){
+    if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&aliases.has(node.expression.text)&&node.arguments.length)
+      collect(node.arguments[0])
+    ts.forEachChild(node,visit)
+  }
+  visit(source)
 }
 for(const key of keys)assert.ok(Object.hasOwn(languages.de.messages,key),'Missing German translation: '+key)
 const params=str=>str.match(/\{\w+\}/g)?.sort()??[]
@@ -65,6 +87,7 @@ for(const file of readdirSync('frontend/locales').filter(f=>f.endsWith('.ts'))){
   const pack=(await import('../frontend/locales/'+file)).default
   assert.equal(new Intl.Locale(pack.locale).language,file.split('.')[0])
   assert.equal(pack.directions.length,16)
+  assert.deepEqual(Object.keys(pack.messages).sort(),Object.keys(languages.de.messages).sort(),file+' catalogue keys differ')
   for(const key of Object.keys(languages.de.messages)){
     assert.ok(pack.messages[key]?.trim(),file+' missing '+key)
     assert.deepEqual(params(key),params(pack.messages[key]),file+' wrong placeholders in '+key)
