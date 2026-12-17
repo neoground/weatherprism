@@ -1,4 +1,12 @@
-# Current handoff · 0.21.0
+# Current handoff · 0.22.0
+
+Start at the [documentation source index](guide.md). This release includes the six interface packs, deployment guidance, a visitor walkthrough, generated sensor tables and [current benchmarks](performance.md). No schema, archive identity or default permission change. Regenerate the table with `python scripts/sensor_reference.py` after registry changes. Local [package checksums](evidence/SHA256SUMS-0.22.0) use SOURCE_DATE_EPOCH=1797538716.
+
+The package workflow passed 38 Python tests, Node checks, TypeScript/Vite, WeeWX 5.6.0 SQLite report generation, ZIP installation and removal, archive preservation, package payload and timestamp verification. Chromium locale, minute replay and repeated refresh checks passed. The local API example ran against the modular preview. Native upgrades, MariaDB and physical devices were outside this iteration. No remote publication.
+
+Next, follow the [roadmap](roadmap.md) for a separate scenery cycle. Refine motion in the existing winter sets before proceeding to the other seasons. Review localized presentation during 1.0 polish. Old handoffs below preserve historical decisions and commands.
+
+## Previous handoff · 0.21.0
 
 Local [release checksums](evidence/SHA256SUMS-0.21.0). See [minute update results and troubleshooting](performance.md). No aggregate identity change from 0.20.0. Tested disposable SQLite appends with and without astronomy, package workflow and Chromium polling across a delayed publication. Production timing and native upgrades were not tested. No publication. Documentation consolidation moves to 0.22.0.
 

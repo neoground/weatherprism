@@ -1,4 +1,8 @@
-# Foundation · 13 December 2026
+# Engineering decisions
+
+The [current guide](guide.md) supersedes the original proposals below. The project adopted MIT for code, a static schema 3 manifest, separate immutable recent and annual files, and a seven-day replay limit. Linux build and runtime requirements are recorded in [deployment](deployment.md). Optional artwork has separate licensing considerations.
+
+## Foundation · 13 December 2026
 
 ## What we are building first
 

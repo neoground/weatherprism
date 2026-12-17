@@ -88,6 +88,8 @@ That script builds and verifies the packages. To choose a subset, use `python sc
 
 ## Documentation
 
+See the [complete guide](docs/guide.md) for deployment requirements, the observation reference and a walkthrough of replay and climate comparisons.
+
 | If you want to… | Start here |
 | --- | --- |
 | Configure a report, add sensors, or control what goes public | [Station configuration](docs/configuration.md), [station settings](docs/station-settings.md), and [example profiles](examples/) |

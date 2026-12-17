@@ -1,5 +1,7 @@
 # Package builds and disposable Linux checks
 
+For a new station start with [requirements and deployment](deployment.md). The distribution tests below record the versions actually exercised.
+
 ## Versioning
 
 Starting with 0.11.0, advance the middle number for each iteration and reset the last number to zero. Use plain numeric versions without alpha suffixes. For example, 0.18.0 advances directly to 0.19.0 regardless of scope. The release builder rejects a nonzero patch component or suffix. The native packaging revision is separate. This does not authorize publication. Check [0.11.0 digests](evidence/SHA256SUMS-0.11.0) before upgrade comparisons. Older examples below retain their original artifact names.
@@ -70,7 +72,7 @@ weectl report run WeatherPrism
 
 Verify index.html, sw.js and data/current.json and all referenced files. Check ownership and Fedora SELinux denials if generation fails. Restart the simulator service after configuration changes and check a subsequent scheduled interval. Test changes to skin.conf and weewx.conf across an upgrade and rollback on a snapshot. Debian conffiles and RPM config(noreplace) protect skin.conf. Remove the report stanza or disable it before removing a package. Verify archive preservation. Generated output is deliberately outside package ownership. Review it separately. The guard refuses unmanaged target directories, including possible residual files after removal. Inspect and back up those files before reinstalling.
 
-Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.10.0a2.zip`. Verify list, report generation and uninstall before testing another route.
+Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.22.0.zip`. Verify list, report generation and uninstall before testing another route.
 
 For interactive follow-up open a project session with shell access to a disposable clone, or provide VM console outputs and redacted service logs. No password, private key or public port is needed. Record OS version, package versions, service identity, command status, timestamps and any errors. Keep production configuration and real archive files private.
 

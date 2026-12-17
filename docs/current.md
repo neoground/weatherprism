@@ -1,10 +1,10 @@
-# Static data API · 0.10.0a1
+# Static data API · schema 3
 
 The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete [schema 2 document](schema-2.md). Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
 
 The additive preferences fields in [station settings](station-settings.md) control presentation and media. Schema 3 is unchanged. Consumers should ignore unknown options. Published media URLs are public. The PWA omits media and logo from its saved station snapshot.
 
-Historical day objects can carry wind, sunSeconds and sunValid as documented in [climate inputs](climate.md). These are additive fields. No additional raw historical readings are published. The changed archive identity triggers a full historical rebuild on first generation.
+Historical day objects can carry wind, sunSeconds and sunValid as documented in [climate inputs](climate.md). These are additive fields. No additional raw historical readings are published. Upgrading from before 0.20.0 triggers a historical rebuild. The aggregate identity remains at revision 3 through 0.22.0.
 
 ## Reader contract
 
@@ -21,7 +21,7 @@ The chart's CSV and JSON controls export the primary selected series for the who
 
 ## Optional sky fields
 
-With astronomy enabled, solarDays contains station-local calendar bounds (start, stop), UTC epoch seconds for rise, set, noon, dawn and dusk, and path elevations every 1,800 seconds from midnight plus the closing midnight. Absent crossings are null. Each block has a positions array aligned with times. Entries contain solar altitude, solar azimuth, lunar altitude in degrees, illuminated percentage and a waxing flag. The standalone document groups these as sky.days and sky.positions.
+With astronomy enabled, solarDays contains station-local calendar bounds (start, stop), UTC epoch seconds for rise, set, noon, dawn and dusk, and path elevations every 1,800 seconds from midnight plus the closing midnight. Absent crossings are null. Each block has a positions array aligned with times. Entries contain solar altitude, solar azimuth, lunar altitude in degrees, illuminated percentage, a waxing flag and optionally lunar azimuth in degrees. The standalone document groups these as sky.days and sky.positions.
 
 PyEphem uses a zero-elevation observer with atmospheric refraction disabled. The solar center crossing at −0°50′ approximates standard sunrise/set. Civil twilight uses −6°. No terrain correction is included. The selected marker uses an independent calculation at the actual archive timestamp. Lunar shading shows the illuminated fraction in a schematic waxing-right orientation, not a reconstruction of sky rotation. Phase labels near new and full use 0.5% and 99.5% illumination thresholds.
 
@@ -40,9 +40,11 @@ The yearly JSON array contains station-local ISO dates, actual day length in sec
 
 Schema 3 accepts optional language, region, clock, preset, temperature, speed, pressure, rain, height, distance and downloads fields under preferences. Sensor metadata may include a labels map indexed by language code and a customLabel flag. Old reports still load. Regenerate for the new metadata. See [localization](localization.md).
 
-## Linux alpha reader and refresh behaviour
+## Refresh and local reader
 
-In 0.10.0a2 there is no wire change. The producer still replaces current.json on a successful run. Generation time is a publication heartbeat. Revision includes it. After successful assembly the browser remembers the v3 manifest content excluding only generatedAt and revision. A later successful poll with identical remaining content updates generation time and checks staleness without rebuilding the charts or rewriting the offline snapshot. A failed refresh forces reassembly on recovery. A changed setting, year reference, solar day or chunk descriptor still invalidates the view. A saved offline generation time can therefore precede the latest successful poll of identical data.
+The producer replaces current.json on a successful run. Generation time is a publication heartbeat. Revision includes it. After successful assembly the browser remembers the v3 manifest content excluding only generatedAt and revision. A later successful poll with identical remaining content updates generation time and checks staleness without rebuilding the charts or rewriting the offline snapshot. A failed refresh forces reassembly on recovery. A changed setting, year reference, solar day or chunk descriptor still invalidates the view. A saved offline generation time can therefore precede the latest successful poll of identical data.
+
+A visible live view with one-minute observations and 60-second polling makes one additional check ten seconds later if the latest observation is 60 to under 120 seconds old. See [update diagnostics](performance.md#diagnosing-delayed-updates).
 
 Minimal local reader for a generated site, run from its publication root with Python 3.13. This shows the last published interval, including nulls. Use an authenticated origin when access must be restricted. A digest cannot identify the operator.
 
@@ -66,7 +68,7 @@ else:
 
 Serve the directory with its trailing slash. Revalidate index.html, app.js, style.css, sw.js and current.json. Preserve uncompressed bytes through HTTP compression. Limit any long-lived cache rule to content-addressed paths, taking sensor withdrawal into account. Use same-origin hosting by default. To allow a specific public API reader, an example response header on JSON is `Access-Control-Allow-Origin: https://reader.example`. This does not protect the data from other clients. Disable directory listings and exclude weewx.conf, private backups, the source checkout and fixture data from deployments.
 
-## 0.10.0a3 · Extended almanac
+## Extended almanac
 
 With astronomy enabled, each solarDays item may additionally contain moonrise, moonTransit, moonset, nauticalDawn, nauticalDusk, astronomicalDawn and astronomicalDusk. Each is a UTC Unix second in the local civil day [start, stop), or null when no such event falls inside the day. The first matching event is used. Lunar transit is upper culmination. Moonrise and moonset use the upper limb at −34 arcminutes with model refraction disabled. This fixed allowance approximates standard horizon refraction. Nautical and astronomical twilight use the solar center at −12° and −18°. Local topography and actual atmospheric conditions can shift apparent crossings.
 
@@ -74,7 +76,7 @@ The optional skyEvents array contains sorted objects such as `{"kind":"full","ti
 
 The generator uses [PyEphem](https://rhodesmill.org/pyephem/quick.html) directly, matching WeeWX 5.6.0 almanac conventions with the observer settings above. Tests compare against the upstream Almanac API with the same underlying ephemeris. Independent astronomical validation remains open. Missing ephem logs a warning and omits the entire optional sky section while preserving publication of observations.
 
-## 0.11.0 additions
+## Five-minute reports and planetary snapshots
 
 When preferences.publish_minutes is 5, each recent record represents exactly five contiguous, normalized one-minute intervals ending on an epoch multiple of 300 seconds. A gap or partial bucket omits that bucket. If there are input rows but no complete bucket, or the input resolution is incompatible, generation fails and the previous site remains in place. Times and astronomical positions use the published ends.
 

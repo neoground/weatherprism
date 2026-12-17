@@ -1,4 +1,33 @@
-# Report and browser measurements, 14 December 2026
+# Performance and update diagnostics
+
+## 0.22.0 measurements · 17 December 2026
+
+AgentLab, Debian 13 x86-64, Python 3.13.5, WeeWX 5.6.0 and SQLite 3.46.1. The [26 raw phase measurements](evidence/sqlite-0.22.0.jsonl) cover local generation on disposable stations. These are individual runs. The first profiles overlapped package building and browser checks, so CPU and elapsed times differ. Use these as workload examples rather than a version comparison or a Raspberry Pi prediction.
+
+| Archive interval | Years | Channels | Initial s | Unchanged s | Append s | Append CPU s | Rebuild s | Peak MiB | Append written KiB | Recent gzip KiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 1 | 10 | 1.148 | 0.029 | 0.028 | 0.028 | 0.813 | 35.4 | 237.0 | 6.7 |
+| 1 | 1 | 150 | 27.025 | 2.059 | 1.974 | 1.269 | 25.146 | 84.0 | 1337.0 | 59.6 |
+| 5 | 10 | 50 | 21.45 | 0.118 | 0.192 | 0.118 | 21.316 | 39.5 | 317.5 | 14.0 |
+| 10 | 25 | 10 | 18.646 | 0.033 | 0.039 | 0.039 | 15.742 | 37.7 | 239.8 | 7.8 |
+
+Each unchanged run wrote the heartbeat manifest only. Each append above changed four files. The gzip column estimates a full recent data fetch including the manifest, excluding the application shell, year files and artwork. Repeated probe values compress unusually well. The sparse append and injected outage reduce work. Only six scalar sensors and wind direction contribute history, even in the 150-channel case. The rebuild changes a reading 30 days back and increments archive_revision.
+
+The 16-day minute fixture with ten channels produced median append times of **0.156 s** without astronomy and **0.300 s** with extended astronomy (PyEphem 4.2.1). Each median covers three consecutive appends in a warm process. For stream rows the years argument is ignored. Prefer these figures for a small station with frequent reports. See [minute update diagnostics](#diagnosing-delayed-updates) if readings arrive late.
+
+In Chromium, the existing minute replay check expanded the ten-minute fixture, selected seven days at 1440 × 960 and measured a median 50.4 ms for eight slider movements through synchronous layout with reduced motion. The separate loopback refresh check reached the slider in 441 ms. Sixty back-to-back unchanged refreshes transferred 2,322,840 body bytes in 2.17 seconds with no extra block requests or workspace mutations. These runs measure interaction and caching separately. They do not measure mobile frame rate, network latency or prolonged kiosk memory use.
+
+Reproduce from a built checkout in the [Linux environment](packages.md#standalone-build). Browser commands use the existing Playwright setup.
+
+```sh
+bash scripts/benchmark.sh
+python tests/bench.py 1 1 10 --stream --sky
+python tests/bench.py 1 1 10 --stream
+node tests/minute.cjs
+node tests/refresh.cjs
+```
+
+## Historical baseline · 14 December 2026
 
 AgentLab, Debian 13.8 x86-64, two virtual CPUs reporting Intel i5-6600K, 7.7 GiB RAM and virtual disk. CPython 3.13.5, WeeWX 5.6.0, SQLite 3.46.1 and a separate Debian container with MariaDB 11.8.9 and PyMySQL. MariaDB used libaio after io_uring was denied. The VM also ran interactive tools and sometimes other tests. These are individual runs with variable contention. Use CPU time to help interpret wall time. Neither ARM performance nor production throughput can be inferred.
 
@@ -6,7 +35,7 @@ Activate the [Linux environment](handoff.md), then run `bash scripts/benchmark.s
 
 The benchmark invokes the real WeatherPrism.run method with a real WeeWX Manager and a minimal report context. Timing covers both data paths, conversion, aggregation, serialization, hashing and local publication. Excludes station startup, fixture population, optional astronomy, daily summary maintenance, shell copies, network and analysis of output sizes. The synthetic period ends at Unix 1791720000, using 365 elapsed days per year in Europe/Berlin. Each 997th interval is absent, plus a two-day outage. Radiation periodically drops out. Additional raw temperature probes appear halfway through the series. They have identical synthetic readings and compress unusually well. Only six scalar observations and wind direction contribute history. The append supplies a single temperature with other values missing. Correction changes an older temperature to 42 °C, bumps archive_revision and checks the regenerated high.
 
-## Results
+### Historical results
 
 [Raw measurements](evidence/linux.jsonl) include seconds of process CPU, wall seconds, Linux VmHWM in KiB reset before each phase using /proc/self/clear_refs, separate setup high-water mark, total published JSON bytes, changed file count and bytes, and per-file gzip level 6 estimates of current plus recent. Peak is the complete Python process, including retained allocations. Database server resources are excluded. Writes count new or mtime-changed output files, excluding deletions and temporary files. Each row below shows wall seconds and the largest phase RSS.
 

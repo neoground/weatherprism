@@ -1,6 +1,6 @@
 # Configuring a station
 
-The generator reads the merged skin options. Start with [skin.conf](../skin/skin.conf) in a disposable installation. This example replaces its WeatherPrism section. Keep the generator and asset sections. WeeWX 5.6.0 extension installation and merged report overrides have been tested with a disposable SQLite station on Windows. See [station settings](station-settings.md) for the full iteration 09 options and [examples](../examples) for partial overlays.
+The generator reads the merged skin options. Start with [skin.conf](../skin/skin.conf) in a disposable installation. This example replaces its WeatherPrism section. Keep the generator and asset sections. See [deployment](deployment.md) for the tested Linux setup and report activation. See [station settings](station-settings.md) for the option reference and [examples](../examples) for partial overlays.
 
 ```ini
 [WeatherPrism]
@@ -30,13 +30,13 @@ The generator reads the merged skin options. Start with [skin.conf](../skin/skin
             section = Station
 ```
 
-**Publication is an allowlist.** Use exact, case-sensitive archive keys. Do not copy this example without reviewing the sensors. Removing a field from publish removes it from the next successful snapshot. Confirm regeneration and clear any public caches. A failed report preserves the previous file. A UI setting never revokes access to JSON. Protect private installations at the web server.
+**Publication is an allowlist.** Use exact, case-sensitive archive keys. Do not copy this example without reviewing the sensors. Removing a field from publish removes it from the next successful snapshot unless telemetry discovery also permits it. To withdraw a technical channel, disable telemetry and explicitly list only the remaining permitted fields. Confirm regeneration and clear any public caches. A failed report preserves the previous file. A UI setting never revokes access to JSON. Protect private installations at the web server.
 
 ## Adding an observation
 
 1. Confirm a numeric archive column exists. Keys start with a letter and contain only ASCII letters, numbers and underscores. Computed-only XTypes, arrays, string states and live console packets need a separate adapter.
 2. Add the ID to publish in the desired order. For supported technical channels you can alternatively opt into [telemetry](station-settings.md). Auto mode places available outdoor temperature, wind speed and interval rain first, then fills up to nine or twelve positions by viewport in publication order, skipping Station channels and readings already covered by the hero. Set instruments for an explicit list. The chart selector includes every present published channel. Station groups technical channels first. Setting section to Station removes a supporting instrument from the environmental list. Dedicated temperature, wind and rain positions use their canonical IDs.
-3. See [registry.py](../bin/user/weatherprism/registry.py) for built-ins and numbered families. Examples include extraTemp12, extraHumid7, leafWet2, leafTemp1, soilTemp3 and soilMoist4. Built-in display labels and decimal places can change. Physical definitions remain fixed.
+3. See the [observation table](sensors.md) and [registry.py](../bin/user/weatherprism/registry.py) for built-ins and numbered families. Examples include extraTemp12, extraHumid7, leafWet2, leafTemp1, soilTemp3 and soilMoist4. Built-in display labels and decimal places can change. Physical definitions remain fixed.
 4. Unknown channels require a unit. Omit target only if stored values already use that unit across the archive. A raw channel rejects mixed WeeWX unit systems. With target, the station must register the observation group and support the requested WeeWX conversion. The operator must verify that the target and displayed unit agree. Missing or invalid conversion fails the report to preserve the previous publication.
 5. The default scalar kind displays samples without inferring an aggregation. Use state for discrete dot plots and technical for diagnostic signals. Recognized physical kinds include temperature (°C), humidity (%), pressure (hPa), wind (m/s), direction (° from north), amount (mm per interval), rate (mm/h), solar (W/m²), uv (UVI), soil, height and air. Never mark cumulative counters as interval amounts. Set digits from 0 to 6. Check one known sample, its unit and its chart before enabling a new sensor.
 
@@ -70,6 +70,6 @@ In the WeatherPrism section set rain_break_minutes to the required duration of m
 
 For example, the synthetic Wetterau profile uses north, temperate and 60 minutes. The station package keeps the neutral defaults. To enable sky estimates, publish both radiation and maxSolarRad, enable the almanac, and verify those archive fields contain valid data. For wet-bulb evidence publish outWetbulb. Optional snowDepth and lightning_strike_count are measured channels. These additions never widen the existing allowlist automatically. Computed-only fields require an upstream archive source. See [methods](conditions.md).
 
-## 0.11.0 public options
+## Identity and advanced astronomy
 
 See [header, footer and five-minute publication examples](station-settings.md). The advanced solar-system snapshot requires both almanac = true and extended_almanac = true. Both default to false. The additional angles and event times can reveal precise station location. Only enable them when this is acceptable. The synthetic preview includes the snapshot. Open Almanac at Latest and expand a body or the lunar and seasonal calendar.
