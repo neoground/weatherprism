@@ -1,3 +1,4 @@
+import {WeatherTip} from './weather-tip'
 import {geometry,inspect} from './traces'
 import {t as tr,num,sensorLabel,bearing} from './locale.ts'
 import {render} from 'preact'
@@ -33,9 +34,22 @@ function describe(p:Props,f:Fact){
   const label=sensorLabel(p.data.sensors[f.key])
   const value=display(p,f.key,f.value)
   switch(f.type){
+    case 'yesterday':return [f.value>0?tr('Warmer than 24 h ago'):tr('Cooler than 24 h ago'),display(p,f.key,Math.abs(f.value),true)]
+    case 'saturation':return [tr('Air near saturation'),tr('Dew point spread')+' · '+display(p,f.key,f.value,true)]
+    case 'warm':return [tr('Unusually warm this month'),tr('90th percentile of daily highs')+' · '+value]
+    case 'cold':return [tr('Unusually cold this month'),tr('10th percentile of daily lows')+' · '+value]
+    case 'higher':case 'nearHigh':return [f.type==='higher'?tr('Above past monthly highs'):tr('Near past monthly high'),tr('Same month in prior years')+' · '+value]
+    case 'lower':case 'nearLow':return [f.type==='lower'?tr('Below past monthly lows'):tr('Near past monthly low'),tr('Same month in prior years')+' · '+value]
+    case 'wettest':return [tr('Wettest day in 90 days'),tr('Rain')+' · '+value]
+    case 'dryDays':case 'wetDays':case 'hotDays':case 'iceDays':{
+      const names={dryDays:tr('Days without rain'),wetDays:tr('Wet days'),hotDays:tr('Hot days'),iceDays:tr('Ice days')}
+      return [names[f.type],tr('At least {n} consecutive days through yesterday',{n:f.value})]
+    }
     case 'change':{
       const change=deltas[f.key][3]!
-      return [label+' '+tr(f.value>0?'increased':'fell'),display(p,f.key,Math.abs(f.value),true)+' in '+duration(change.seconds)]
+      const rapid=['barometer','pressure'].includes(f.key) && Math.abs(f.value)>=4
+      return [rapid?(f.value>0?tr('Pressure rising rapidly'):tr('Pressure falling rapidly')):label+' '+tr(f.value>0?'increased':'fell'),
+        display(p,f.key,Math.abs(f.value),true)+' · '+duration(change.seconds)]
     }
     case 'phase':return [capital(tr(c.precipitation.phase!)),label+' · '+value]
     case 'event':return [rain.events.at(-1)?.startKnown?tr("Recent precipitation"):tr("Partial precipitation event"),
@@ -60,7 +74,7 @@ function Brief(p:Props){
   const state=wet.detected?wet.phase?tr(wet.phase):tr('Precipitation recorded'):c.fogPossible?tr("Fog possible"):sky
   const context=[c.illumination?tr(c.illumination):null,state,c.wind.speed===0?tr('No wind detected'):c.wind.speed!==null && c.wind.speed<.5?tr('Very light breeze'):c.wind.band?tr(c.wind.band+' wind'):null].filter(Boolean).join(' · ')
   if(!facts.length && !context)return null
-  return <div class="brief">
+  return <><div class="brief">
     {context && <a href="#evidence" onClick={e=>{
       e.preventDefault()
       const details=document.querySelector<HTMLDetailsElement>('#evidence')
@@ -72,6 +86,7 @@ function Brief(p:Props){
         <small>{capital(headline)}</small><span>{detail}</span></button>
     })}
   </div>
+  {p.data.preferences?.weather_tips!==false && <WeatherTip analysis={p.analysis} sky={p.data.sky}/>}</>
 }
 
 function changes(p:Props,k:string){

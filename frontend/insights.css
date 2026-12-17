@@ -58,3 +58,13 @@
  .investigate section{padding:1.2em}
 }
 @media(min-width:1101px){.investigate:has(>section:nth-child(4):last-child){grid-template-columns:1fr 1fr}}
+.weatherTip{display:flex;align-items:center;gap:.8em;margin:calc(-1 * var(--gap) + 6px) 0 var(--gap);padding:.65em 1.15em;border-radius:10px;background:linear-gradient(112deg,var(--tint),var(--panel) 75%);color:var(--ink)}
+.weatherTip svg{color:var(--accent);width:52px;flex-shrink:0}
+.weatherTip div{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15em 1em}
+.weatherTip b{font-size:.84em;color:var(--accent);letter-spacing:.025em}
+.weatherTip span{font-size:.97em}
+@media(min-width:1101px){.brief{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-motion=Reduced]) .weatherTip svg{transition:transform .45s ease}
+ :root:not([data-motion=Reduced]) .weatherTip:hover svg{transform:translate(3px,-2px) rotate(-5deg)}
+}

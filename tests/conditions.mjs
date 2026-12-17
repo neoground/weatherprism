@@ -123,3 +123,9 @@ assert.equal(new Set(frames.map(f=>f.timestamp)).size,1)
 assert.deepEqual(frames.map(f=>f.conditions.precipitation.detected),[false,true,false])
 assert.deepEqual(frames.map(f=>f.conditions.fogPossible),[false,false,true])
 delete globalThis.document
+
+const shifted=report({outTemp:Array(24).fill(10).concat(16)},3600)
+assert(result(shifted).facts.some(f=>f.type==='yesterday' && f.value===6))
+shifted.briefHistory=[{start:shifted.times[0],stop:shifted.times.at(-1),low:-1,high:15,cold:2,warm:12}]
+assert(result(shifted).facts.some(f=>f.type==='higher'))
+assert(result(report({outTemp:[8],dewpoint:[7.4]})).facts.some(f=>f.type==='saturation'))

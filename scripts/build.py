@@ -23,7 +23,7 @@ from user.weatherprism.sky import almanac, ephemeris
 sys.path.insert(0, str(ROOT))
 from fixtures.station import END, OPTIONS, samples
 from fixtures.climate import older
-from user.weatherprism.archive import daily, write_years
+from user.weatherprism.archive import daily, write_years, brief_history
 from user.weatherprism.registry import definition
 
 ART = sorted((ROOT/"frontend/scenery").rglob("*.webp"))
@@ -69,6 +69,7 @@ def main():
     channels = {k: definition(k, {}) for k in ("outTemp","rain","windSpeed","windGust","barometer","outHumidity","windDir","rainRate","sunshineDur")}
     days = daily(chain(older(rows[0]["dateTime"]), rows), zone, channels, lambda row,k,target: row[k])
     document["archive"] = write_years(preview, days, str(zone), channels, "fixture")
+    document["briefHistory"] = brief_history(preview, document["archive"], document["times"])
     embedded = {year: json.loads((preview/"data/archive"/name).read_bytes())
                 for year, name in document["archive"]["years"].items()}
     publish(out / "fixture", dict(document, embeddedYears=embedded))

@@ -119,3 +119,7 @@ If the driver archives windGustDir, add it alongside windGust in the report's ex
 ## Snow cover in Robin’s Retreat
 
 Include `snowDepth` in `publish` if the station measures ground depth. A zero reading explicitly selects bare ground. When depth is missing the scene can use published `snow`, `snowRate` or the existing precipitation phase estimate. See [scene selection](scene-authoring.md) for limitations. No new sensor is published automatically.
+
+## Weather postcards
+
+In the merged WeatherPrism section set `weather_tips = false` for a purely factual briefing. The default is true, including upgrades with older configuration. This affects Overview and Observations. It does not disable weather intelligence. Historical context uses outTemp and rain only when included in both publish and archive_fields. The annual daylight calendar and dark-sky notes use the existing almanac option and PyEphem.

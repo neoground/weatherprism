@@ -11,7 +11,7 @@ from weeutil.weeutil import option_as_list
 from .chunks import publish_recent
 from .history import five_minute_view, history, WINDOW
 from .sky import almanac, ephemeris
-from .archive import aggregate
+from .archive import aggregate, brief_history
 from .publication import atomic_write
 
 
@@ -73,5 +73,6 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
                             option_as_list(options.get("archive_fields", [])), convert)
         if archive:
             document["archive"] = archive
+            document["briefHistory"] = brief_history(root, archive, document["times"])
         publish_recent(root, document)
 

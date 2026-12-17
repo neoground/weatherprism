@@ -61,3 +61,9 @@ class StationSettings(unittest.TestCase):
                     "javascript:alert(1)", "data:image/png,x", "%2e%2e/test", "https://"]:
             with self.subTest(url=url), self.assertRaisesRegex(ValueError, "Webcam.source"):
                 self.parse(Webcam=dict(enabled=True, source=url))
+
+class Tips(unittest.TestCase):
+    def test_switch(self):
+        config = dict(public_name="Test",time_zone="UTC")
+        self.assertTrue(preferences(config,[])["weather_tips"])
+        self.assertFalse(preferences(dict(config, weather_tips="false"),[])["weather_tips"])

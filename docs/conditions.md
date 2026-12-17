@@ -53,3 +53,11 @@ From 0 to 2 °C the brief can flag possible ground frost. Below zero it reports 
 Solar journey and Almanac highlight new and full moons, solstices and equinoxes in the next seven days relative to the selected reading if supplied by the station. The moon links to Almanac only when enabled.
 
 When no major event falls within seven days, the astronomy panel shows the next supplied event, including quarter phases. Daylight duration and the daylight bar require an ordered sunrise and sunset pair. The marker uses the actual local day length. Dawn and dusk refer to civil twilight. The overview uses orange gust emphasis from 10 m/s, matching the briefing threshold independently of display units.
+
+## 0.19.0 · Station comparisons and weather postcards
+
+The briefing still ranks at most three factual observations. A temperature difference of at least 3 °C uses an exact elapsed 24-hour comparison, so the two local clock times may differ across DST. A three-hour pressure change of at least 4 hPa receives stronger wording. A nonnegative air to dew-point spread of at most 1 °C can suggest near saturation when the fog cue is absent. None of these is a forecast.
+
+Historical comparisons use complete, non-crossing station days from published archive channels. The same month in earlier years needs 60 daily observations spanning at least three years. Compare current temperature with sorted lows and highs at indices floor(N/10) from the respective tails. Higher priority goes to crossing or coming within 1 °C of a previous extreme. These are sample comparisons, not climate normals or certified records. The wettest-day cue requires all 90 preceding days, uninterrupted amounts from midnight and a running total of at least 1 mm strictly exceeding the largest comparison day. Consecutive runs count backwards through yesterday for up to 90 days. Missing coverage ends a run. Show runs from three wet days (≥1 mm), hot days (high ≥30 °C) or ice days (high <0 °C), or seven rainless days (0 mm).
+
+Weather postcards are optional commentary. The local selection rotates within an eligible theme in half-hour slots and repeats on replay. A different condition can change the message within a slot. No tip is needed when evidence is sparse or the briefing flags icing or lightning. The extra line never replaces a ranked observation.

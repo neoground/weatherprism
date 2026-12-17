@@ -86,3 +86,18 @@ class Astronomy(unittest.TestCase):
         self.assertEqual(events[0]['kind'],'solstice')
         self.assertLess(events[0]['time'],stamp)
         self.assertTrue(any(e['kind']=='solstice' and e['time']>stamp for e in events))
+
+    def test_daylight_against_noaa_approximation(self):
+        # NOAA solar equations, geometric sunrise with conventional 90.833° zenith.
+        from math import radians, pi, sin, cos, acos, degrees
+        from user.weatherprism.sky import annual_sky
+        lengths = annual_sky(2026, 'Europe/Berlin', 50.3, 8.9)['lengths'][7:]
+        self.assertEqual(len(lengths),365)
+        lat = radians(50.3)
+        for i in (0,79,171,265,354):
+            g = 2*pi*i/365
+            dec = (.006918-.399912*cos(g)+.070257*sin(g)-.006758*cos(2*g)+.000907*sin(2*g)
+                   -.002697*cos(3*g)+.00148*sin(3*g))
+            angle = acos((cos(radians(90.833))-sin(lat)*sin(dec))/(cos(lat)*cos(dec)))
+            self.assertAlmostEqual(lengths[i],degrees(angle)*480,delta=480)
+        self.assertEqual(len(annual_sky(2024,'UTC',0,0)['lengths']),373)

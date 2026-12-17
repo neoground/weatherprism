@@ -1,4 +1,10 @@
-# Current handoff · 0.18.0
+# Current handoff · 0.19.0
+
+Local [release checksums](evidence/SHA256SUMS-0.19.0). See [weather intelligence](conditions.md), [data contract](current.md), [weather_tips](station-settings.md) and [agreed backlog](roadmap.md). Regenerate the report to publish the calendar and comparison fields. Next iteration is 0.20.0.
+
+Passed package workflow, 36 Python tests, Node checks, TypeScript/Vite, WeeWX fixture generation and extension lifecycle. Reviewed Chromium desktop and phone-width screenshots. Exercised daylight exploration and reset, stable rain postcard and configuration opt-out in the existing browser environment. The solar comparison is approximate. No physical device or native upgrades were exercised in this iteration. No publication.
+
+## Previous handoff · 0.18.0
 
 Local [release checksums](evidence/SHA256SUMS-0.18.0). Next iteration is 0.19.0 regardless of scope. See [current data](current.md) for astronomical season labels, local observing samples, nine shower windows and scientific limitations. Regenerate the station report after upgrading to supply the new optional fields.
 

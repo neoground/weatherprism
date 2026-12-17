@@ -37,6 +37,8 @@ def publish_recent(root, report):
     sky = manifest.pop("sky", None)
     if sky:
         manifest["solarDays"] = sky["days"]
+        if "calendar" in sky:
+            manifest["skyCalendar"] = sky["calendar"]
         if "events" in sky:
             manifest["skyEvents"] = sky["events"]
     times = report["times"]

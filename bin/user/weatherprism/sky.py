@@ -1,6 +1,8 @@
 """Optional, observer-local almanac. Nothing from the station config is serialized."""
 from datetime import datetime, timedelta, timezone
 from math import degrees, radians
+from functools import lru_cache
+from itertools import combinations
 from zoneinfo import ZoneInfo
 
 
@@ -17,6 +19,48 @@ SHOWERS = (
     ("GEM", 1201, 1221, 1214, "07:33", 32.4),
     ("URS", 1213, 1224, 1222, "14:38", 75.3),
 )
+
+
+@lru_cache(maxsize=6)
+def annual_sky(year, zone, latitude, longitude):
+    """Station calendar. Seven preceding dates support comparisons in early January."""
+    import ephem
+    local = ZoneInfo(zone)
+    start = datetime(year, 1, 1, tzinfo=local)
+    end = start.replace(year=year+1)
+    observer = ephem.Observer()
+    observer.lat, observer.lon = str(float(latitude)), str(float(longitude))
+    observer.pressure, observer.horizon = 0, "-0:50"
+    sun = ephem.Sun()
+    lengths = []
+    for i in range(-7, (end-start).days):
+        midnight = start + timedelta(days=i)
+        observer.date = midnight.astimezone(timezone.utc)
+        try:
+            rise = observer.next_rising(sun, use_center=True)
+            setting = observer.next_setting(sun, use_center=True)
+            # Do not infer a duration from an unmatched polar transition.
+            stop = ephem.Date((midnight + timedelta(days=1)).astimezone(timezone.utc))
+            if rise < setting < stop:
+                length = round((setting-rise)*86400)
+            elif setting < rise < stop:
+                length = round((stop-observer.date-rise+setting)*86400)
+            else:
+                length = None
+        except ephem.AlwaysUpError:
+            length = 86400
+        except ephem.NeverUpError:
+            length = 0
+        lengths.append(length)
+    events = []
+    for key, method in (("new", ephem.next_new_moon), ("full", ephem.next_full_moon),
+                        ("first", ephem.next_first_quarter_moon), ("last", ephem.next_last_quarter_moon),
+                        ("solstice", ephem.next_solstice), ("equinox", ephem.next_equinox)):
+        t = method(start.astimezone(timezone.utc))
+        while t < ephem.Date(end.astimezone(timezone.utc)):
+            events.append(dict(kind=key, time=round(t.datetime().replace(tzinfo=timezone.utc).timestamp())))
+            t = method(t+ephem.hour)
+    return dict(year=year, lengths=lengths, events=sorted(events, key=lambda e: e["time"]))
 
 
 def night_sky(observer, midnight):
@@ -37,15 +81,31 @@ def night_sky(observer, midnight):
             sun.compute(observer)
             if degrees(sun.alt) > -12:
                 continue
+            visible = {}
+            moon.compute(observer)
+            if degrees(moon.alt) >= 15:
+                visible["Moon"] = moon
+            if degrees(sun.alt) <= -18:
+                light = round(moon.phase) if moon.alt > 0 else 0
+                score = -light + min(0, -degrees(moon.alt))
+                if score > scores.get("dark", -200):
+                    scores["dark"] = score
+                    best["dark"] = dict(time=stamp, illumination=light, moonUp=bool(moon.alt > 0))
             for name, body in planets.items():
                 body.compute(observer)
                 alt = degrees(body.alt)
                 if alt < 20 or body.mag > 1.5:
                     continue
+                visible[name] = body
                 score = alt - 4 * body.mag
                 if score > scores.get("planet", -1):
                     scores["planet"] = score
                     best["planet"] = dict(planet=name, time=stamp, alt=round(alt), az=round(degrees(body.az)) % 360)
+            for first, second in combinations(visible, 2):
+                distance = degrees(ephem.separation(visible[first], visible[second]))
+                if distance <= 5 and distance < scores.get("pair", 6):
+                    scores["pair"] = distance
+                    best["pair"] = dict(time=stamp, pair=[first, second], separation=round(distance, 1))
             if degrees(sun.alt) > -18:
                 continue
             code = local.month * 100 + local.day
@@ -152,7 +212,9 @@ def almanac(times, zone, latitude, longitude):
                              set=event(observer.next_setting, sun, "-0:50"),
                              dawn=event(observer.next_rising, sun, "-6"),
                              dusk=event(observer.next_setting, sun, "-6"))
-    return {"days": list(result.values()), "events": events, "positions": [geometry(t) for t in times]}
+    years = sorted({datetime.fromtimestamp(start, local).year for start in result})
+    return {"days": list(result.values()), "events": events, "positions": [geometry(t) for t in times],
+            "calendar": [annual_sky(y, zone, latitude, longitude) for y in years]}
 
 
 def ephemeris(stamp, latitude, longitude):

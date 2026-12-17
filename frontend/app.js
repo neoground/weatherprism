@@ -630,7 +630,7 @@ async function assemble(manifest,signal) {
   if(manifest.schemaVersion!==3 || !Array.isArray(chunks) || chunks.length>8)throw Error('Invalid manifest')
   const next=new Map()
   const data={...manifest,schemaVersion:2,times:[],durations:[],series:Object.fromEntries(order.map(k=>[k,[]]))}
-  if(manifest.solarDays)data.sky={days:manifest.solarDays,events:manifest.skyEvents,positions:[]}
+  if(manifest.solarDays)data.sky={days:manifest.solarDays,events:manifest.skyEvents,calendar:manifest.skyCalendar,positions:[]}
   const blocks=await Promise.all(chunks.map(async ({file})=>{
     if(!/^wp3-[a-f0-9]{64}\.json$/.test(file))throw Error('Invalid chunk name')
     if(cached.has(file))return cached.get(file)

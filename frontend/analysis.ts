@@ -1,8 +1,11 @@
 /** Derived observations use canonical units and only the prefix through the cursor. */
+type Baseline={start:number;stop:number;high?:number;low?:number;cold?:number;warm?:number;
+  rainMax?:number;dryDays?:number;wetDays?:number;hotDays?:number;iceDays?:number}
 export type Report = {
+  briefHistory?:Baseline[]
   times:number[], durations:number[], order:string[], series:Record<string,(number|null)[]>
-  timeZone:string, sky?:{positions:number[][]}
-  preferences?:{hemisphere?:string; climate_profile?:string; rain_break_minutes?:number}
+  timeZone:string, sky?:{positions:number[][];days?:{start:number;stop:number}[];events?:{kind:string;time:number}[]}
+  preferences?:{weather_tips?:boolean;hemisphere?:string; climate_profile?:string; rain_break_minutes?:number}
 }
 type Reading = number|null
 export type Fact = {type:string; key:string; value:number; at:number; hours?:number; rank:number}
@@ -213,12 +216,38 @@ export function analyze(d:Report,i:number){
     const c=deltas[key][3]
     const threshold:Record<string,number>={barometer:1,pressure:1,outTemp:2,outHumidity:10}
     if(c && Math.abs(c.delta)>=threshold[key] && !(key==='pressure' && deltas.barometer?.[3]))
-      facts.push({type:'change',key,value:c.delta,at:i,hours:3,rank:Math.min(75,35+10*Math.abs(c.delta)/threshold[key])})
+      facts.push({type:'change',key,value:c.delta,at:i,hours:3,rank:Math.min(85,35+10*Math.abs(c.delta)/threshold[key])})
+  }
+  const yesterday=deltas.outTemp?.[24]
+  if(yesterday && !yesterday.approximate && Math.abs(yesterday.delta)>=3)
+    facts.push({type:'yesterday',key:'outTemp',value:yesterday.delta,at:i,rank:65})
+  if(conditions.dewSpread!==null && conditions.dewSpread>=0 && conditions.dewSpread<=1 && !conditions.fogPossible)
+    facts.push({type:'saturation',key:'dewpoint',value:conditions.dewSpread,at:i,rank:63})
+  const ref=d.briefHistory?.find(r=>r.start<d.times[i] && d.times[i]<=r.stop)
+  if(ref){
+    const t=conditions.temperature
+    if(t!==null && valid(ref.low) && valid(ref.high) && valid(ref.cold) && valid(ref.warm)){
+      const type=t>ref.high?'higher':t<ref.low?'lower':ref.high-ref.low<2?null:t>=ref.high-1?'nearHigh':t<=ref.low+1?'nearLow':
+        t>=ref.warm?'warm':t<=ref.cold?'cold':null
+      if(type)facts.push({type,key:'outTemp',value:type==='warm'?ref.warm:type==='cold'?ref.cold:
+        ['higher','nearHigh'].includes(type)?ref.high:ref.low,at:i,rank:['higher','lower'].includes(type)?94:78})
+    }
+    if(valid(ref.rainMax) && d.order.includes('rain')){
+      const day=windowStats(d,'rain',i,(d.times[i]-ref.start)/hour)
+      if(day.total!==null && day.total>=1 && day.total>ref.rainMax && day.seconds===d.times[i]-ref.start)
+        facts.push({type:'wettest',key:'rain',value:day.total,at:i,rank:93})
+    }
+    for(const type of ['dryDays','wetDays','hotDays','iceDays'] as const){
+      const count=ref[type]
+      const key=type==='dryDays'||type==='wetDays'?'rain':'outTemp'
+      if(count && d.order.includes(key) && count>=(type==='dryDays'?7:3))
+        facts.push({type,key,value:count,at:i,rank:70})
+    }
   }
   const event=rain.events.at(-1)
   if(event && rain.lastWet>=0 && d.times[i]-d.times[event.last]<=3*hour)
     facts.push({type:'event',key:'rain',value:event.sum,at:event.last,rank:86})
-  else if(rain.dry!==null && rain.dry>=24*hour)
+  else if(!facts.some(f=>f.type==='dryDays') && rain.dry!==null && rain.dry>=24*hour)
     facts.push({type:'dry',key:'rain',value:rain.dry,at:i,rank:68})
   if(conditions.fogPossible)facts.push({type:'fog',key:'dewpoint',value:conditions.dewSpread!,at:i,rank:80})
   if(conditions.precipitation.phase?.includes('possible')){

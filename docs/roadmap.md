@@ -1,5 +1,16 @@
 # WeatherPrism engineering roadmap
 
+## Agreed priorities after 0.19.0
+
+- Next iteration, 0.20.0 · climate and historical analysis, expanded record books, wind climatology, rainfall intensity, sunshine where supported, agricultural indices and calendar comparisons.
+- Then consolidate internal technical documentation for the documentation generator, refresh performance measurements and record practical minimum versions and distributions. Keep compatibility scope simple.
+- Near 1.0, complete German and add French, Spanish, Italian and Portuguese.
+- Backlog only · further station diagnostics. Retain the current manual and internal Playwright workflow. No additional browser infrastructure, automated historical cleanup or native qualification project. After major publication changes operators should clean and reprovision the webspace. The maintainer reports successful DEB upgrades and RPM use on a test VM.
+
+## Historical planning baseline
+
+This material records earlier goals and evidence. The priorities above supersede the old open checkboxes and release assumptions. See [handoff](handoff.md) for current delivery status.
+
 Planning baseline 14 December 2026, following [0.8.0a1](handoff.md). This is an internal working agreement. All acceptance criteria below describe future work unless explicitly identified as existing. Keep the product and scientific requirements in ../spec. This sequence supersedes earlier scheduling for final art, public documentation and packaging.
 
 ## 09 · Station configuration and optional media

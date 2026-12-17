@@ -1,18 +1,17 @@
+import {DayChange,YearWheel,localDate,type YearSky} from './year-sky'
 import {t as tr,num,date,bearing} from './locale.ts'
 import {render} from 'preact'
 
 type Crossings = Record<'moonrise'|'moonset'|'moonTransit'|'nauticalDawn'|'nauticalDusk'|'astronomicalDawn'|'astronomicalDusk',number|null>
-type Opportunity={time:number} & ({planet:string;alt:number;az:number}|{shower:string;glare:boolean})
+type Opportunity={time:number} & ({illumination:number;moonUp:boolean}|{pair:string[];separation:number}|{planet:string;alt:number;az:number}|{shower:string;glare:boolean})
 type Day = Partial<Crossings> & {observing?:Opportunity[];start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
 type SkyEvent = {season?:'spring'|'summer'|'autumn'|'winter';kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
-type Sky = {events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean,number?][]}
-type Props = {link:boolean; snapshot?:Snapshot; zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
+type Sky = {calendar?:YearSky[];events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean,number?][]}
+type Props = {calendar?:YearSky[];link:boolean; snapshot?:Snapshot; zone:string;events?:SkyEvent[];day:Day; position:Sky['positions'][number]; stamp:number; clock:(t:number)=>string; expanded:boolean}
 
 // Count calendar dates, including 23/25-hour station days.
 function localDay(t:number,zone:string){
-  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(t*1000)
-  const fields=Object.fromEntries(parts.map(p=>[p.type,+p.value]))
-  return Date.UTC(fields.year,fields.month-1,fields.day)/86400000
+  return localDate(t,zone).getTime()/86400000
 }
 
 function NightNotes({day,stamp,zone,clock}:Pick<Props,'day'|'stamp'|'zone'|'clock'>){
@@ -22,11 +21,17 @@ function NightNotes({day,stamp,zone,clock}:Pick<Props,'day'|'stamp'|'zone'|'cloc
   const samples=day.observing?.filter(item=>item.time>=stamp)??[]
   const planet=samples.find(item=>'planet' in item)
   const shower=samples.find(item=>'shower' in item)
-  if(!planet && !shower)return null
+  const pair=samples.find(item=>'pair' in item)
+  const dark=samples.find(item=>'moonUp' in item)
+  if(!planet && !shower && !pair && !dark)return null
   const when=(t:number)=>date(t,zone,'short')+' · '+clock(t)
   return <section class="nightNotes">
     <div><h3>{tr('Night sky')}</h3><small>{tr('If skies are clear · station time')}</small></div>
-    {planet && 'planet' in planet && <div>
+    {pair && 'pair' in pair && <div><div><b>{tr('Close pairing')} · {num(pair.separation,1)}°</b>
+      <small>{pair.pair.map(body=>tr(body)).join(' + ')} · {when(pair.time)}</small></div></div>}
+    {dark && 'moonUp' in dark && <div><div><b>{dark.moonUp?tr('Moonlight')+' · '+num(dark.illumination)+'% '+tr('illuminated'):tr('Moon below horizon')}</b>
+      <small>{tr('Astronomical darkness')} · {when(dark.time)}</small></div></div>}
+    {!pair && planet && 'planet' in planet && <div>
       <svg viewBox="0 0 42 42" aria-hidden="true">
         <circle cx="21" cy="21" r="12" fill="currentColor"/>
         <path d="M11 16q10 5 20 0M10 23q11 5 22 0" fill="none" stroke="var(--panel)" stroke-opacity=".55" stroke-width="2"/>
@@ -46,14 +51,16 @@ function NightNotes({day,stamp,zone,clock}:Pick<Props,'day'|'stamp'|'zone'|'cloc
   </section>
 }
 
-function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:Props) {
+function SkyView({calendar,link,snapshot,day,position,stamp,clock,expanded,events,zone}:Props) {
   const names={new:tr('New moon'),first:tr('First quarter'),full:tr('Full moon'),last:tr('Last quarter'),
     equinox:tr('Equinox'),solstice:tr('Solstice')}
   const upcoming=events?.filter(e=>e.time>stamp)??[]
   const seasonal={spring:tr('Spring equinox'),summer:tr('Summer solstice'),autumn:tr('Autumn equinox'),winter:tr('Winter solstice')}
   const onset={spring:tr('Astronomical spring begins'),summer:tr('Astronomical summer begins'),
     autumn:tr('Astronomical autumn begins'),winter:tr('Astronomical winter begins')}
+  const year=calendar?.find(y=>y.year===localDate(day.start,zone).getUTCFullYear())
   const today=localDay(day.start,zone)
+  const index=year?today-Date.UTC(year.year,0,1)/86400000:0
   const nearby=(events??[]).filter(e=>e.time>=day.start && e.time<day.stop+7*90000)
     .map(e=>({...e,days:localDay(e.time,zone)-today}))
     .filter(e=>e.days<=7 && (!e.days || !['first','last'].includes(e.kind)))
@@ -119,6 +126,7 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
       <div class="daySpan">
         <h2>{tr('Daylight')}</h2>
         {duration!==null && <strong>{Math.floor(duration/60)}<small> h </small>{duration%60}<small> min</small></strong>}
+        {year && <DayChange year={year} index={index}/>}
         {duration!==null && <div class="dayTrack" aria-hidden="true">
           <i style={{left:100*(day.rise!-day.start)/(day.stop-day.start)+'%',width:100*(day.set!-day.rise!)/(day.stop-day.start)+'%'}}/>
           <b style={{left:100*(stamp-day.start)/(day.stop-day.start)+'%'}}/>
@@ -145,6 +153,7 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
       })}</div>}
     </div>
     <NightNotes day={day} stamp={stamp} clock={clock} zone={zone}/>
+    {expanded && year && <YearWheel key={day.start} year={year} index={index} zone={zone}/>}
     {expanded && day.moonrise!==undefined && <details class="skyDetails">
       <summary>{tr('Lunar events, twilight and upcoming dates')}</summary>
       <div>
@@ -166,7 +175,7 @@ function SkyView({link,snapshot,day,position,stamp,clock,expanded,events,zone}:P
 export function showSky(host:HTMLElement, sky:Sky|undefined, index:number, stamp:number,
                         clock:Props['clock'], expanded:boolean, zone:string, snapshot?:Snapshot, link=false) {
   const day=sky?.days.find(d=>stamp>=d.start && stamp<d.stop)
-  render(day && sky ? <SkyView link={link} day={day} position={sky.positions[index]} stamp={stamp}
+  render(day && sky ? <SkyView calendar={sky.calendar} link={link} day={day} position={sky.positions[index]} stamp={stamp}
     clock={clock} expanded={expanded} snapshot={snapshot} zone={zone} events={sky.events}/> : null,host)
 }
 

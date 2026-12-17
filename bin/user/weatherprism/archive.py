@@ -1,5 +1,6 @@
 """Station-calendar daily aggregates. Only the configured historical channels leave the station."""
 import hashlib
+from functools import lru_cache
 from itertools import chain, groupby
 import json
 import re
@@ -158,3 +159,64 @@ def aggregate(root, manager, stamp, options, allowed, requested, convert):
     index["years"] = {**reusable, **index["years"]}
     index["through"] = stamp
     return index
+
+
+@lru_cache(maxsize=48)
+def _brief_rows(directory, name):
+    """Retain four small values per day, keyed by immutable archive content."""
+    if not NAME.fullmatch(name):
+        return ()
+    payload = (directory / name).read_bytes()
+    if name != "year-" + hashlib.sha256(payload).hexdigest() + ".json":
+        return ()
+    result = []
+    for row in json.loads(payload):
+        def complete(key):
+            value = row["values"].get(key, {})
+            return value if value.get("valid") == row["length"] and not value.get("crossing") else {}
+        temp = complete("outTemp")
+        result.append((datetime.fromisoformat(row["date"]).date(), temp.get("low"),
+                       temp.get("high"), complete("rain").get("sum")))
+    return tuple(result)
+
+
+def brief_history(root, archive, times):
+    """Comparisons end before the selected station day, including during replay."""
+    if not times or not {"outTemp", "rain"}.intersection(archive["sensors"]):
+        return []
+    zone = ZoneInfo(archive["zone"])
+    first, last = (datetime.fromtimestamp(t-1, zone).date() for t in (times[0], times[-1]))
+    rows = {}
+    for year, name in sorted(archive["years"].items()):
+        # Very old years can only contribute to same-month comparisons.
+        for day, low, high, rain in _brief_rows(Path(root) / "data/archive", name):
+            if day < last and (day.month in (first.month, last.month) or (last-day).days <= 100):
+                rows[day] = (low, high, rain)
+    result = []
+    for n in range((last-first).days+1):
+        today = first + timedelta(days=n)
+        start = datetime.combine(today, datetime.min.time(), zone)
+        item = dict(start=int(start.timestamp()), stop=int((start+timedelta(days=1)).timestamp()))
+        prior = [(day.year, low, high) for day, (low,high,_) in rows.items()
+                 if day.month == today.month and day.year < today.year and low is not None and high is not None]
+        if len(prior) >= 60 and len({y for y,_,_ in prior}) >= 3:
+            lows = sorted(v for _,v,_ in prior)
+            highs = sorted(v for _,_,v in prior)
+            item.update(low=lows[0], high=highs[-1], cold=lows[len(lows)//10],
+                        warm=highs[-1-len(highs)//10], samples=len(prior))
+        recent = [rows.get(today-timedelta(days=i), (None,None,None)) for i in range(1,91)]
+        totals = [rain for _,_,rain in recent if rain is not None]
+        if len(totals) == 90:
+            item["rainMax"] = max(totals)
+        for key, index, qualifies in (("wetDays",2,lambda v:v>=1), ("dryDays",2,lambda v:v==0),
+                                       ("hotDays",1,lambda v:v>=30), ("iceDays",1,lambda v:v<0)):
+            count = 0
+            for values in recent:
+                if values[index] is None or not qualifies(values[index]):
+                    break
+                count += 1
+            if count >= 3:
+                item[key] = count
+        if len(item)>2:
+            result.append(item)
+    return result
