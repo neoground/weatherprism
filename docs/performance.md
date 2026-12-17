@@ -30,3 +30,22 @@ Each unchanged run rewrote only the heartbeat manifest. Each append wrote four f
 ## Minute replay · 0.12.0
 
 After building, run `NODE_PATH=/usr/local/lib/node_modules node tests/minute.cjs` on AgentLab. The synthetic week repeats ten-minute samples at minute resolution, adds temperature oscillation and one rain event, and excludes sky data. Chromium at 1440 × 960 with reduced motion measured eight slider events including forced layout, excluding paint. SVG descendants fell from 22,455 to 329. The initial 0.11.1 probe reported 505 ms per step (upper middle sample), compared with a 31 ms median in a 0.12.0 run. Treat this as a local indication, not a device guarantee. The script also checks all three rain hover targets.
+
+## 0.21.0 minute updates, 17 December 2026
+
+Run `python tests/bench.py 1 1 10 --stream` and repeat with `--sky` for the extended almanac. Stream mode replaces the requested year count with 16 days and the correction phase with two further appends. This short SQLite check uses the same gaps and sparse append as above. Results are medians of three successive one-minute appends in a single process after initial generation and unchanged regeneration.
+
+| AgentLab wall time | 0.20.0 | 0.21.0 |
+|---|---:|---:|
+| Without astronomy | 205 ms | 152 ms |
+| Extended almanac | 661 ms | 277 ms |
+
+Combined SHA-256 digests of the published JSON matched at every phase for each configuration with the generation clock fixed. The previous generator was also below one second here. This does not establish a cause for two-minute production updates.
+
+The report now retains a projection of permitted historical inputs from the seven-day replay query until aggregation finishes. Earlier rows still come from the manager. Recent corrections and overlap handling remain active. Repeated conversions share up to 4096 entries per run. A process cache holds up to 12000 geometric positions keyed by timestamp and coordinates. Separate command-line invocations cannot reuse that cache. The daily format is unchanged from 0.20.0.
+
+### Diagnosing delayed updates
+
+For minute archives keep publish_minutes at 0, leave report_timing unset and use refresh_seconds = 60. Restart WeeWX after updating the package so Python and copy_once assets reload. Reload an open PWA to pick up the new client. On a visible live view, a report aged 60 to under 120 seconds now triggers one extra check ten seconds later at these settings. Historical selection still pauses polling.
+
+Compare the last chunk's last timestamp in local data/current.json with the latest archive end. WeeWX debug output includes “WeatherPrism published archive stamp” and elapsed generator seconds. A missing stamp or a long wait before a fast generator runs calls for checking archive arrival, report scheduling and other report jobs. If local publication is timely, compare the served manifest with the local file and check transfer or HTTP cache lag. generatedAt is sampled near the start of generation.

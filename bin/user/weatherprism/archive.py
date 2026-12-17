@@ -110,7 +110,7 @@ def historical_records(manager, since, stamp):
         since = stop
 
 
-def aggregate(root, manager, stamp, options, allowed, requested, convert):
+def aggregate(root, manager, stamp, options, allowed, requested, convert, *, recent=None):
     if stamp is None:
         return None
     fields = {}
@@ -161,7 +161,13 @@ def aggregate(root, manager, stamp, options, allowed, requested, convert):
         prefix = []
         reusable = {}
         since = first-1
-    days = daily(historical_records(manager, since, stamp), zone, fields, convert)
+    if recent is None:
+        records = historical_records(manager, since, stamp)
+    else:
+        start, tail = recent
+        older = historical_records(manager, since, start) if since < start else ()
+        records = chain(older, tail)
+    days = daily(records, zone, fields, convert)
     index = write_years(root, chain(prefix, days), str(zone), fields, version)
     index["years"] = {**reusable, **index["years"]}
     index["through"] = stamp

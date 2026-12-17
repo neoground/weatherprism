@@ -1,4 +1,8 @@
-# Current handoff · 0.20.0
+# Current handoff · 0.21.0
+
+Local [release checksums](evidence/SHA256SUMS-0.21.0). See [minute update results and troubleshooting](performance.md). No aggregate identity change from 0.20.0. Tested disposable SQLite appends with and without astronomy, package workflow and Chromium polling across a delayed publication. Production timing and native upgrades were not tested. No publication. Documentation consolidation moves to 0.22.0.
+
+## Previous handoff · 0.20.0
 
 Local [release checksums](evidence/SHA256SUMS-0.20.0). Allow one longer report for the [historical rebuild](current.md). Review optional fields in [climate](climate.md). [Postcards](conditions.md) now follow three-hour slots while reacting to changing conditions. Next up is documentation and performance in 0.21.0.
 

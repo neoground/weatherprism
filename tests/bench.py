@@ -22,18 +22,20 @@ parser.add_argument("minutes", type=int, choices=[1, 5, 10])
 parser.add_argument("years", type=int, choices=[1, 10, 25])
 parser.add_argument("channels", type=int, choices=[10, 50, 150])
 parser.add_argument("--maria", action="store_true", help="isolated wp_lab container only")
+parser.add_argument("--stream", action="store_true", help="16-day fixture and three consecutive appends")
+parser.add_argument("--sky", action="store_true", help="include extended almanac")
 args = parser.parse_args()
 if args.maria and not (Path("/.dockerenv").exists() and Path("/tmp/wp-disposable").exists()):
     parser.error("Use a fresh disposable container with the wp-disposable marker")
 step = args.minutes * 60
 end = 1791720000
-count = args.years * 365 * 86400 // step
+count = (16 if args.stream else args.years * 365) * 86400 // step
 base = ["outTemp","rain","outHumidity","barometer","windSpeed","windGust",
         "windDir","radiation","rxCheckPercent","consBatteryVoltage"]
 extra = {f"probe{i}": {"unit":"°C","kind":"temperature"} for i in range(args.channels-10)}
 fields = base + list(extra)
 options = dict(public_name="Lab", time_zone="Europe/Berlin", Sensors=extra,
-               publish=fields, archive_fields=base[:7])
+               publish=fields, archive_fields=base[:7], almanac=args.sky, extended_almanac=args.sky)
 
 
 def records():
@@ -67,10 +69,13 @@ with tempfile.TemporaryDirectory() as tmp:
         fixture_peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         # Linux process high-water mark includes setup. Reset only this process before each run.
         report = SimpleNamespace(skin_dict=dict(WeatherPrism=options, data_binding="lab", HTML_ROOT=tmp),
+                                 stn_info=SimpleNamespace(latitude_f=50, longitude_f=9),
                                  config_dict={"WEEWX_ROOT":tmp}, gen_ts=end-step,
                                  db_binder=SimpleNamespace(get_manager=lambda _:db))
-        for phase in ("first","unchanged","append","correction"):
+        phases = ("first", "unchanged", "append") + (("append", "append") if args.stream else ("correction",))
+        for phase in phases:
             if phase == "append":
+                end = report.gen_ts + step
                 db.addRecord(dict(dateTime=end, usUnits=METRICWX, interval=args.minutes, outTemp=12))
                 report.gen_ts = end
             if phase == "correction":
@@ -79,7 +84,7 @@ with tempfile.TemporaryDirectory() as tmp:
             before = files(root)
             Path("/proc/self/clear_refs").write_text("5")
             wall, cpu = time.perf_counter(), time.process_time()
-            with patch("user.weatherprism.report.time", SimpleNamespace(time=lambda:end+len(phase))):
+            with patch("user.weatherprism.report.time", SimpleNamespace(time=lambda:end+len(phase),monotonic=time.monotonic)):
                 WeatherPrism.run(report)
             elapsed = time.perf_counter()-wall
             cpu = time.process_time()-cpu

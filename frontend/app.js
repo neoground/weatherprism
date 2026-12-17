@@ -374,7 +374,7 @@ function station(){
   <tbody>${rows}</tbody></table></div>
   <p>${tr('WeeWX archive values may be measured or calculated. Constant temperature or pressure for six hours can be genuine. Missing intervals are excluded from sample counts.')}</p></section>`
 }
-let poll
+let poll,catchUp
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
 function updateTitle(){
   const view=$('nav [aria-current=page]')||$('nav a[href="#overview"]')
@@ -432,6 +432,8 @@ function configureStation(){
     if(a)nav.append(a)
   }
   if(hosted){
+    clearTimeout(catchUp)
+    catchUp=undefined
     clearInterval(poll)
     poll=setInterval(refresh,Math.max(15,Number(p.refresh_seconds)||60)*1000)
   }
@@ -777,6 +779,13 @@ async function load(retried=false){
     clearTimeout(timeout)
     loading=false
     connection()
+    // A first visit or poll just ahead of publication can miss a whole minute.
+    // Allow one follow-up per loaded report, never a busy loop on outages.
+    if(hosted && !failed && !paused() && !catchUp && d?.times.length && !d.demo &&
+       d.durations.at(-1)===60 && Number(d.preferences.refresh_seconds||60)===60){
+      const age=Date.now()/1000-d.times.at(-1)
+      if(age>=60 && age<120)catchUp=setTimeout(refresh,10000)
+    }
     if(hosted && failed && !retried && navigator.onLine && !paused()){
       retryTimer=setTimeout(()=>{if(!paused() && navigator.onLine)load(true)},1500)
     }

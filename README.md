@@ -1,6 +1,6 @@
 # WeatherPrism
 
-**Weather in all its dimensions.** Neoground · local engineering preview 0.20.0
+**Weather in all its dimensions.** Neoground · local engineering preview 0.21.0
 
 Explore six calendar years at a synthetic station in the Wetterau. Open Climate and select April 2024 to examine a three-day outage. Select a recent archive day to replay its last recorded interval. Start on the overview, select pressure or rainfall, then drag the time control through Sunday's passing shower. In Observations, compare wind and gusts. The rose describes the entire plotted window. The compass describes one selected interval.
 

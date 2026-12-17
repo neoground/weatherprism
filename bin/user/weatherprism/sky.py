@@ -135,6 +135,20 @@ def night_sky(observer, midnight):
     return results
 
 
+@lru_cache(maxsize=12000)
+def _position(stamp, latitude, longitude):
+    """Reuse overlapping replay minutes without sharing mutable observers."""
+    import ephem
+    observer = ephem.Observer()
+    observer.lat, observer.lon = str(float(latitude)), str(float(longitude))
+    observer.pressure = 0
+    observer.date = datetime.fromtimestamp(stamp, timezone.utc)
+    sun, moon = ephem.Sun(observer), ephem.Moon(observer)
+    return (round(degrees(sun.alt), 2), round(degrees(sun.az), 2),
+            round(degrees(moon.alt), 2), round(moon.phase, 2), moon.elong >= 0,
+            round(degrees(moon.az), 2))
+
+
 def almanac(times, zone, latitude, longitude):
     import ephem
     local = ZoneInfo(zone)
@@ -169,12 +183,7 @@ def almanac(times, zone, latitude, longitude):
         events.sort(key=lambda item: item["time"])
 
     def geometry(stamp):
-        observer.date = instant(stamp)
-        sun.compute(observer)
-        moon.compute(observer)
-        return [round(degrees(sun.alt), 2), round(degrees(sun.az), 2),
-                round(degrees(moon.alt), 2), round(moon.phase, 2), moon.elong >= 0,
-                round(degrees(moon.az), 2)]
+        return list(_position(stamp, latitude, longitude))
 
     result = {}
     for stamp in times:
