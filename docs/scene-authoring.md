@@ -1,6 +1,14 @@
 # WeatherPrism scenery · Robin’s Retreat
 
-Robin’s Retreat includes 18 paintings across Cottage, Meadow and Lakeside, each with bare and snowy winter ground in daylight, twilight and night. Other seasons currently fall back to winter.
+Robin’s Retreat includes 45 paintings across Cottage, Meadow and Lakeside. Each has spring, summer, autumn, bare winter and snowy winter in daylight, twilight and night.
+
+For automatic seasons set `hemisphere = north` or `south` and `climate_profile = temperate` in the WeatherPrism section of skin.conf. In the north, spring starts on March 1, summer on June 1, autumn on September 1 and winter on December 1. Southern stations shift by six months. Replay uses the reading’s station-local date. Unknown hemisphere or a non-temperate profile retains the bare winter fallback. Snow cover takes priority in every season. Location rotation and solar lighting are independent of these boundaries.
+
+### Calibrating leafy scenes
+
+Trace `canopy` from left to right in design coordinates. It limits cloud sampling and drawing above the open sky, while `skyline` protects the ground below. Keep the celestial `sky` polygon within that opening. Cottage `feederPosts` are the four upright centres in pixels of the 122 × 190 feeder crop. Recheck them at full resolution if the master changes. The preparation script replaces painted moon disks in the summer and autumn cottage nights with surrounding sky tones so the live moon can follow the station.
+
+Spring Lakeside changes pier geometry between lights. Check each water outline against the deck, gaps and submerged post reflections. Keep the summer lily pads outside the wave mask. Use Gust fronts to review reed tips and tree edges, then Still water to compare fixed landmarks.
 
 At the selected scene time, positive `snowDepth` selects snow cover. Zero keeps bare ground even during snowfall. With depth unavailable, positive `snowAmount` (from `snow`), positive `snowRate` or the shared precipitation estimate `snow possible` selects snow cover. In replay the fallback can retain evidence for up to 24 hours within contiguous observations. A zero depth, a gap, 5 °C or warmer, or four accumulated positive degree-hours ends the memory. Missing temperatures limit lookback. This is a visual heuristic only. Cold alone does not trigger it. The lab works with a single observation.
 
@@ -39,7 +47,7 @@ Mount and presentation changes apply immediately. Timeline updates wait for 140 
 
 ## Asset production
 
-Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce the eighteen 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. Snow-covered sources use snowy-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
+Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce the 45 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. Snow-covered sources use snowy-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
 
 The normal build uses checked-in derivatives. It flattens unique WebP filenames for the WeeWX skin. The standalone preview embeds all nineteen as data URLs. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
 
@@ -127,13 +135,13 @@ python scripts/build.py
 python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
 ```
 
-Open the modular preview and compare it with dist/WeatherPrism.html. With Playwright installed run `node tests/retreat.cjs` for eighteen weather captures and mode limits, then `node tests/scene.cjs` for replay and motion. Inspect both scene sizes, reduced motion, foreground boundaries and actual asset requests. Use `bash scripts/packages.sh` for release verification.
+Open the modular preview and compare it with dist/WeatherPrism.html. With Playwright installed run `node tests/retreat.cjs` for 45 weather captures and mode limits, then `node tests/scene.cjs` for replay and motion. Inspect both scene sizes, reduced motion, foreground boundaries and actual asset requests. Use `bash scripts/packages.sh` for release verification.
 
 ## Interactive scenery lab
 
 Run `npm run lab` after installing the project dependencies. Open `dist/preview/scenery-lab.html` directly in a browser. Rebuild after changing code or artwork. The file embeds the local derivatives, requires no server and is excluded from all installation packages. It uses synthetic data and separate controls. Station preferences and observations remain untouched.
 
-Choose a preset and location, then adjust the weather or celestial inputs. Lighting sets a representative solar elevation. The shared classifier determines twilight, possible fog and automatic precipitation phase. The lab estimates dew point from relative humidity and temperature using the Magnus approximation. Selecting a precipitation type explicitly overrides phase for visual inspection. Unavailable seasons use the labelled winter fallback.
+Choose a preset and location, then adjust the weather or celestial inputs. Lighting sets a representative solar elevation. The shared classifier determines twilight, possible fog and automatic precipitation phase. The lab estimates dew point from relative humidity and temperature using the Magnus approximation. Selecting a precipitation type explicitly overrides phase for visual inspection. Spring shower, Summer evening and Autumn storm select their corresponding seasons. Heavy snow starts from winter. Other presets retain the season selector so you can compare the same painting under different weather.
 
 For a motion review, compare **Still water** and **Gust fronts** at Lakeside. Check reflections below the village and the edges of the jetty. Switch to **Moonlight** to inspect the broken highlight. Try **Valley mist** at Meadow for calm density changes, then add a crosswind. At Cottage compare the chain and chimney against **Rainy night** and **Heavy snow**. Check both winter ground states and all three light levels before calibrating a new location.
 

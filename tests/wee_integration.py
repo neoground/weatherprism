@@ -56,7 +56,10 @@ def run(root, archive):
                           rain=1., windSpeed=10., outHumidity=70., inTemp=65.))
     StdReportEngine(cfg, info, gen_ts=end).run(["WeatherPrism"])
     manifest = json.loads((output / "data/current.json").read_bytes())
-    assert (output/"rr-cottage-winter-day.webp").read_bytes().startswith(b"RIFF")
+    for place in ("cottage", "meadow", "lakeside"):
+        for season in ("winter", "snowy-winter", "spring", "summer", "autumn"):
+            for light in ("day", "twilight", "night"):
+                assert (output/f"rr-{place}-{season}-{light}.webp").read_bytes().startswith(b"RIFF")
     assert manifest["sensors"]["txBatteryStatus"]["section"] == "Station"
     assert "batteryStatus5" not in manifest["order"]
     assert manifest["preferences"]["weewx_version"] == weewx.__version__

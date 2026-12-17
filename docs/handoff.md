@@ -1,4 +1,12 @@
-# Current handoff · 0.24.0
+# Current handoff · 0.25.0
+
+Robin’s Retreat now covers 45 paintings. See [season selection and calibration](scene-authoring.md#calibrating-leafy-scenes) and [local checksums](evidence/SHA256SUMS-0.25.0). Package timestamp 1797547255. No archive revision or schema change. To see the seasons, set hemisphere and the temperate profile. Defaults retain the winter fallback. The standalone preview embeds all the art. The installed skin fetches the selected painting and sprite on demand.
+
+Verified 38 Python tests, Node checks including the station-local season boundary in both hemispheres, the production build, WeeWX 5.6.0 SQLite report and ZIP lifecycle, all 45 published files, matching native payloads and timestamps. Chromium exercised all variants in the app, mode restrictions, replay, the lab, water, view continuity, suspension and PWA recovery. Reviewed the 27 additions in the lab with gusts and in the app with varying precipitation. The local comparison sheet is dist/season-review.jpg. No physical phone, native install or long-running kiosk retest this cycle.
+
+Next review the new paintings on station displays before optional wildlife. Keep an eye on leaf and water edges at high wind. The hand-traced masks approximate fine gaps in foliage and reeds. Private masters stay outside Git.
+
+## Previous handoff · 0.24.0
 
 Review the 18 winter scenes before extending to spring, summer and autumn. [Scene authoring](scene-authoring.md#animation-direction) covers RGB sky extraction, the distant plume, pier masks, temperature and phase rendering. Try Wet snow & rain and vary the temperature in automatic mode. The precipitation phase temperature is an internal scene input. No publication schema, historical identity or station configuration change. [Local checksums](evidence/SHA256SUMS-0.24.0) use SOURCE_DATE_EPOCH=1797540696.
 

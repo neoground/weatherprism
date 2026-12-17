@@ -29,6 +29,13 @@ async function worker(){
     handlers.fetch({request:new Request(base+path,{method}),respondWith:p=>result=p})
     return result
   }
+  const paintings=fs.readdirSync(root).filter(name=>name.startsWith('rr-') && name.endsWith('.webp'))
+  assert.equal(paintings.length,45)
+  for(const name of paintings){
+    assert(!assets.has(base+name))
+    assets.add(base+name)
+    assert.equal(await request(name),base+name)
+  }
   assert.equal(await request(''),base+'index.html')
   assert.equal(await request('app.js'),base+'app.js')
   for(const path of ['data/current.json','data/archive/year.json','../app.js'])assert.equal(request(path),undefined)

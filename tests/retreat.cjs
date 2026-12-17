@@ -21,10 +21,14 @@ async function check(){
  d.series.snowDepth=d.times.map(()=>0)
  d.sensors.snowDepth={label:'Snow depth',unit:'mm',kind:'depth',digits:1}
  d.order.push('snowDepth')
- for(const snowy of [false,true])for(const loc of ['cottage','meadow','lakeside'])for(const light of ['day','twilight','night']){
+ Object.assign(d.preferences,{hemisphere:'north',climate_profile:'temperate'})
+ for(const [season,month] of [['winter',0],['snowy-winter',0],['spring',3],['summer',6],['autumn',9]])
+ for(const loc of ['cottage','meadow','lakeside'])for(const light of ['day','twilight','night']){
    const rate=[0,.3,13,3,0,0,16,2,0][i%9]
+   const snowy=season==='snowy-winter'
+   const end=Date.UTC(2026,month,11,12)/1000
    const shift=10800*['cottage','meadow','lakeside'].indexOf(loc)
-   d.times=d.times.map(t=>t-(d.times.at(-1)-1791720000)+shift)
+   d.times=d.times.map(t=>t-(d.times.at(-1)-Math.floor(end/32400)*32400)+shift)
    for(const j of rows){
      d.sky.positions[j][0]={day:26,twilight:-3,night:-22}[light]
      Object.assign(d.series.windSpeed,{[j]:7})
@@ -40,7 +44,7 @@ async function check(){
    files=[]
    if(i)await p.reload();else await p.goto(base+'#scene-view')
    await p.waitForSelector('#scene[data-running=true]')
-   assert(files.includes('rr-'+loc+(snowy?'-snowy-winter-':'-winter-')+light+'.webp'))
+   assert(files.includes('rr-'+loc+'-'+season+'-'+light+'.webp'))
    assert.equal(files.length,2)
    if(i===0 || i===9){
      // Exercise the real app at zero wind, independently of Robin and rain.
@@ -72,7 +76,7 @@ async function check(){
    if(mode==='none')assert.equal(files.length,0)
  }
  assert.deepEqual(errors,[])
- console.log('18 variants, lazy assets, motion and mode limits passed')
+ console.log('45 variants, lazy assets, motion and mode limits passed')
  }finally{await b.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1})

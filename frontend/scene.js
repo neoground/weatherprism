@@ -14,5 +14,5 @@ export function WeatherScene(host,input){
   }
   renderer??=createRenderer(host)
   const place={cottage:tr('Cottage'),lakeside:tr('Lakeside'),meadow:tr('Meadow')}[input.location]
-  renderer.update(scene,input,place+' · '+tr('Winter illustration'))
+  renderer.update(scene,input,place+' · '+tr(scene.appearance.endsWith('winter')?'Winter illustration':scene.appearance))
 }

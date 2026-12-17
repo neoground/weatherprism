@@ -48,6 +48,9 @@ function extract(image,scene,scale){
   const frame=g.createImageData(w,h)
   const [left,right]=scene.skyBanks
   const ceiling=scene.skyline?.map(([x,y])=>[y,x])??[[scene.horizon,0]]
+  // The leafy crown cuts into the sky from above, independently of the ridge.
+  const crown=scene.canopy?.map(([x,y])=>[y,x])??[[-20,0]]
+  const top=Float32Array.from({length:w},(_,x)=>edge(crown,x/scale))
   const ridge=Float32Array.from({length:w},(_,x)=>edge(ceiling,x/scale))
   const light=Float32Array.from({length:w*h},(_,i)=>pixels[i*4]*.25+pixels[i*4+1]*.6+pixels[i*4+2]*.15)
   const limit=scene.light==='night'?10:scene.light==='twilight'?24:33
@@ -57,7 +60,7 @@ function extract(image,scene,scale){
     let first=-1,last=-1
     for(let x=0;x<w;x++){
       const i=y*w+x
-      const clearance=Math.min(x/scale-lo,hi-x/scale,ridge[x]-y/scale)
+      const clearance=Math.min(y/scale-top[x],x/scale-lo,hi-x/scale,ridge[x]-y/scale)
       if(clearance<=0)continue
       const l=light[i]
       let contrast=0

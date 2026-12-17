@@ -6,15 +6,48 @@ const dest=root+'/robins-retreat/backgrounds'
 mkdirSync(dest,{recursive:true})
 mkdirSync(root+'/mascots',{recursive:true})
 const convert=(args,input)=>execFileSync('convert',args,{input,maxBuffer:16000000})
-if(!process.argv.includes('--sprites-only'))for(const place of ['cottage','meadow','lakeside']){
-  for(const appearance of ['winter','snowy-winter']){
-  const season=appearance==='snowy-winter'?appearance:place==='lakeside'?'winter':'snowless-winter'
-  for(const light of ['day','twilight','night']){
-    convert([`${source}/${place}-${season}-${light}.webp`,'-resize','1536x864','-strip','-quality','79',`${dest}/rr-${place}-${appearance}-${light}.webp`])
+// Two supplied cottage paintings contain fixed lunar disks. Reconstruct
+// just those areas from nearby clear night sky before the final encoding.
+// Coordinates refer to the resized canvas. Never change the master files.
+function nightSky(args,[x,y,radius]){
+  const raw=convert([...args,'-depth','8','rgb:-'])
+  const extent=radius+42
+  // Use median sky colour beyond the halo, rejecting lit foliage and stars.
+  const samples=[[],[],[]]
+  for(let n=0;n<128;n++){
+    const angle=n*Math.PI/64
+    const px=x+Math.round(Math.cos(angle)*extent),py=y+Math.round(Math.sin(angle)*extent)
+    const i=(py*1536+px)*3
+    if(raw[i]<raw[i+2] && raw[i+2]<100)
+      samples.forEach((v,k)=>v.push(raw[i+k]))
+  }
+  const tone=samples.map(v=>v.sort((a,b)=>a-b)[Math.floor(v.length/2)])
+  for(let dy=-extent;dy<=extent;dy++)for(let dx=-extent;dx<=extent;dx++){
+    const weight=Math.max(0,Math.min(1,(extent-Math.hypot(dx,dy))/37))
+    if(!weight)continue
+    const index=((y+dy)*1536+x+dx)*3
+    if(Math.hypot(dx,dy)>radius+3 && raw[index]>raw[index+2])continue
+    const a=weight*weight*(3-2*weight)
+    for(let k=0;k<3;k++)raw[index+k]=Math.round(raw[index+k]*(1-a)+tone[k]*a)
+  }
+  return raw
+}
+const disks={summer:[1117,132,16],autumn:[1214,158,22]}
+if(!process.argv.includes('--sprites-only')){
+  for(const place of ['cottage','meadow','lakeside']){
+    for(const appearance of ['winter','snowy-winter','spring','summer','autumn']){
+      const season=appearance==='winter' && place!=='lakeside'?'snowless-winter':appearance
+      for(const light of ['day','twilight','night']){
+        const args=[`${source}/${place}-${season}-${light}.webp`,'-resize','1536x864!']
+        const output=['-strip','-quality','79',`${dest}/rr-${place}-${appearance}-${light}.webp`]
+        const disk=place==='cottage' && light==='night' && disks[appearance]
+        if(disk)convert(['-size','1536x864','-depth','8','rgb:-',...output],nightSky(args,disk))
+        else convert([...args,...output])
+      }
+    }
   }
 }
 
-}
 // Flood from outside each silhouette. Enclosed highlights remain opaque.
 // Remove white matte from the partially covered pixels at feather edges.
 const sheet=convert([source+'/robin-sprite.png','-depth','8','rgba:-'])

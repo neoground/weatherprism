@@ -17,7 +17,7 @@ export function hangingFeeder(image,scene){
   outline.rect(center-4,31,8,47)
   const posts=snow?{day:[33,46,73,86],night:[36,50,76,88],twilight:[36,49,76,88]}:
     {day:[37,49,76,89],night:[37,49,76,89],twilight:[38,50,77,90]}
-  for(const x of posts[scene.light])outline.rect(x-4,114,8,51)
+  for(const x of scene.feederPosts??posts[scene.light])outline.rect(x-4,114,8,51)
   outline.addPath(new Path2D('M19 165 L33 160 L36 158 Q60 125 86 158 L104 164 L104 176 L62 181 L19 178Z'))
   // Reconstruct only the occupied pixels, interpolating across each row
   // from nearby sky samples clear of the tree and the right-hand twigs.

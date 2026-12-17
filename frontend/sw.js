@@ -21,7 +21,7 @@ self.addEventListener('fetch',event=>{
   const request=event.request
   if(request.method!=='GET')return
   const key=request.url===base?files[0]:request.url
-  if(key.startsWith(base) && /^(rr-(cottage|meadow|lakeside)-(snowy-)?winter-(day|night|twilight)|robin)\.webp$/.test(key.slice(base.length))){
+  if(key.startsWith(base) && /^(rr-(cottage|meadow|lakeside)-(winter|snowy-winter|spring|summer|autumn)-(day|night|twilight)|robin)\.webp$/.test(key.slice(base.length))){
     event.respondWith((async()=>{
       const cache=await caches.open(current)
       const hit=await cache.match(key)

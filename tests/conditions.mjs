@@ -7,6 +7,17 @@ function report(series,interval=600){
     durations:Array(n).fill(interval),timeZone:'UTC'}
 }
 const result=(d)=>analyze(d,d.times.length-1)
+// These two readings straddle March at the station while UTC is still February.
+for(const [hemisphere,before,after] of [['north','winter','spring'],['south','summer','autumn'],['unknown',null,null]]){
+  const station=report({outTemp:[6,7]})
+  station.timeZone='Europe/Berlin'
+  station.preferences={hemisphere,climate_profile:'temperate'}
+  station.times=[Date.UTC(2026,1,28,22,50)/1000,Date.UTC(2026,1,28,23)/1000]
+  assert.equal(analyze(station,0).conditions.season,before)
+  assert.equal(result(station).conditions.season,after)
+  station.preferences.climate_profile='neutral'
+  assert.equal(result(station).conditions.season,null)
+}
 const empty=result(report({outTemp:[null]}))
 assert.equal(empty.conditions.precipitation.detected,null)
 assert.equal(empty.conditions.wind.from,null)

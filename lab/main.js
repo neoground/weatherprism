@@ -6,7 +6,9 @@ import {characters} from '../frontend/scenery/mascot.js'
 const $=id=>document.getElementById(id)
 const pack=packages['robins-retreat']
 const defaults={sun:24,az:202,moon:22,moonAz:205,phase:80,cloud:10,temp:7,rh:67,speed:4,gust:7,from:260,rate:0,storm:false}
+const presetSeason={'Spring shower':'spring','Summer evening':'summer','Autumn storm':'autumn','Heavy snow':'winter'}
 const presets={
+ 'Spring shower':{sun:19,temp:13,cloud:65,rate:2},'Summer evening':{sun:3,temp:23,speed:2,gust:3},
  'Clear morning':{},'Still water':{speed:0,gust:0},'Gust fronts':{speed:3,gust:17,cloud:52,from:282},
  'Valley mist':{sun:-4,cloud:56,rh:99,speed:0,gust:0},
  'Foggy sunrise':{sun:2,cloud:65,rh:99,speed:1,gust:2},
@@ -100,7 +102,7 @@ async function render(){
  $('light').value=artLight(conditions.solarElevation)
  const input={packageId:pack.id,location:$('place').value,conditions,mode:paused?'static':'animated',timestamp:0,seed:n('seed')}
  const variant=resolveScene(input)
- $('status').textContent=[variant.asset.replace('.webp',''),variant.snowpack?'Snow cover':conditions.season==='winter'?'':'Winter fallback',conditions.fogPossible?'Fog possible':''].filter(Boolean).join(' · ')
+ $('status').textContent=[variant.asset.replace('.webp',''),variant.snowpack?'Snow cover':conditions.season===variant.appearance?'':'Winter fallback',conditions.fogPossible?'Fog possible':''].filter(Boolean).join(' · ')
  $('json').textContent=JSON.stringify(input,null,2)
  overlay(variant)
  disabled.clear()
@@ -114,7 +116,7 @@ async function render(){
  if($('anchor').selectedOptions[0].disabled)$('anchor').value='automatic'
  if(n('anchor'))variant.anchors=[variant.anchors[n('anchor')-1]]
  $('pause').textContent=paused?'Animate':'Static'
- await renderer.update(variant,input,'Winter illustration')
+ await renderer.update(variant,input,variant.appearance)
  if(id===token && $('scene').querySelector('img'))$('original').src=$('scene').querySelector('img').src
 }
 function apply(name){
@@ -124,7 +126,7 @@ function apply(name){
    else $(key).value=value
  }
  $('type').value='automatic'
- $('season').value=name==='Autumn storm'?'autumn':'winter'
+ $('season').value=presetSeason[name]??$('season').value
  render()
 }
 for(const name in presets){
