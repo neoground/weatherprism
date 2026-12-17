@@ -129,3 +129,18 @@ assert(result(shifted).facts.some(f=>f.type==='yesterday' && f.value===6))
 shifted.briefHistory=[{start:shifted.times[0],stop:shifted.times.at(-1),low:-1,high:15,cold:2,warm:12}]
 assert(result(shifted).facts.some(f=>f.type==='higher'))
 assert(result(report({outTemp:[8],dewpoint:[7.4]})).facts.some(f=>f.type==='saturation'))
+
+// Mixed-phase artwork follows the classifier's wet-bulb basis even if
+// air temperature is warmer. Counts are visual weights, not rainfall data.
+import {atmosphere} from '../frontend/scenery/weather.js'
+const phaseArt=(wet,air=8,rate=4)=>atmosphere(result(report({
+  outWetbulb:[wet],outTemp:[air],rainRate:[rate]
+})).conditions,{facing:180,light:'day'})
+assert.equal(phaseArt(-1).snowShare,1)
+assert.equal(phaseArt(3).snowShare,0)
+assert.equal(phaseArt(1).snowShare,.5)
+assert(phaseArt(.25).snowShare>phaseArt(1.75).snowShare)
+assert.equal(phaseArt(null,1).snowShare,.5)
+assert.equal(phaseArt(1,1,0).snowShare,0)
+assert.equal(phaseArt(null,null).thermal,0)
+assert(phaseArt(null,-8).thermal<0 && phaseArt(null,28).thermal>0)

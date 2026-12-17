@@ -10,8 +10,12 @@ export function atmosphere(c,scene){
   const p=c.precipitation
   const directSnow=c.snowRate>0||c.snowAmount>0
   const rain=p.detected===true||directSnow
-  const snow=directSnow || (rain && p.phase==='snow possible')
+  // This is a visual allocation, never a measured snow/water ratio.
+  // A positive rain gauge alone does not establish a liquid component.
   const mix=rain && p.phase==='mixed precipitation possible'
+  const snow=!mix && (directSnow || (rain && p.phase==='snow possible'))
+  const fractionCold=Math.max(0,Math.min(1,1-(p.phaseTemperature??1)/2))
+  const snowShare=mix?Math.max(directSnow?.5:0,.22+.56*fractionCold):snow?1:0
   const intensity=!rain?0:p.intensity==='heavy'?1:p.intensity==='moderate'?.6:p.rate>0 && p.rate<.5?.14:.32
   const speed=c.wind.speed??0,gust=c.wind.gust??speed
   const angle=(c.wind.from-scene.facing)*Math.PI/180
@@ -21,9 +25,10 @@ export function atmosphere(c,scene){
   const fog=c.fogPossible===true
   const storm=c.lightningCount>0
   const night=scene.light==='night'
-  const shade=.1*cloud+(snow?.07:night?.14:.21)*intensity+(storm?.11:0)
+  const shade=.1*cloud+(.07+(night?.07:.14)*(1-snowShare))*intensity+(storm?.11:0)
+  const thermal=c.temperature==null?0:Math.tanh((c.temperature-12)/17)
   const saturation=1-.19*cloud-(night||snow?.07:.16)*intensity
-  return {speed,gust,cross,along,cloud,fog,storm,night,intensity,snow,mix,
+  return {speed,gust,cross,along,cloud,fog,storm,night,intensity,snow,mix,snowShare,thermal,
     haze:Math.max(fog?.26:0,intensity*.38,cloud*.14),
     grade:`brightness(${1-shade}) saturate(${saturation}) contrast(${1-.09*cloud})`}
 }
@@ -108,18 +113,55 @@ function glitter(ctx,scene,x,air,visibility){
   ctx.restore()
 }
 
-export function localEffects(ctx,scene,a,t){
+// Small wavelets scatter around stationary pilings. Clip to the water on
+// the viewer side so the solid supports and cross-braces cannot wobble.
+function contacts(ctx,scene,air){
+  ctx.save()
+  ctx.clip(polygon(scene.water))
+  for(const [x,y,r] of scene.pilings){
+    const force=air.pressure(x,y)
+    for(let i=0;i<3;i++){
+      const age=fraction(air.ripple*.71+x*.13+i/3)
+      const reach=r+age*(5+force*8)
+      const center=x+age*air.cross*force*5
+      const strength=force*(1-age)**1.4*(air.night?.32:.57)
+      for(const side of [0,1]){
+        ctx.beginPath()
+        ctx.ellipse(center,y+age*2+side*.6,reach,reach*.23,0,.14,Math.PI-.14)
+        ctx.globalAlpha=strength
+        ctx.strokeStyle=side?'#d5e8ff':'#162336'
+        ctx.lineWidth=side?.48:.8
+        ctx.stroke()
+      }
+    }
+  }
+  ctx.restore()
+}
+
+export function localEffects(ctx,scene,a,t,animate){
   const [w,h]=scene.grid
   const {night,intensity,cross,speed}=a
-  if(scene.smoke){
-    const [x,y]=scene.smoke
+  if(scene.water && scene.pilings && speed)contacts(ctx,scene,a)
+  if(a.thermal){
+    // A restrained tint, strongest near the horizon. Keep night values dark.
+    const tint=ctx.createLinearGradient(0,0,0,h)
+    const rgb=a.thermal<0?'88,160,245':'255,167,68'
+    const amount=Math.abs(a.thermal)*(night?.045:.085)
+    for(const [y,weight] of [[0,.5],[scene.horizon/h,1],[1,.34]])
+      tint.addColorStop(y,'rgba('+rgb+','+amount*weight+')')
+    ctx.fillStyle=tint
+    ctx.fillRect(0,0,w,h)
+  }
+  if(scene.smoke && (animate || !scene.cleanPlume)){
+    const [x,y,size=1]=scene.smoke
     const pull=cross*a.pressure(x,y)
     for(let i=0;i<24;i++){
       const u=fraction(t*.21+i/24)
       const curl=Math.sin(u*7-t*1.6)*u*6+Math.sin(u*13-t*2.4)*u*2
-      ctx.globalAlpha=.23*Math.sin(Math.PI*u**.68)*(1-u*.58)
+      const billow=.86+.19*Math.sin(u*19-t*3.99)
+      ctx.globalAlpha=(size<1?.32:.23)*Math.sin(Math.PI*u**.68)*(1-u*.58)*billow
       const drift=pull*54*u**1.55
-      glow(ctx,x+drift+curl,y-u*(45-15*Math.abs(pull)),1.6+u*13,night?'#b6c8ed':'#fff9ed')
+      glow(ctx,x+(drift+curl)*size,y-size*u*(45-15*Math.abs(pull)),size*(1.6+u*13)*billow,night?'#b6c8ed':'#fff9ed')
     }
     ctx.globalAlpha=1
   }
@@ -194,8 +236,8 @@ export function precipitation(ctx,scene,a,t,seed,animate){
   for(let i=0;i<count;i++){
     const n=i+seed
     const depth=.35+random(n*3)*.65
-    const snow=a.snow || (a.mix && i%2===0)
-    const fall=snow?12+24*depth:155+260*depth
+    const snow=a.snow || (a.mix && random(n+1357)<a.snowShare)
+    const fall=snow?(12+24*depth)*(a.mix?1.55:1):155+260*depth
     const distance=snow?t*fall:fall*a.rainFall
     const y=fraction(random(n*3+1)+distance/(h+32))*(h+32)-16
     const slide=snow?a.snowDrift*(20+depth*40):a.rainDrift*fall*.88
@@ -228,7 +270,7 @@ export function precipitation(ctx,scene,a,t,seed,animate){
   if(scene.water)ctx.clip(polygon(scene.water))
   ctx.strokeStyle='#c9e6ff'
   ctx.lineWidth=.55
-  for(let i=0;i<90*intensity;i++){
+  for(let i=0;i<90*intensity*(1-a.snowShare);i++){
     const u=fraction(t*(1.15+random(i)*.78)+i*.618)
     const [x,y,rx,ry]=scene.puddle??(scene.water?[320,197,200,58]:[275,275,116,29])
     const px=x+(random(i+seed)*2-1)*rx,py=y+(random(i+81)*2-1)*ry

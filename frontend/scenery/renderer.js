@@ -41,7 +41,7 @@ export function createRenderer(host,tools){
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
       paintCharacter(ctx,characters[variant.mascot],sheet,perch,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
-    localEffects(ctx,variant,air,t)
+    localEffects(ctx,variant,air,t,animate)
     const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,air,t,input.seed,animate)
     tools?.sample(performance.now()-start,count||0)
   }

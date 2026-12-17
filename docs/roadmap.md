@@ -1,8 +1,8 @@
 # WeatherPrism engineering roadmap
 
-## Agreed priorities after 0.23.0
+## Agreed priorities after 0.24.0
 
-- 0.22.0 delivered the [documentation source index](guide.md), [deployment requirements](deployment.md) and [refreshed measurements](performance.md). 0.23.0 refines the existing winter scenery. Review motion in the lab and on station devices before extending the seasonal sets.
+- 0.22.0 delivered the [documentation source index](guide.md), [deployment requirements](deployment.md) and [refreshed measurements](performance.md). 0.23.0 and 0.24.0 refine the existing winter scenery, including cloud transport, the meadow chimney, mixed precipitation and pier reflections. Review motion in the lab and on station devices before extending the seasonal sets.
 - Interface packs now cover English, German, French, Spanish, Portuguese and Italian. Review the localized experience as part of 1.0 polish.
 - Backlog only · further station diagnostics. Retain the current manual and internal Playwright workflow. No additional browser infrastructure, automated historical cleanup or native qualification project. After major publication changes operators should clean and reprovision the webspace. The maintainer reports successful DEB upgrades and RPM use on a test VM.
 

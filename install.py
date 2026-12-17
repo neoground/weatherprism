@@ -10,7 +10,7 @@ def loader():
             and any(Path(p).resolve() == Path("/etc/weewx/bin") for p in sys.path)):
         raise RuntimeError("WeatherPrism is managed by the OS package manager. Remove it first.")
     return ExtensionInstaller(
-        version="0.23.0", name="WeatherPrism",
+        version="0.24.0", name="WeatherPrism",
         description="WeatherPrism experimental observation report",
         author="Neoground", author_email="",
         config={"StdReport": {"WeatherPrism": {

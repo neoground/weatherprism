@@ -9,8 +9,8 @@ const defaults={sun:24,az:202,moon:22,moonAz:205,phase:80,cloud:10,temp:7,rh:67,
 const presets={
  'Clear morning':{},'Still water':{speed:0,gust:0},'Gust fronts':{speed:3,gust:17,cloud:52,from:282},
  'Valley mist':{sun:-4,cloud:56,rh:99,speed:0,gust:0},
-'Foggy sunrise':{sun:2,cloud:65,rh:99,speed:1,gust:2},
- 'Drizzle':{cloud:82,rate:.3},'Autumn storm':{cloud:98,rate:21,speed:12,gust:21,storm:true},
+ 'Foggy sunrise':{sun:2,cloud:65,rh:99,speed:1,gust:2},
+ 'Wet snow & rain':{temp:1,cloud:86,rate:6,speed:3,gust:5},'Drizzle':{cloud:82,rate:.3},'Autumn storm':{cloud:98,rate:21,speed:12,gust:21,storm:true},
  'Heavy snow':{temp:-4,cloud:94,rate:11},'Windy twilight':{sun:-3,speed:11,gust:18},
  'Rainy night':{sun:-22,rate:14,cloud:96},'Moonlight':{sun:-20}
 }
@@ -19,7 +19,7 @@ let frames=0,total=0,since=performance.now()
 const disabled=new Set()
 const tools={disabled,
  adjust(a){
-   if(disabled.has('grade'))a.grade='none'
+   if(disabled.has('grade')){a.grade='none';a.thermal=0}
    if(disabled.has('mist'))a.haze=0
    if(disabled.has('lightning'))a.storm=false
  },
@@ -105,6 +105,7 @@ async function render(){
  overlay(variant)
  disabled.clear()
  for(const key in layers)if(!$('fx-'+key).checked)disabled.add(key)
+ if(disabled.has('water'))variant.pilings=null
  for(const key of ['smoke','drift','windows'])if(disabled.has(key))variant[key]=null
  const pose=$('pose').value
  if(pose==='hidden')disabled.add('mascot')

@@ -195,6 +195,7 @@ function classify(d:Report,i:number,rain:ReturnType<typeof precipitation>){
       ground:rain.lastWet>=0?d.times[rain.lastWet]:null
     },
     precipitation:{detected:detected?true:amount===null&&rate===null?null:false,phase,
+      phaseTemperature:phase===null?null:phaseBasis,
       phaseSource:phase===null?null:wet!==null?'outWetbulb':'outTemp',intensity,rate,amount},
     wind,
     temperature:temp,thermal:temp===null?null:temp<0?'freezing':temp<10?'cold':temp<20?'mild':temp<30?'warm':'hot',

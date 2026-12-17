@@ -1,4 +1,12 @@
-# Current handoff · 0.23.0
+# Current handoff · 0.24.0
+
+Review the 18 winter scenes before extending to spring, summer and autumn. [Scene authoring](scene-authoring.md#animation-direction) covers RGB sky extraction, the distant plume, pier masks, temperature and phase rendering. Try Wet snow & rain and vary the temperature in automatic mode. The precipitation phase temperature is an internal scene input. No publication schema, historical identity or station configuration change. [Local checksums](evidence/SHA256SUMS-0.24.0) use SOURCE_DATE_EPOCH=1797540696.
+
+The package workflow passed 38 Python tests, Node checks including mixed-phase weighting, TypeScript/Vite, WeeWX 5.6.0 SQLite report generation, ZIP installation and removal, package timestamps and payload comparison. Chromium checks covered all winter variants, motion limits, asset loading, the lab, the overview and expanded perch, suspension and static mode. After refining the nearest pier edge, rechecked all six lake variants in the lab and reran the lake test against the final build. Wind moved open water and all three sampled reflections without altering the sampled deck and solid post. Smoke and sky changed in all six meadow variants. Physical phones, native package installation and extended kiosk performance were outside this pass.
+
+Rendered motion is illustrative. Protected sky margins retain some original texture. Finite source detail may repeat. The tint and mixed particle balance are visual choices. No new seasonal assets or optional wildlife were introduced.
+
+## Previous handoff · 0.23.0
 
 This release refines motion in the 18 existing winter paintings. [Scene authoring](scene-authoring.md#animation-direction) covers gust propagation, projected wind, vegetation, wave sampling, sky and fog. Run `npm run lab` and compare Still water, Gust fronts, Valley mist and Moonlight. The lab remains development-only. No API, station setting, historical identity or artwork inventory change. Local [package checksums](evidence/SHA256SUMS-0.23.0) use SOURCE_DATE_EPOCH=1797539534.
 

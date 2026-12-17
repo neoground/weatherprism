@@ -1,5 +1,5 @@
-// A continuous light field advects across the painting. Only low-frequency
-// luminance from verified sky pixels can travel. Fine painted edges stay put.
+// Transport the painting itself in calibrated sky regions. Keep fixed
+// silhouettes out of both the sampling texture and the destination.
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x*x*(3-2*x)
 const ease=x=>smooth(clamp(x))
@@ -34,91 +34,135 @@ function edge(line,y){
   return a+(c-a)*(y-b)/(d-b)
 }
 
-export function cloudField(image,scene){
-  const [w,height]=scene.grid,h=Math.ceil(scene.horizon)
+// Reconstruct scanlines through fine twig and star exclusions, using only
+// neighbouring clean sky. Larger occlusions belong outside the bank limits.
+function extract(image,scene,scale){
+  const [width,height]=scene.grid
+  const w=Math.round(width*scale),h=Math.ceil(scene.horizon*scale)
   const canvas=document.createElement('canvas')
   canvas.width=w
   canvas.height=h
   const g=canvas.getContext('2d')
-  g.drawImage(image,0,0,w,height)
+  g.drawImage(image,0,0,w,height*scale)
   const pixels=g.getImageData(0,0,w,h).data
-  const frame=g.createImageData(w,h),out=frame.data
-  const shade=new Float32Array(w*h),mask=new Float32Array(w*h)
+  const frame=g.createImageData(w,h)
   const [left,right]=scene.skyBanks
-  const field=texture()
-  const light=i=>pixels[i*4]*.25+pixels[i*4+1]*.6+pixels[i*4+2]*.15
-  const limit=scene.light==='night'?10:29
+  const ceiling=scene.skyline?.map(([x,y])=>[y,x])??[[scene.horizon,0]]
+  const ridge=Float32Array.from({length:w},(_,x)=>edge(ceiling,x/scale))
+  const light=Float32Array.from({length:w*h},(_,i)=>pixels[i*4]*.25+pixels[i*4+1]*.6+pixels[i*4+2]*.15)
+  const limit=scene.light==='night'?10:scene.light==='twilight'?24:33
+  const rows=[]
   for(let y=0;y<h;y++){
-    const lo=edge(left,y),hi=edge(right,y)
-    for(let x=2;x<w-2;x++){
-      const i=y*w+x,value=light(i)
-      const contrast=Math.max(Math.abs(value-light(i-2)),Math.abs(value-light(i+2)),
-        Math.abs(value-light(y>1?i-2*w:i)),Math.abs(value-light(y<h-2?i+2*w:i)))
-      mask[i]=ease(Math.min(x-lo,hi-x)/18)*ease((h-y)/20)*ease(1-contrast/limit)
-      shade[i]=value
+    const lo=edge(left,y/scale),hi=edge(right,y/scale)
+    let first=-1,last=-1
+    for(let x=0;x<w;x++){
+      const i=y*w+x
+      const clearance=Math.min(x/scale-lo,hi-x/scale,ridge[x]-y/scale)
+      if(clearance<=0)continue
+      const l=light[i]
+      let contrast=0
+      for(const d of [1,3]){
+        if(x>=d)contrast=Math.max(contrast,Math.abs(l-light[i-d]))
+        if(x+d<w)contrast=Math.max(contrast,Math.abs(l-light[i+d]))
+        if(y>=d)contrast=Math.max(contrast,Math.abs(l-light[i-w*d]))
+        if(y+d<h)contrast=Math.max(contrast,Math.abs(l-light[i+w*d]))
+      }
+      // Inside known open sky a bright cloud edge belongs to the moving
+      // texture too. Preserve the high-contrast guard around limbs and stars.
+      const clear=scene.openSkyFrom!=null && scene.light!=='night'
+        ?ease((x/scale-scene.openSkyFrom)/12):0
+      const weight=ease(clearance/14)*Math.max(clear,ease(1.48-contrast/limit))
+      frame.data[i*4+3]=252*weight
+      if(weight<.42)continue
+      if(first<0)first=x
+      if(last>=0 && x>last+1){
+        const a=(y*w+last)*4,b=i*4
+        for(let k=a+4;k<b;k+=4){
+          const u=(k-a)/(b-a)
+          for(let c=0;c<3;c++)pixels[k+c]=pixels[a+c]*(1-u)+pixels[b+c]*u
+        }
+      }
+      last=x
     }
-  }
-  const softened=new Float32Array(w*h)
-  for(let i=0;i<shade.length;i++){
-    if(!mask[i])continue
-    let sum=0,weight=0
-    for(let j=Math.max(i-i%w,i-6);j<=Math.min(i-i%w+w-1,i+6);j++){
-      const k=mask[j]*(7-Math.abs(j-i))
-      weight+=k
-      sum+=shade[j]*k
+    if(last-first<18){
+      frame.data.fill(0,y*w*4,(y+1)*w*4)
+      continue
     }
-    softened[i]=sum/weight
+    // Fade into the foreground. Mirrored padding prevents a moving sample
+    // from crossing a bank, even when wind reverses.
+    for(let x=0;x<w;x++){
+      const i=(y*w+x)*4
+      frame.data[i+3]*=ease(Math.min(x-first,last-x)/(7*scale))
+      if(x<first||x>last){
+        const source=x<first?Math.min(last,first*2-x):Math.max(first,last*2-x)
+        for(let c=0;c<3;c++)pixels[i+c]=pixels[(y*w+source)*4+c]
+      }
+    }
+    rows.push({y,first,last})
   }
+  return {canvas,g,pixels,frame,rows,w,h}
+}
 
-  // At this projected speed a tenth of a second moves less than one
-  // grid pixel. Reuse the cloud field between samples on faster displays.
+export function cloudField(image,scene,resolution){
+  const scale=Math.min(2,resolution)
+  const {canvas,g,pixels,frame,rows,w,h}=extract(image,scene,scale)
+  const out=frame.data,field=texture()
   let sampled=-1,coverage
   const paint=(ctx,t,air)=>{
     if(!air.speed)return
-    if(t>=sampled && t-sampled<.09 && coverage===air.cloud){
-      ctx.drawImage(canvas,0,0)
-      return
-    }
-    sampled=t
-    coverage=air.cloud
-    const intensity=air.night?3.5:7+6*air.cloud
-    for(let y=0;y<h;y++){
-      const depth=1-y/h
-      const offset=air.travel*(1.1+4.4*depth)
-      // Broad, slow cloud bases and faster filaments, with foreshortening.
-      const row=2.2*y+26*Math.sin(y*.029)+3*y*y/h
-      const v=row-air.advance*(1+6*depth)
-      const r0=(Math.floor(v)&255)*1024,r1=(r0+1024)&262143
-      const f=v-Math.floor(v)
-      const near=offset*1.28+11*Math.sin(y*.058)
-      const a=Math.floor(near),u=near-a
-      const far=offset*.49+51+5*Math.sin(y*.098+air.advance*.09)
-      const b=Math.floor(far),q=far-b
-      const r2=(Math.floor(row*.52+113)&255)*1024
-      // Transport a bounded amount of original painted contrast. The
-      // two sampling windows overlap, with zero slope at each handover.
-      const shift=((offset+54)%108+108)%108-54
-      const blend=smooth(Math.abs(shift)/54),other=shift<0?54:-54
-      const dx=Math.floor(shift),p=shift-dx
-      for(let x=0;x<w;x++){
-        const i=y*w+x
-        if(!mask[i])continue
-        const j=i-dx,k=j-other
-        const first=x-dx>0 && x-dx<w?((1-p)*softened[j]+p*softened[j-1]-softened[i])*Math.min(mask[j],mask[j-1]):0
-        const second=x-dx-other>0 && x-dx-other<w?((1-p)*softened[k]+p*softened[k-1]-softened[i])*Math.min(mask[k],mask[k-1]):0
-        const m=(x-a)&1023,n=(m-1)&1023
-        const high=(field[r0+m]*(1-u)+field[r0+n]*u)*(1-f)+(field[r1+m]*(1-u)+field[r1+n]*u)*f
-        const low=field[r2+((x-b)&1023)]*(1-q)+field[r2+((x-b-1)&1023)]*q
-        const change=mask[i]*((first*(1-blend)+second*blend)*.94+(high*.63+low*.54)*intensity)
-        const index=i*4
-        out[index]=change>0?255:24
-        out[index+1]=change>0?242:39
-        out[index+2]=change>0?223:68
-        out[index+3]=Math.min(110,Math.abs(change)*1.95)
+    if(t-sampled>=.065 || coverage!==air.cloud){
+      sampled=t
+      coverage=air.cloud
+      const strength=air.night?5:10+air.cloud*9
+      // Cycle the whole texture together. Letting each row accumulate its
+      // own phase would eventually shear the painting into horizontal strips.
+      const offset=air.travel*9
+      const phase=((offset+80)%160+160)%160-80
+      const blend=smooth(Math.abs(phase)/80)
+      const flow=air.advance*.19
+      for(const {y,first,last} of rows){
+        const depth=1-y/h
+        const base=y/scale
+        const depthScale=.34+.7*depth+.036*Math.sin(base*.08)
+        const distance=offset*(.35+.7*depth)+Math.sin(base*.08)*3
+        const shift=phase*scale*depthScale
+        const second=shift+(phase<0?80:-80)*scale*depthScale
+        // A wind down the viewing axis changes the apparent size of cloud
+        // details about the vanishing point. No bearing means no translation.
+        const divergence=(Math.sin(flow)+.45*Math.sin(flow*.57))*.085*depth
+        const bend=air.advance*(1+depth*4)
+        const v=base*(2.5+2*y/h)+9*Math.sin(base*.065)-bend
+        const row=(Math.floor(v)&255)*1024,next=(row+1024)&262143
+        const fy=v-Math.floor(v)
+        const far=(Math.floor(base*1.94+51)&255)*1024
+        for(let x=first;x<=last;x++){
+          const i=4*(y*w+x)
+          if(!out[i+3])continue
+          const projected=(x-w*.5)*divergence
+          const x1=x-shift-projected,x2=x-second-projected
+          const sx=Math.ceil(x1),tx=Math.ceil(x2)
+          const f=sx-x1,f2=tx-x2
+          // Mirror beyond image edges, where there are no off-canvas pixels.
+          const flipA=sx<=0||sx>=w,flipB=tx<=0||tx>=w
+          const a=4*(y*w+(flipA?(sx<=0?1-sx:2*w-1-sx):sx))
+          const b=4*(y*w+(flipB?(tx<=0?1-tx:2*w-1-tx):tx))
+          const fa=flipA?1-f:f,fb=flipB?1-f2:f2
+          const u=x/scale-distance*1.34
+          const m=Math.floor(u)&1023,n=(m+1)&1023,fx=u-Math.floor(u)
+          const high=(field[row+m]*(1-fx)+field[row+n]*fx)*(1-fy)+(field[next+m]*(1-fx)+field[next+n]*fx)*fy
+          const q=x/scale-distance*.58+17
+          const low=field[far+(Math.floor(q)&1023)]*(1-(q-Math.floor(q)))+field[far+((Math.floor(q)+1)&1023)]*(q-Math.floor(q))
+          const delta=(high*.72+low*.45)*strength
+          for(let c=0;c<3;c++){
+            const l=pixels[a+c]+fa*(pixels[a+c-4]-pixels[a+c])
+            const r=pixels[b+c]+fb*(pixels[b+c-4]-pixels[b+c])
+            out[i+c]=l+(r-l)*blend+delta
+          }
+        }
       }
+      g.putImageData(frame,0,0)
     }
-    g.putImageData(frame,0,0)
-    ctx.drawImage(canvas,0,0)
+    ctx.drawImage(canvas,0,0,w/scale,h/scale)
   }
   paint.kind='sky'
   return paint
