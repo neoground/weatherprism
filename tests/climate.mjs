@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {annualCycle,indices,comparison,observedMean,period,windowFor} from '../frontend/climate.ts'
+import {recordEntries,fieldSeason,annualCycle,indices,comparison,observedMean,period,windowFor} from '../frontend/climate.ts'
 const day=(date,length,mean)=>({date,length,values:{
   outTemp:{valid:length,low:mean-4,high:mean+4,weighted:length*mean},
   rain:{valid:length,sum:10},rainRate:{valid:length,high:25,highAt:2}
@@ -36,3 +36,12 @@ nearly.values.outTemp.weighted-=600
 assert.equal(observedMean([nearly],1,'outTemp'),10)
 assert.equal(observedMean([nearly],2,'outTemp'),null)
 assert.equal(comparison([nearly],1,'outTemp',false),null)
+
+const week=Array.from({length:7},(_,i)=>day('2025-01-0'+(i+1),86400,5+i))
+assert.equal(recordEntries(week,'rain','week',0).ranked[0].value,70)
+assert.equal(recordEntries(week,'outTemp','low',1).progression.length,1)
+assert.equal(recordEntries(week,'outTemp','high',1).progression.length,7)
+week.splice(3,1)
+assert.equal(recordEntries(week,'rain','week',0).ranked.length,0)
+assert.equal(fieldSeason(week).longest,3)
+assert.equal(fieldSeason([{...a,thermalSeconds:[0,82800,0,0]}]).thermal[1],23)

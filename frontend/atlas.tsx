@@ -1,3 +1,4 @@
+import {RecordBook} from './record-book'
 import {grid} from './axes'
 import {t as tr,num,date,months as monthLabels,measure,threshold,rainScale,isoDay,sensorLabel,exportScale} from './locale.ts'
 import {render} from 'preact'
@@ -207,6 +208,7 @@ function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,D
     {amount?<p>{tr("Largest complete daily amount")} · {wet?fmt(wet.values[channel].sum)+' '+unit+' · '+isoDay(wet.date):tr("Unavailable")}</p>:
     <Totals s={records} expected={years.reduce((a,y)=>a+countDays(y),0)} sensor={sensor} p={p}/>}
     <ClimateLens year={year} month={month} select={(y,m)=>navigate('climate',y,m,channel)} all={all} years={years} sensor={sensor} channel={channel} zone={p.zone} open={open}/>
+    <RecordBook key={channel} rows={rows} sensor={sensor} channel={channel} zone={p.zone} month={month} open={open}/>
     <div class="climatePair">
     <section class="atlasPanel"><h2>{sensorLabel(sensor)} · <select aria-label={tr("Monthly statistic")} value={stat} onChange={e=>setStat(e.currentTarget.value)}>
       <option value="mean">{amount?tr("monthly sum"):tr("monthly mean")}</option>

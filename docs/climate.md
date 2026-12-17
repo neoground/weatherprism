@@ -45,3 +45,13 @@ A paused replay can retain a year filename that publication has retired. After t
 The climate year bars and monthly grid start with the latest year. Select observed minimum or maximum alongside the existing mean. Amounts use the lowest or highest complete daily sum since the archive lacks interval extrema for amounts. Asterisks flag partial months. These are descriptive values and do not change comparison thresholds.
 
 Accumulated rainfall adds observed amounts without extrapolation. Break the line for absent days. Dot only the affected segment when daily coverage falls below 95% or an interval crosses the boundary. Show duration coverage beside partial totals, counting absent days as 24 hours where no local-day metadata exists. This percentage can therefore be approximate across DST gaps.
+
+## 0.20.0 record book and seasonal profiles
+
+The selected observation and optional month filter the record book across archived years. Rank daily highs, lows, weighted means or ranges. For amount channels rank daily totals or overlapping 7 and 30 calendar day sums by end date. A missing or incomplete day breaks a rolling window. Equal values remain separate in the ranking. Record progression keeps only strict improvements, most recent first. Select a result to inspect its ending month. On this date compares the same month and day across years independently of the ranking.
+
+Monthly wind roses share an area scale across the visible months. The dominant sector percentage includes calm time in the denominator. Sunshine shows hours per complete day. Include earlier years pools eligible days through the selected year. Select a month to focus the report.
+
+Growing conditions and rain intensity use the selected period and complete days per channel. Frost-free runs require consecutive days with archived minima at least 0 °C. Chill hours are a simple 0–7.2 °C exposure count without crop-specific weighting. Rate shares use positive-rate time only. Durations classify whole archive intervals from their reported values, so brief showers or temperature excursions can be missed or overstated. See [daily summary fields](current.md).
+
+Include the relevant names in both publish and archive_fields. Wind needs windSpeed and windDir together, sunshine needs sunshineDur, intensity needs rainRate and thermal bands need outTemp. Unsupported panels stay hidden.

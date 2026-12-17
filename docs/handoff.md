@@ -1,4 +1,10 @@
-# Current handoff · 0.19.0
+# Current handoff · 0.20.0
+
+Local [release checksums](evidence/SHA256SUMS-0.20.0). Allow one longer report for the [historical rebuild](current.md). Review optional fields in [climate](climate.md). [Postcards](conditions.md) now follow three-hour slots while reacting to changing conditions. Next up is documentation and performance in 0.21.0.
+
+Passed 37 Python tests, Node checks, TypeScript/Vite, WeeWX 5.6.0 SQLite report and extension lifecycle, package payload and checksum verification. Reviewed Chromium desktop and phone-width climate captures, exercised the climate workflow and checked fog to rain to fog selection. No physical device or native installation retest. Local only.
+
+## Previous handoff · 0.19.0
 
 Local [release checksums](evidence/SHA256SUMS-0.19.0). See [weather intelligence](conditions.md), [data contract](current.md), [weather_tips](station-settings.md) and [agreed backlog](roadmap.md). Regenerate the report to publish the calendar and comparison fields. Next iteration is 0.20.0.
 

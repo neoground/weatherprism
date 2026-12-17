@@ -1,5 +1,5 @@
 export type Sample={valid:number;count:number;crossing?:boolean;low:number;high:number;lowAt:number;highAt:number;weighted:number;sum:number}
-export type Day={date:string;length:number;values:Record<string,Sample>;wind?:number[];sunValid?:number;sunSeconds?:number}
+export type Day={thermalSeconds?:number[];rateSeconds?:number[];date:string;length:number;values:Record<string,Sample>;wind?:number[];sunValid?:number;sunSeconds?:number}
 export function complete(day:Day,key:string){
   const v=day.values[key]
   return v && !v.crossing && v.valid===day.length ? v : null
@@ -110,3 +110,72 @@ export function annualCycle(all:Record<string,Day[]>,year:string,key:string,amou
     return {value:value(year),mean,count:history.length,full}
   })
 }
+
+export type Entry={day:string;value:number;at?:number;start?:string}
+
+// Rank days, not individual samples. Contiguous windows may overlap.
+// Midnight end stamps still drill into the day that owns the interval.
+export function recordEntries(days:Day[],key:string,mode:string,month:number){
+  const windowSize=mode==='week'?7:mode==='rolling'?30:1
+  const queue:Entry[]=[]
+  const results:Entry[]=[]
+  for(const d of days){
+    const sample=complete(d,key)
+    if(!sample){queue.length=0;continue}
+    const date=d.date
+    if(windowSize>1){
+      if(queue.length && utc(date)-utc(queue.at(-1)!.day)!==dayMs)queue.length=0
+      queue.push({day:date,value:sample.sum})
+      if(queue.length>windowSize)queue.shift()
+      if(queue.length<windowSize)continue
+    }
+    if(month && +date.slice(5,7)!==month)continue
+    const entry:Entry={day:date,value:0}
+    if(windowSize>1){
+      entry.value=queue.reduce((sum,v)=>sum+v.value,0)
+      entry.start=queue[0].day
+    }else if(mode==='total')entry.value=sample.sum
+    else if(mode==='high'){entry.value=sample.high;entry.at=sample.highAt}
+    else if(mode==='low'){entry.value=sample.low;entry.at=sample.lowAt}
+    else if(mode==='range')entry.value=sample.high-sample.low
+    else entry.value=sample.weighted/sample.valid
+    if(Number.isFinite(entry.value))results.push(entry)
+  }
+  const direction=mode==='low'||mode==='lowMean'?1:-1
+  let best:Entry|undefined
+  const progression:Entry[]=[]
+  for(const entry of results){
+    if(!best || direction*(entry.value-best.value)<0){
+      progression.push(entry)
+      best=entry
+    }
+  }
+  return {ranked:results.sort((a,b)=>direction*(a.value-b.value)),progression:progression.reverse()}
+}
+
+export function fieldSeason(days:Day[]){
+  const thermal=[0,0,0,0],rate=[0,0,0,0]
+  let thermalDays=0,rateDays=0,run=0,longest=0
+  let start='',stop='',previous=''
+  const usable=(v:number[]|undefined,length:number)=>v?.length===4&&v.every(n=>n>=0)&&v.reduce((a,b)=>a+b,0)===length
+  for(const d of days){
+    if(complete(d,'rainRate') && usable(d.rateSeconds,d.length)){
+      rateDays++
+      d.rateSeconds!.forEach((s,i)=>rate[i]+=s/3600)
+    }
+    const temp=complete(d,'outTemp')
+    if(temp && usable(d.thermalSeconds,d.length)){
+      thermalDays++
+      d.thermalSeconds!.forEach((s,i)=>thermal[i]+=s/3600)
+    }
+    if(!temp||temp.low<0||utc(d.date)-utc(previous)!==dayMs)run=0
+    if(temp && temp.low>=0 && ++run>longest){
+      longest=run
+      start=daysFrom(d.date,1-run)
+      stop=d.date
+    }
+    previous=d.date
+  }
+  return {thermal,rate,thermalDays,rateDays,longest,start,stop}
+}
+function daysFrom(iso:string,offset:number){return new Date(utc(iso)+offset*dayMs).toISOString().slice(0,10)}

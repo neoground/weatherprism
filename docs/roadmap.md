@@ -1,9 +1,8 @@
 # WeatherPrism engineering roadmap
 
-## Agreed priorities after 0.19.0
+## Agreed priorities after 0.20.0
 
-- Next iteration, 0.20.0 · climate and historical analysis, expanded record books, wind climatology, rainfall intensity, sunshine where supported, agricultural indices and calendar comparisons.
-- Then consolidate internal technical documentation for the documentation generator, refresh performance measurements and record practical minimum versions and distributions. Keep compatibility scope simple.
+- 0.21.0 · consolidate internal technical documentation for the documentation generator, refresh performance measurements and record practical minimum versions and distributions. Keep compatibility scope simple.
 - Near 1.0, complete German and add French, Spanish, Italian and Portuguese.
 - Backlog only · further station diagnostics. Retain the current manual and internal Playwright workflow. No additional browser infrastructure, automated historical cleanup or native qualification project. After major publication changes operators should clean and reprovision the webspace. The maintainer reports successful DEB upgrades and RPM use on a test VM.
 

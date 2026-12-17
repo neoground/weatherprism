@@ -121,3 +121,12 @@ class BufferedBackendTests(unittest.TestCase):
         manager = SimpleNamespace(connection=SimpleNamespace(dbtype="mysql"), genBatchRecords=records)
         self.assertEqual(list(historical_records(manager, 0, 2*week+1)), [week, week+1, 2*week, 2*week+1])
         self.assertEqual(calls, [(0,week), (week,2*week), (2*week,2*week+1)])
+
+class DurationBands(unittest.TestCase):
+    def test_thresholds(self):
+        rows = [dict(dateTime=i*60, interval=1, outTemp=t, rainRate=r)
+                for i, (t,r) in enumerate(zip([-1,7.2,8,30],[0,1,2.5,10]),1)]
+        fields = {k: definition(k,{}) for k in ("outTemp","rainRate")}
+        entry = next(daily(rows, ZoneInfo("UTC"), fields, passthrough))
+        for key in ("thermalSeconds","rateSeconds"):
+            self.assertEqual(entry[key], [60]*4)

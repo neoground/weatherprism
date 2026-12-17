@@ -1,3 +1,4 @@
+import {SeasonProfile} from './season-profile'
 import {useState} from 'preact/hooks'
 import {annualCycle,comparison,observedMean,indices,period,windowFor,type Day} from './climate'
 import {date,directions,isoDay,measure,months,num,rainScale,sensorLabel,t as tr,threshold} from './locale'
@@ -135,6 +136,7 @@ export function ClimateLens({all,years,channel,sensor,zone,open,year,month,selec
     </section>}
     {!!stats.windDays&&<Rose bins={stats.bins} count={stats.windDays}/>}
     </div>
+    <SeasonProfile all={all} year={year} month={month} days={days} through={finalDay} select={setMonth}/>
     {!!points.length&&<div class="cycle">
       <h3>{sensorLabel(sensor)} · {year} ({chart.unit})</h3>
       <small>{tr('Solid line · selected year. Dashes · earlier complete months. Select a month to compare.')}</small>

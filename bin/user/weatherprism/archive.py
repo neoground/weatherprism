@@ -58,6 +58,13 @@ def daily(records, zone, channels, convert):
                 continue
             if value < 0 and (spec["kind"] in {"amount", "rate", "wind"}):
                 continue
+            # Duration bins describe archived readings, not inferred extremes.
+            if key == "outTemp":
+                band = 0 if value < 0 else 1 if value <= 7.2 else 2 if value < 30 else 3
+                entry.setdefault("thermalSeconds", [0]*4)[band] += seconds
+            elif key == "rainRate":
+                band = 0 if value == 0 else 1 if value < 2.5 else 2 if value < 10 else 3
+                entry.setdefault("rateSeconds", [0]*4)[band] += seconds
             v = entry["values"].setdefault(key, {"valid": 0, "count": 0})
             v["count"] += 1
             v["valid"] += seconds
@@ -120,7 +127,7 @@ def aggregate(root, manager, stamp, options, allowed, requested, convert):
     first = manager.firstGoodStamp()
     if first is None:
         return None
-    identity = [2, str(zone), first, fields, str(options.get("archive_revision", "1"))]
+    identity = [3, str(zone), first, fields, str(options.get("archive_revision", "1"))]
     version = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     directory = Path(root) / "data"
     prefix = []

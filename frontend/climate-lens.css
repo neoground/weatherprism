@@ -26,3 +26,27 @@
 .cycleMonths b,.cycleMonths small{display:block}
 .cycleMonths svg{width:100%;height:6em;display:block;overflow:visible;pointer-events:none}
 @media(min-width:1050px) and (max-width:1190px){.lensGrid{grid-template-columns:1fr 1fr}}
+.seasonProfile{margin-top:var(--gap);border-top:1px solid var(--line);padding-top:1em}
+.seasonProfile h3{margin:0 auto 0 0;font-size:1.04em}
+.seasonProfile .lensHead label{font-size:.92em;display:flex;align-items:center;gap:.45em}
+.monthProfile{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-bottom:1em}
+.monthProfile button{display:flex;flex-direction:column;align-items:center;border-radius:6px;padding:.65em .25em;background:color-mix(in srgb,var(--paper) 60%,var(--panel));font-variant-numeric:tabular-nums}
+.monthProfile button[aria-pressed=true],.monthProfile button:hover{background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+.monthProfile button:disabled{opacity:.6}
+.monthProfile svg{width:100%;max-width:112px}
+.monthProfile span{color:var(--ink);font-weight:500;font-size:.92em}
+.monthProfile small,.fieldGrid small{color:var(--muted)}
+.monthProfile i{margin:.65em 0 .35em;width:85%;background:var(--line);border-radius:4px;overflow:hidden}
+.monthProfile u{display:block;background:#df9e39;height:6px}
+.fieldGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--gap)}
+.fieldGrid section{border-top:2px solid var(--accent);padding:1em 0}
+.fieldGrid section>div{display:flex;justify-content:space-between;align-items:baseline;gap:.4em;border-bottom:1px solid var(--line);padding:.5em 0}
+.fieldGrid section b{white-space:nowrap;font-weight:600}
+.fieldGrid section .rateStrip{gap:0;border:0;margin-top:.6em}
+.rateStrip i{height:9px}
+.rateStrip i:first-child,.rateItem:nth-last-child(3) span:before{background:#75c5d3}
+.rateStrip i:nth-child(2),.rateItem:nth-last-child(2) span:before{background:#4185c6}
+.rateStrip i:last-child,.rateItem:last-child span:before{background:#9468cc}
+.rateItem span:before{content:'';display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:.5em}
+@media(max-width:1180px){.monthProfile{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:620px){.monthProfile{grid-template-columns:repeat(12,86px);overflow:auto;scroll-snap-type:x proximity}.monthProfile button{scroll-snap-align:start}}
