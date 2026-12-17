@@ -35,8 +35,8 @@ export function hangingFeeder(image,scene){
   g.putImageData(clean,0,0)
   const paint=(ctx,t,wind)=>{
     if(!wind.speed)return
-    const energy=wind.speed+.2*Math.max(0,wind.gust-wind.speed)
-    const angle=.049*(1-Math.exp(-energy/5))*(.63*Math.sin(t*2.85)+.17*Math.sin(t*3.67)+.38*wind.cross)
+    const force=wind.pressure(x,y)
+    const angle=.044*force*(.46*Math.sin(t*2.85)+.14*Math.sin(t*3.67)+.55*wind.cross)
     ctx.save()
     ctx.translate(sx/scale,sy/scale)
     ctx.scale(1/scale,1/scale)

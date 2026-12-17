@@ -1,4 +1,12 @@
-# Current handoff · 0.22.0
+# Current handoff · 0.23.0
+
+This release refines motion in the 18 existing winter paintings. [Scene authoring](scene-authoring.md#animation-direction) covers gust propagation, projected wind, vegetation, wave sampling, sky and fog. Run `npm run lab` and compare Still water, Gust fronts, Valley mist and Moonlight. The lab remains development-only. No API, station setting, historical identity or artwork inventory change. Local [package checksums](evidence/SHA256SUMS-0.23.0) use SOURCE_DATE_EPOCH=1797539534.
+
+The package workflow passed 38 Python tests, Node checks, TypeScript/Vite, WeeWX 5.6.0 SQLite report generation, ZIP installation and removal, package payload and timestamp verification. Chromium review covered the two winter sets, three locations, three lighting states, replay and both display sizes. Reduced motion and offscreen suspension remain supported. Native installation and physical device performance were outside this pass. No remote publication.
+
+Review on station devices before extending the seasonal sets. Motion remains illustrative. The paintings retain fixed fine cloud detail. Vegetation uses local displacement, so branches are not separately articulated. Fog is a visual approximation of possible fog. The canvas targets 24 fps and can run slower on constrained devices. The lake lab measured about 19–20 fps for clear day and moonlight on AgentLab in one standalone run. This is a local sample, not a hardware requirement.
+
+## Previous handoff · 0.22.0
 
 Start at the [documentation source index](guide.md). This release includes the six interface packs, deployment guidance, a visitor walkthrough, generated sensor tables and [current benchmarks](performance.md). No schema, archive identity or default permission change. Regenerate the table with `python scripts/sensor_reference.py` after registry changes. Local [package checksums](evidence/SHA256SUMS-0.22.0) use SOURCE_DATE_EPOCH=1797538716.
 

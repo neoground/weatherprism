@@ -1,3 +1,4 @@
+import {windField} from './wind.js'
 import {prepareSurfaces} from './surfaces.js'
 import {atmosphere,localEffects,precipitation,skyLight} from './weather.js'
 import {paintCharacter,characters} from './mascot.js'
@@ -21,6 +22,8 @@ export function createRenderer(host,tools){
   stage.append(canvas)
   host.replaceChildren(stage)
   let generation=0,background,variant,input,weather,layers=[],sheet,spriteFile
+  let surfaceScale=0
+  const flow=windField()
   let perch
   let visible=false,frame=0,last=0,clock=0
   function draw(){
@@ -31,14 +34,15 @@ export function createRenderer(host,tools){
     const t=animate?clock:0
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     ctx.clearRect(0,0,w,h)
-    for(const paint of layers)if(!tools?.disabled.has(paint.kind))paint(ctx,t,weather)
-    if(!tools?.disabled.has("celestial"))skyLight(ctx,variant,input.conditions,weather,t)
+    const air=flow(weather,t,animate)
+    for(const paint of layers)if(!tools?.disabled.has(paint.kind))paint(ctx,t,air)
+    if(!tools?.disabled.has("celestial"))skyLight(ctx,variant,input.conditions,air,t)
 
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
       paintCharacter(ctx,characters[variant.mascot],sheet,perch,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
-    localEffects(ctx,variant,weather,t)
-    const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,weather,t,input.seed,animate)
+    localEffects(ctx,variant,air,t)
+    const count=tools?.disabled.has("rain")?0:precipitation(ctx,variant,air,t,input.seed,animate)
     tools?.sample(performance.now()-start,count||0)
   }
   function resize(){
@@ -62,6 +66,15 @@ export function createRenderer(host,tools){
     if(width && width!==canvas.width){
       canvas.width=width
       canvas.height=Math.round(width*h/w)
+    }
+    // A compact instrument never needs a full-size displacement buffer.
+    // Quantize the working resolution to avoid rebuilding on each resize.
+    if(ctx && input.mode==='animated'){
+      const resolution=width<=800?1.5:width<=1100?2:background.naturalWidth/w
+      if(!layers.length || resolution!==surfaceScale){
+        layers=prepareSurfaces(background,variant,resolution)
+        surfaceScale=resolution
+      }
     }
     draw()
   }
@@ -122,8 +135,7 @@ export function createRenderer(host,tools){
       background.dataset.illumination=next.conditions.illumination??'unknown'
       host.hidden=false
       stage.style.filter=weather.grade
-      if(next.mode==='static'||!ctx)layers=[]
-      else if(changed||!layers.length)layers=prepareSurfaces(image,scene)
+      if(next.mode==='static'||changed||!ctx)layers=[]
       resize()
       sync()
     }catch(error){

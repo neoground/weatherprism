@@ -7,7 +7,9 @@ const $=id=>document.getElementById(id)
 const pack=packages['robins-retreat']
 const defaults={sun:24,az:202,moon:22,moonAz:205,phase:80,cloud:10,temp:7,rh:67,speed:4,gust:7,from:260,rate:0,storm:false}
 const presets={
- 'Clear morning':{},'Foggy sunrise':{sun:2,cloud:65,rh:99,speed:1,gust:2},
+ 'Clear morning':{},'Still water':{speed:0,gust:0},'Gust fronts':{speed:3,gust:17,cloud:52,from:282},
+ 'Valley mist':{sun:-4,cloud:56,rh:99,speed:0,gust:0},
+'Foggy sunrise':{sun:2,cloud:65,rh:99,speed:1,gust:2},
  'Drizzle':{cloud:82,rate:.3},'Autumn storm':{cloud:98,rate:21,speed:12,gust:21,storm:true},
  'Heavy snow':{temp:-4,cloud:94,rate:11},'Windy twilight':{sun:-3,speed:11,gust:18},
  'Rainy night':{sun:-22,rate:14,cloud:96},'Moonlight':{sun:-20}
