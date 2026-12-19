@@ -2,15 +2,20 @@ import {t,date} from './locale.ts'
 
 // Recheck the public manifest before assigning URLs to DOM properties.
 export function publicURL(value){
-  if(typeof value!=='string'||!value||/[\s\\]/.test(value))return null
+  if(typeof value!=='string'||!value||/[\s\\\x00-\x1f]/.test(value))return null
   try{
     const base=new URL('./',location.href)
     const url=new URL(value,base)
     if(url.username||url.password)return null
     if(/^https:\/\//i.test(value))return url.protocol==='https:'?url.href:null
-    if(/^[/?#]|^[^/]*:/.test(value)||!url.href.startsWith(base.href))return null
+    if(/^[/?#]|^[^/]*:/.test(value)||value.split(/[?#]/)[0].includes('%')||!url.href.startsWith(base.href))return null
     return url.href
   }catch{return null}
+}
+
+export function publicCopy(slot,key){
+  const read=k=>typeof slot[k]==='string'?slot[k].trim():''
+  return read(key+'_'+document.documentElement.lang)||read(key+'_en')||read(key)
 }
 
 function element(tag,content){
@@ -22,16 +27,17 @@ function element(tag,content){
 function panel(host,name,slot,zone){
   const source=publicURL(slot.source),poster=publicURL(slot.poster)
   if(!source || (slot.poster && !poster))return ()=>{}
-  const translate=key=>slot[key+'_'+document.documentElement.lang]||slot[key]
-  const label=translate('label')||t(name)
+  const translate=key=>publicCopy(slot,key)
+  const label=slot.live?t('Current webcam'):translate('label')||t(slot.still?'Station':name)
   const figure=element('figure'),frame=element('div'),caption=element('figcaption')
   const status=element('small'),toggle=element('button')
-  const credit=element(publicURL(slot.link)?'a':'span',slot.attribution||(slot.link?t('Source'):''))
+  const credit=element(publicURL(slot.link)?'a':'span',translate('attribution')||(slot.link?t('Source'):''))
   if(credit.tagName==='A'){
     credit.href=publicURL(slot.link)
     credit.rel='noreferrer'
   }
   caption.append(element('strong',label),credit,status)
+  if(slot.caption)caption.append(element('span',slot.caption))
   if(poster)caption.append(toggle)
   figure.append(frame,caption)
   host.append(figure)
@@ -46,16 +52,17 @@ function panel(host,name,slot,zone){
       pending=null
     }
   }
-  function load(){
+  function load(fallback=false){
     if(!canLoad()||pending)return
     clearTimeout(timer)
     const img=pending=new Image()
-    img.alt=translate('alt')||label
+    img.alt=fallback?slot.photoAlt||t('Station'):translate('alt')||label
     img.referrerPolicy='no-referrer'
     const finish=ok=>{
       if(img!==pending)return
       pending=null
       clearTimeout(timer)
+      if(!ok && !fallback && publicURL(slot.fallback))return load(true)
       if(!ok){
         frame.replaceChildren(element('span',t('Image unavailable')))
         status.textContent=''
@@ -64,16 +71,18 @@ function panel(host,name,slot,zone){
       }else{
         frame.replaceChildren(img)
         const now=date(Date.now()/1000,zone,'clock')
-        status.textContent=t('Loaded')+' '+now
+        if(fallback)caption.querySelector('strong').textContent=t('Station')
+        else caption.querySelector('strong').textContent=label
+        status.textContent=slot.still?'':t('Loaded')+' '+now
       }
-      timer=setTimeout(load,delay)
+      if(!slot.still)timer=setTimeout(load,delay)
     }
     img.onload=()=>finish(true)
     img.onerror=()=>finish(false)
     timer=setTimeout(()=>{finish(false);img.removeAttribute('src')},15000)
-    const url=new URL(playing?source:poster||source)
+    const url=new URL(fallback?publicURL(slot.fallback):playing?source:poster||source)
     // Only ordinary local paths can safely take a refresh parameter.
-    if(url.origin===location.origin&&!url.search)url.searchParams.set('wp_frame',String(Date.now()))
+    if(!slot.still&&!fallback&&url.origin===location.origin&&!url.search)url.searchParams.set('wp_frame',String(Date.now()))
     img.src=url.href
   }
   function update(){
@@ -114,7 +123,7 @@ export function showMedia(slots,zone){
   for(const dispose of cleanups)dispose()
   host.replaceChildren()
   cleanups=[]
-  for(const name of ['Webcam','Radar']){
+  for(const name of ['Webcam','Radar','Photo']){
     if(slots?.[name])cleanups.push(panel(host,name,slots[name],zone))
   }
   host.hidden=!host.childElementCount

@@ -2,7 +2,7 @@ import {nearNoon,advance} from './weather.js'
 import {inspect} from './traces.ts'
 import {WeatherScene} from './scene.js'
 import {sceneTimeline} from './scene-timing.ts'
-import {showMedia,publicURL} from './media.js'
+import {showMedia,publicURL,publicCopy} from './media.js'
 import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
 import {t as tr,configure,resolveLocale,resolveUnits,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
@@ -107,6 +107,7 @@ function apply(){
   $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
   localizeChrome()
+  configureStation()
   if(!keys.length || !d.times.length)$('#status').textContent=tr('No published observations available.')
   updateTitle()
   $('#dates').innerHTML=[...d.days].map(([day,rows])=>`<button style="flex:${rows.length}" data-index="${nearNoon(d,rows)}" title="${day}" aria-label="${esc(tr('Near noon on {day}',{day}))}">${date(d.times[rows[0]]-1,d.timeZone,'weekday')}</button>`).join('')
@@ -389,7 +390,7 @@ let poll,catchUp
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
 function updateTitle(){
   const view=$('nav [aria-current=page]')||$('nav a[href="#overview"]')
-  document.title=[page==='scene-view'?tr('Weather scene'):view.textContent,d.station,'WeatherPrism'].join(' · ')
+  document.title=[page==='scene-view'?tr('Weather scene'):view.textContent,publicCopy(d.preferences,'title')||publicCopy(d.preferences,'public_name')||d.station,'WeatherPrism'].join(' · ')
 }
 function observationStatus(){
   $('#status').textContent=[d.demo?tr('Synthetic station'):staleReport()?tr('Stale report'):null,
@@ -398,11 +399,13 @@ function observationStatus(){
 }
 function configureStation(){
   const p=d.preferences
-  $('#copyright').textContent=p.copyright||'© '+(p.owner||d.station)
+  const name=publicCopy(p,'public_name')||d.station
+  $('.byline h1').textContent=name
+  $('#copyright').textContent=publicCopy(p,'copyright')||'© '+(publicCopy(p,'owner')||name)
   const links=$('#footerLinks')
   links.replaceChildren()
   for(const n of [1,2]){
-    const url=publicURL(p['footer_url_'+n]),label=p['footer_label_'+n]
+    const url=publicURL(p['footer_url_'+n]),label=publicCopy(p,'footer_label_'+n)
     if(!url||!label)continue
     const a=document.createElement('a')
     a.textContent=label
@@ -424,7 +427,7 @@ function configureStation(){
     img.src=logo
     identity.append(img)
   }
-  identity.append([p.description,p.location,p.owner].filter(Boolean).join(' - '))
+  identity.append(['description','location','owner'].map(k=>publicCopy(p,k)).filter(Boolean).join(' - '))
   if(publicURL(p.website)){
     const a=document.createElement('a')
     a.href=publicURL(p.website)
@@ -450,8 +453,31 @@ function configureStation(){
   }
 }
 function currentMedia(){
-  showMedia(page==='overview'&&follow&&!playing&&!failed&&navigator.onLine&&d?.times.length?
-    d.preferences.media:null,d?.timeZone)
+  const p=d?.preferences
+  const host=$('#profile'),media=$('#media')
+  const station=page==='station' && d?.times.length
+  const active=follow && !playing && !failed && navigator.onLine
+  const webcam=station && p.profile_webcam && p.media?.Webcam
+  const still=station && publicURL(p.profile_photo) && p.profile_photo
+  const camera=webcam && active
+  const note=station && publicCopy(p,'profile_note')
+  const link=station && publicURL(p.profile_url)
+  const visible=!!(note || link || still || camera)
+  host.hidden=!visible
+  if(visible){
+    const copy=$('#profileCopy')
+    const label=publicCopy(p,'profile_label')||tr('Station')
+    const html=`<h2>${esc(tr('About this station'))}</h2>${note?`<p>${esc(note)}</p>`:''}
+      ${link?`<a href="${esc(link)}" rel="noreferrer">${esc(label)}</a>`:''}`
+    if(copy.innerHTML!==html)copy.innerHTML=html
+    if(media.parentElement!==host)host.append(media)
+  }else if(media.parentElement===host)$('#workspace').after(media)
+  const caption=station && publicCopy(p,'profile_caption')
+  const alt=station && publicCopy(p,'profile_alt')
+  const slots=camera?{Webcam:{...webcam,live:true,fallback:still,caption,photoAlt:alt}}:
+    still?{Photo:{source:still,alt,label:caption,still:true}}:
+    page==='overview' && active && d?.times.length?p.media:null
+  showMedia(slots,d?.timeZone)
 }
 const updateScene=sceneTimeline(WeatherScene)
 function sceneAllowed(){
@@ -533,7 +559,7 @@ function render(){
     : tr('Unavailable')
   $('#cursor').setAttribute('aria-valuetext',
     [date(stamp(),d.timeZone,'full'),sensorLabel(d.sensors[metric]),sample].join(' · '))
-  $('time').textContent=time(selected)
+  $('#timeline time').textContent=time(selected)
   $('#previous').disabled=selected===0
   $('#next').disabled=selected===d.times.length-1
   $('#latest').setAttribute('aria-pressed',String(follow))
@@ -716,6 +742,16 @@ function wake(){
   clearTimeout(wakeTimer)
   wakeTimer=setTimeout(refresh,200)
 }
+function ready(){
+  const sample=$('#snapshot #sample')
+  if(sample){
+    const footer=$('footer a[href="./data/current.json"]')
+    footer.href=sample.href
+    footer.id='sample'
+    footer.download='current.json'
+  }
+  $('#snapshot')?.remove()
+}
 async function load(retried=false){
   if(loading)return
   clearTimeout(retryTimer)
@@ -761,19 +797,18 @@ async function load(retried=false){
     }
     lastContent=content
     d=next
-    configureStation()
     if(!d.archive || !d.times.length || !d.order.length){
       mountAtlas($('#atlas'),null)
       $('#atlas').hidden=true
     }
     keys=d.order
-    $('h1').textContent=d.station
     if(!keys.length || !d.times.length){
       updateScene($('#scene'),d,0,30,null)
       options()
       showInsights($('#brief'),$('#context'),null)
       $('#workspace').replaceChildren()
       $('#timeline').hidden=$('#hero').hidden=$('#sky').hidden=true
+      ready()
       return
     }
     selected=d.times.length-1
@@ -783,6 +818,7 @@ async function load(retried=false){
 
     options()
     route()
+    ready()
   }catch(error){
     failed=true
     if(!d) $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')

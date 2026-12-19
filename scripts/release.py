@@ -44,6 +44,10 @@ fi
 """
 
 
+SCENERY = {SKIN+"/scenery/robins-retreat", SKIN+"/scenery/mascots"}
+SCENE_DIRS = sorted(SCENERY | {SKIN+"/scenery"})
+
+
 def inventory():
     files = {}
     with ZipFile(ZIP) as z:
@@ -51,11 +55,21 @@ def inventory():
             if item == "weatherprism/install.py":
                 continue
             path = "/etc/weewx/" + item.removeprefix("weatherprism/")
-            if str(Path(path).parent.as_posix()) not in (SKIN, USER) or path in files:
+            parent = str(Path(path).parent)
+            if (not item.startswith("weatherprism/") or path in files or
+                    parent not in {SKIN, USER} | SCENERY or path != str(Path(path)) or
+                    not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", Path(path).name) or
+                    (parent in SCENERY) != path.endswith(".webp")):
                 raise ValueError(item)
             files[path] = z.read(item)
     if CONF not in files or USER+"/report.py" not in files:
         raise ValueError("Incomplete package")
+    if files[SKIN+"/LICENSE.txt"] != (ROOT/"LICENSE").read_bytes():
+        raise ValueError("Invalid license")
+    expected = {SKIN+"/scenery/"+f.relative_to(ROOT/"frontend/scenery").parts[0]+"/"+f.name: f.read_bytes()
+                for f in (ROOT/"frontend/scenery").rglob("*.webp")}
+    if len(expected) != 46 or expected != {k:v for k,v in files.items() if k.endswith(".webp")}:
+        raise ValueError("Incorrect scenery inventory")
     files[MARKER] = (ROOT/"packaging/report.conf").read_bytes().replace(b"\r\n", b"\n")
     files["/usr/share/doc/weewx-weatherprism/copyright"] = files[SKIN + "/NOTICES.txt"]
     return files
@@ -65,7 +79,10 @@ def compressed(files):
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         # dpkg does not synthesize missing parents. Own only our leaf directories.
-        for directory in sorted({str(Path(p).parent) for p in files if p.startswith("/")}):
+        dirs = {str(Path(p).parent) for p in files if p.startswith("/")}
+        if dirs & SCENERY:
+            dirs.update(SCENE_DIRS)
+        for directory in sorted(dirs):
             item = tarfile.TarInfo("." + directory)
             item.type = tarfile.DIRTYPE
             item.mode = 0o755
@@ -137,7 +154,7 @@ tar -xzf "%{{SOURCE0}}" -C "%{{buildroot}}"
 %dir {USER}
 %dir {SKIN}
 %dir /usr/share/doc/{NAME}
-""" + "".join(("%config(noreplace) " if path == CONF else "")+path+"\n"
+""" + "".join("%dir "+path+"\n" for path in SCENE_DIRS) + "".join(("%config(noreplace) " if path == CONF else "")+path+"\n"
               for path in sorted(files)), encoding="utf-8", newline="\n")
     if not build:
         return [spec, source]

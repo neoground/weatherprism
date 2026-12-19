@@ -4,10 +4,9 @@ import {prepareSurfaces} from './surfaces.js'
 import {atmosphere,localEffects,precipitation,skyLight} from './weather.js'
 import {paintCharacter,characters} from './mascot.js'
 
-const asset=file=>document.getElementById(file)?.content||'./'+file
-async function decode(file){
+async function decode(file,folder){
   const image=new Image()
-  image.src=asset(file)
+  image.src=document.getElementById(file)?.content||'./scenery/'+folder+'/'+file
   await image.decode()
   return image
 }
@@ -117,8 +116,8 @@ export function createRenderer(host,tools){
     }
     try{
       const [image,sprite]=await Promise.all([
-        changed?decode(scene.asset):background,
-        file && ctx?(spriteFile===file?sheet:decode(file).catch(()=>null)):null
+        changed?decode(scene.asset,next.packageId):background,
+        file && ctx?(spriteFile===file?sheet:decode(file,'mascots').catch(()=>null)):null
       ])
       if(token!==generation)return
       if(changed){

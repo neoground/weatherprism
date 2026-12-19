@@ -40,5 +40,5 @@ class PackageTests(unittest.TestCase):
                         self.assertEqual(data, source.read_bytes())
                         self.assertEqual({m.name[1:]:archive.extractfile(m).read() for m in archive if m.isfile()}, files)
                         self.assertEqual({m.name[1:] for m in archive if m.isdir()},
-                                         {str(Path(p).parent) for p in files})
+                                         {str(Path(p).parent) for p in files} | set(release.SCENE_DIRS))
             self.assertFalse(stream.read())

@@ -8,6 +8,8 @@
 <title>WeatherPrism</title>
 <link rel="icon" href="./prism.svg">
 <link rel="stylesheet" href="./style.css">
+<noscript><style>body>main,body>header,body>footer,.skip{display:none}</style></noscript>
+<!--snapshot-->
 <a class="skip" href="#content">Skip to observations</a>
 <header><div class="wrap bar">
 <a class="brand" href="#overview"><img width="36" height="36" alt="" src="./prism.svg">WeatherPrism</a>
@@ -29,6 +31,7 @@
 <time></time><button id="latest">Latest</button>
 </div>
 <div id="brief"></div>
+<section id="profile" class="sheet" hidden><div id="profileCopy"></div></section>
 <div id="workspace"></div>
 <section id="media" hidden></section>
 <div id="context"></div>
@@ -40,7 +43,7 @@
 <a href="./data/current.json">Station data ↗︎</a><button id="install" hidden>Install app</button>
 <details id="credits"><summary>Credits</summary>
 <div><span id="creditsText">Powered by WeatherPrism for WeeWX · Neoground</span>
-<small id="versions"></small><a href="./NOTICES.txt" download="NOTICES.txt">NOTICES.txt</a></div>
+<small id="versions"></small><a href="./LICENSE.txt" download="LICENSE.txt">MIT</a> <a href="./NOTICES.txt" download="NOTICES.txt">NOTICES.txt</a></div>
 </details>
 </footer>
 <dialog aria-labelledby="prefs"><form method="dialog"><button class="close" aria-label="Close preferences">×</button><h2 id="prefs">Preferences</h2><div id="options"></div><button>Done</button></form></dialog>

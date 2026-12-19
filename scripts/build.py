@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "bin"))
 from user.weatherprism.publication import publish
 from user.weatherprism.chunks import publish_recent
 from user.weatherprism.history import history
+from user.weatherprism.public import snapshot
 from user.weatherprism.sky import almanac, ephemeris
 sys.path.insert(0, str(ROOT))
 from fixtures.station import END, OPTIONS, samples
@@ -27,7 +28,12 @@ from user.weatherprism.archive import daily, write_years, brief_history
 from user.weatherprism.registry import definition
 
 ART = sorted((ROOT/"frontend/scenery").rglob("*.webp"))
-ASSETS = tuple(f.name for f in ART) + ( "index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
+def art_path(image):
+    package = image.relative_to(ROOT / "frontend/scenery").parts[0]
+    return f"scenery/{package}/{image.name}"
+
+
+ASSETS = tuple(map(art_path, ART)) + ("LICENSE.txt", "API.txt", "index.html", "app.js", "style.css", "prism.svg", "NOTICES.txt",
           "manifest.webmanifest", "icon-192.png", "icon-512.png", "maskable-512.png")
 
 
@@ -42,9 +48,14 @@ def standalone(preview):
     report = uri("application/json", (preview.parent / "fixture/data/current.json").read_bytes())
     html = html.replace("./prism.svg", uri("image/svg+xml", (preview / "prism.svg").read_bytes()))
     html = html.replace("./style.css", uri("text/css", (preview / "style.css").read_bytes()))
+    for name in ("LICENSE.txt", "API.txt"):
+        html = html.replace('href="./'+name+'"', 'href="'+uri("text/plain", (preview/name).read_bytes())+'"')
     notices = uri("text/plain", (preview / "NOTICES.txt").read_bytes())
     html = html.replace('href="./NOTICES.txt"', f'href="{notices}"')
-    html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"')
+    # Carry one full embedded report. The live application transfers this
+    # download to the footer when it replaces the static snapshot.
+    html = html.replace('<link rel="alternate" type="application/json" href="./data/current.json">', '')
+    html = html.replace('href="./data/current.json"', f'id="sample" download="current.json" href="{report}"', 1)
     loader = '<script type="module" src="' + uri("text/javascript", (preview / "app.js").read_bytes()) + '"></script>'
     html = html.replace('<title>', f'{art}<title>')
     html = html.replace('<script type="module" src="./app.js"></script>', loader)
@@ -80,21 +91,33 @@ def main():
                for name in ("preact", "@fontsource/barlow")]
     notices.insert(0, "WeatherPrism\n" + (ROOT / "LICENSE").read_text(encoding="utf8"))
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
+    shutil.copyfile(ROOT/"LICENSE", compiled/"LICENSE.txt")
+    shutil.copyfile(ROOT/"skin/API.txt", compiled/"API.txt")
     for image in ART:
-        shutil.copyfile(image, compiled/image.name)
+        dest = compiled/art_path(image)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(image, dest)
+        # Retire only identical flat derivatives in the local build preview.
+        old = preview/image.name
+        if old.is_file() and old.read_bytes() == image.read_bytes():
+            old.unlink()
     subprocess.run(["node", "scripts/icons.mjs", str(compiled)], cwd=ROOT, check=True)
     for asset in ASSETS:
         source = ROOT / "frontend" / asset if asset in ("index.html", "prism.svg", "manifest.webmanifest") else compiled / asset
+        (preview / asset).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, preview / asset)
         files["skins/WeatherPrism/" + asset] = source
     worker = (ROOT / "frontend/sw.js").read_bytes()
     version = hashlib.sha256(worker)
     for asset in ASSETS:
+        version.update(asset.encode())
         version.update((preview / asset).read_bytes())
     (preview / "sw.js").write_bytes(worker.replace(b"__VERSION__", version.hexdigest().encode()))
     files["skins/WeatherPrism/sw.js"] = preview / "sw.js"
-    standalone(preview)
     publish_recent(preview, document)
+    index = preview / "index.html"
+    index.write_text(snapshot(index.read_text(encoding="utf-8"), document), encoding="utf-8")
+    standalone(preview)
     for source in (ROOT / "bin/user/weatherprism").glob("*.py"):
         files[source.relative_to(ROOT).as_posix()] = source
     with ZipFile(ZIP, "w") as archive:
@@ -103,7 +126,7 @@ def main():
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             payload = source.read_bytes()
-            if source.suffix not in (".png", ".webp"):
+            if source.suffix not in (".png", ".webp") and source.name != "LICENSE.txt":
                 payload = payload.replace(b"\r\n", b"\n")
             archive.writestr(info, payload, compress_type=ZIP_DEFLATED)
 

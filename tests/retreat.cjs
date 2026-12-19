@@ -44,7 +44,7 @@ async function check(){
    files=[]
    if(i)await p.reload();else await p.goto(base+'#scene-view')
    await p.waitForSelector('#scene[data-running=true]')
-   assert(files.includes('rr-'+loc+'-'+season+'-'+light+'.webp'))
+   assert(files.includes('scenery/robins-retreat/rr-'+loc+'-'+season+'-'+light+'.webp'))
    assert.equal(files.length,2)
    if(i===0 || i===9){
      // Exercise the real app at zero wind, independently of Robin and rain.

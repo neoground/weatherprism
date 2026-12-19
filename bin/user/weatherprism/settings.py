@@ -75,7 +75,7 @@ def media(options):
         if name == "Radar":
             allowed.update(("animated", "poster"))
         for key in cfg:
-            if key not in allowed and not re.fullmatch(r"(label|alt)(_[a-z]{2,3})?", key):
+            if key not in allowed and not re.fullmatch(r"(label|alt|attribution)(_[a-z]{2,3})?", key):
                 LOG.warning("WeatherPrism.%s.%s is unknown and ignored", name, key)
         if not flag(cfg.get("enabled", False), name+".enabled"):
             continue
@@ -88,10 +88,47 @@ def media(options):
         if "link" in cfg:
             slot["link"] = address(cfg["link"], name+".link")
         for key in cfg:
-            if key == "attribution" or re.fullmatch(r"(label|alt)(_[a-z]{2,3})?", key):
+            if re.fullmatch(r"(label|alt|attribution)(_[a-z]{2,3})?", key) and cfg[key]:
                 slot[key] = text(cfg[key], name+"."+key)
         slots[name] = slot
     return slots
+
+
+COPY = ("public_name", "title", "location", "description", "owner", "copyright",
+        "preview_alt", "footer_label_1", "footer_label_2", "profile_note", "profile_alt",
+        "profile_caption", "profile_label")
+
+
+def public_options(options, result):
+    profile = flag(options.get("profile_enabled", False), "profile_enabled")
+    result["indexing"] = flag(options.get("indexing", True), "indexing")
+    known = {"profile_enabled", "profile_webcam", "profile_photo", "profile_url", "preview_image", "canonical_url"}
+    for key, value in options.items():
+        field = re.sub(r"_[a-z]{2,3}$", "", key)
+        if key in COPY:
+            field = key
+        if field not in COPY:
+            continue
+        known.add(key)
+        if key == "public_name" or (field.startswith("profile_") and not profile):
+            continue
+        if isinstance(value, str) and not value.strip():
+            continue
+        result[key] = text(value, key)
+    for key in ("canonical_url", "preview_image"):
+        if options.get(key):
+            value = address(options[key], key)
+            parts = urlsplit(value)
+            if parts.scheme != "https" or "#" in value or (key == "canonical_url" and "?" in value):
+                invalid(key, "use an absolute public HTTPS address without a fragment")
+            result[key] = value
+    if profile:
+        for key in ("profile_photo", "profile_url"):
+            if options.get(key):
+                result[key] = address(options[key], key)
+        if flag(options.get("profile_webcam", False), "profile_webcam") and "Webcam" in result["media"]:
+            result["profile_webcam"] = True
+    return known
 
 
 def preferences(options, fields):
@@ -131,7 +168,7 @@ def preferences(options, fields):
         if minutes not in (0, 5):
             invalid("publish_minutes", "use 0 for native intervals or 5 for one-minute archives")
         result["publish_minutes"] = minutes
-    for key in ("copyright", "description", "owner", "location", "language", "scene_package"):
+    for key in ("language", "scene_package"):
         if key in options:
             result[key] = text(options[key], key)
     if not re.fullmatch("auto|[a-z]{2,3}", result.get("language", "auto")):
@@ -146,11 +183,6 @@ def preferences(options, fields):
     for key in ("telemetry", "compare", "almanac", "extended_almanac", "show_versions"):
         if key in options:
             result[key] = flag(options[key], key)
-    for n in (1, 2):
-        label, url = f"footer_label_{n}", f"footer_url_{n}"
-        if label in options or url in options:
-            result[label] = text(options.get(label), label)
-            result[url] = address(options.get(url), url)
     pages = sequence(options.get("pages", PAGES), "pages", PAGES)
     if "overview" not in pages or "observations" not in pages:
         invalid("pages", "include overview and observations for replay links")
@@ -166,7 +198,14 @@ def preferences(options, fields):
         value = options["instruments"]
         result["instruments"] = [] if value == "none" else sequence(value, "instruments", fields)
     result["media"] = media(options)
-    known = {"scene_location"} | set(result) | set(CHOICES) | {"public_name", "time_zone", "publish", "Sensors",
+    public_keys = public_options(options, result)
+    for n in (1, 2):
+        label, url = f"footer_label_{n}", f"footer_url_{n}"
+        if label in result or url in options or label+"_en" in result:
+            if not (result.get(label) or result.get(label+"_en")):
+                invalid(label, "supply a default or English link label")
+            result[url] = address(options.get(url), url)
+    known = public_keys | {"scene_location"} | set(result) | set(CHOICES) | {"public_name", "time_zone", "publish", "Sensors",
         "archive_fields", "archive_revision", "Webcam", "Radar", "primary", "instruments"}
     for key in set(options) - known:
         LOG.warning("WeatherPrism.%s is unknown and ignored", key)

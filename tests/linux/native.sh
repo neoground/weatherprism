@@ -43,7 +43,9 @@ station weectl report run WeatherPrism
 root sh -c 'sha256sum /var/lib/weewx/prism.sdb >/tmp/archive.hash'
 docker exec -u nobody -w "$output" "$cid" python3 -c '
 import json, pathlib, hashlib
-for f in ("index.html","sw.js","app.js"):
+assert b"id=\"snapshot\"" in pathlib.Path("index.html").read_bytes()
+assert len(list(pathlib.Path("scenery").rglob("*.webp"))) == 46
+for f in ("sw.js","app.js","LICENSE.txt","API.txt"):
     published=pathlib.Path(f).read_bytes()
     assert published and published==pathlib.Path("/etc/weewx/skins/WeatherPrism",f).read_bytes()
 d=json.load(open("data/current.json"))

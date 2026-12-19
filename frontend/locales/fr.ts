@@ -564,6 +564,8 @@ export default {
     "Hot · max": "Forte chaleur · max.",
     "Could not read the archive.": "Impossible de lire les archives.",
     "Retry": "Réessayer",
+    "About this station": "À propos de cette station",
+    "Current webcam": "Webcam actuelle",
     "Reading station history…": "Lecture de l’historique de la station…",
     "Weather archive": "Archives météo",
     "Full year": "Année entière",

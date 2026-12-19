@@ -29,7 +29,7 @@ async function worker(){
     handlers.fetch({request:new Request(base+path,{method}),respondWith:p=>result=p})
     return result
   }
-  const paintings=fs.readdirSync(root).filter(name=>name.startsWith('rr-') && name.endsWith('.webp'))
+  const paintings=fs.readdirSync(root+'scenery/robins-retreat').filter(name=>name.endsWith('.webp')).map(name=>'scenery/robins-retreat/'+name)
   assert.equal(paintings.length,45)
   for(const name of paintings){
     assert(!assets.has(base+name))

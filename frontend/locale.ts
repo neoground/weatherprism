@@ -110,6 +110,7 @@ export const months=()=>Array.from({length:12},(_,m)=>date(Date.UTC(2024,m,1)/10
 export function sensorLabel(s:{label:string;customLabel?:boolean;labels?:Settings}){
   const lang=active.locale.split('-')[0]
   if(s.labels?.[lang])return s.labels[lang]
+  if(s.labels?.en)return s.labels.en
   if(s.customLabel)return s.label
   const match=s.label.match(/^(Battery status|Signal|Auxiliary temperature|Auxiliary humidity|Soil temperature|Leaf temperature|Soil tension|Leaf wetness) (\d+)$/)
   return match?t(match[1])+' '+match[2]:t(s.label)

@@ -6,7 +6,7 @@ const path = require('node:path')
 const types = {'.webmanifest':'application/manifest+json','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'}
 const server = http.createServer((req,res) => {
   const name = req.url === '/preview/' ? '/preview/index.html' : req.url
-  if (!/^\/preview\/(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
+  if (!/^\/preview\/(scenery\/(robins-retreat|mascots)\/|data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name) || !fs.existsSync('dist'+name)) {
     res.writeHead(404).end()
     return
   }
@@ -24,7 +24,7 @@ async function run() {
     if (process.env.INTERCEPT) {
       await page.context().route(url+'**',route=>{
         const name = new URL(route.request().url()).pathname.slice('/preview/'.length) || 'index.html'
-        if (!/^(data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name)) return route.abort()
+        if (!/^(scenery\/(robins-retreat|mascots)\/|data\/((recent|archive)\/)?)?[a-z0-9-]+\.[a-z]+$/.test(name)) return route.abort()
         return route.fulfill({path:'dist/preview/'+name,contentType:types[path.extname(name)]})
       })
     }

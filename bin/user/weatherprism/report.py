@@ -13,6 +13,7 @@ from .history import five_minute_view, history, WINDOW
 from .sky import almanac, ephemeris
 from .archive import aggregate, brief_history
 from .publication import atomic_write
+from .public import snapshot
 
 
 def convert(record, field, target):
@@ -40,6 +41,12 @@ def report_converter():
 
 class WeatherPrism(weewx.reportengine.ReportGenerator):
     def run(self):
+        # WeeWX passes this same report dictionary to subsequent generators.
+        # Exclude exact names and wildcard matches, including retained upgrades.
+        copies = self.skin_dict.get("CopyGenerator", {})
+        for key in ("copy_once", "copy_always"):
+            copies[key] = [pattern for pattern in option_as_list(copies.get(key, []))
+                           if pattern and not Path("index.html").match(pattern)]
         started = time.monotonic()
         convert = report_converter()
         options = self.skin_dict["WeatherPrism"]
@@ -83,18 +90,26 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
         # Older operator-maintained skin.conf files lack new copy_once entries.
         # WeeWX runs report generators in the installed skin directory.
-        if options.get("scene_mode") in ("animated", "static"):
-            for name in tuple(f"rr-{place}-{season}-{light}.webp" for place in ("cottage","meadow","lakeside") for season in ("winter","snowy-winter","spring","summer","autumn") for light in ("day","twilight","night")) + ("robin.webp",):
-                target = root / name
-                if self.first_run or not target.is_file():
-                    root.mkdir(parents=True, exist_ok=True)
-                    atomic_write(target, Path(name).read_bytes())
+        assets = [Path(name) for name in ("LICENSE.txt", "NOTICES.txt", "API.txt")]
+        if document["preferences"].get("scene_mode") in ("animated", "static"):
+            assets.extend(Path("scenery/robins-retreat") / f"rr-{place}-{season}-{light}.webp"
+                          for place in ("cottage", "meadow", "lakeside")
+                          for season in ("winter", "snowy-winter", "spring", "summer", "autumn")
+                          for light in ("day", "twilight", "night"))
+            assets.append(Path("scenery/mascots/robin.webp"))
+        for source in assets:
+            target = root / source
+            if self.first_run or not target.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                atomic_write(target, source.read_bytes())
         archive = aggregate(root, manager, stamp, options, allowed, requested, convert,
                             recent=(start, recent))
         if archive:
             document["archive"] = archive
             document["briefHistory"] = brief_history(root, archive, document["times"])
+        html = snapshot(Path("index.html").read_text(encoding="utf-8"), document)
         publish_recent(root, document)
+        atomic_write(root / "index.html", html.encode("utf-8"))
         logging.getLogger(__name__).debug(
             "WeatherPrism published archive stamp %s in %.3f seconds", stamp, time.monotonic()-started)
 

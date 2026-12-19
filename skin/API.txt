@@ -1,0 +1,12 @@
+WeatherPrism public station data · schema 3
+
+Read ./data/current.json first. Times are Unix seconds. generatedAt is report
+generation time. timeZone identifies the station zone. sensors maps public
+channel identifiers to labels, canonical units and precision. order lists
+published channels. An empty chunks array means there are no recent samples.
+
+Read the last chunks entry's file under ./data/recent/ for the latest sample.
+times[i] is the interval end, durations[i] is its length in seconds, and
+series[channel][i] is the value in sensors[channel].unit. Null means missing.
+Never turn an unavailable reading into zero. Archive years, when enabled,
+are relative to ./data/archive/. Refresh the manifest if a chunk has expired.

@@ -32,6 +32,8 @@ def run(root, archive):
     assert Path(report["HTML_ROOT"]) == Path("public_html/weatherprism")
     print("Installed", report)
     report["enable"] = "true"
+    report["CopyGenerator"] = {"copy_always": ["index.html"], "copy_once": ["index.html", "app.js",
+        "style.css", "prism.svg", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "maskable-512.png"]}
     report["WeatherPrism"] = {"almanac":"true", "extended_almanac":"true", "scene_mode":"animated", "telemetry":"true", "show_versions":"true",
                               "copyright":"Garden", "footer_label_1":"Privacy", "footer_url_1":"privacy.html",
                               "time_zone":"Europe/Berlin",
@@ -59,7 +61,7 @@ def run(root, archive):
     for place in ("cottage", "meadow", "lakeside"):
         for season in ("winter", "snowy-winter", "spring", "summer", "autumn"):
             for light in ("day", "twilight", "night"):
-                assert (output/f"rr-{place}-{season}-{light}.webp").read_bytes().startswith(b"RIFF")
+                assert (output/"scenery/robins-retreat"/f"rr-{place}-{season}-{light}.webp").read_bytes().startswith(b"RIFF")
     assert manifest["sensors"]["txBatteryStatus"]["section"] == "Station"
     assert "batteryStatus5" not in manifest["order"]
     assert manifest["preferences"]["weewx_version"] == weewx.__version__
@@ -91,8 +93,14 @@ def run(root, archive):
     assert len(block["positions"]) == 1 and len(manifest["solarDays"]) == 1
     for name in ("app.js","style.css","NOTICES.txt","prism.svg", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "maskable-512.png"):
         assert (output/name).is_file()
-    assert (output / "index.html").exists()
-    assets = {p:p.stat().st_mtime_ns for p in output.iterdir() if p.is_file()}
+    html = (output / "index.html").read_text()
+    assert 'id="snapshot"' in html and 'Report generated' in html and 'Observed' in html
+    assert 'inTemp' not in html and 'txBatteryStatus' not in html
+    assert not list(output.glob("*.webp"))
+    assert (output/"scenery/mascots/robin.webp").is_file()
+    assert (output/"LICENSE.txt").read_bytes() == (ROOT/"LICENSE").read_bytes()
+    assets = {p:p.stat().st_mtime_ns for p in output.rglob("*") if p.is_file()
+              and p.name != "index.html" and "data" not in p.relative_to(output).parts}
     with open_manager_with_config(cfg, "wx_binding") as db:
         db.addRecord(dict(dateTime=end+600, usUnits=weewx.US, interval=10,
                           outTemp=32., rain=0., windDir=359., barometer=29.92))
@@ -101,6 +109,7 @@ def run(root, archive):
     repeated = [p for p,stamp in assets.items() if p.stat().st_mtime_ns != stamp]
     print("Repeated asset writes", len(repeated), sum(p.stat().st_size for p in repeated))
     assert not repeated
+    assert html != (output/"index.html").read_text() and 'id="snapshot"' in (output/"index.html").read_text()
     updated = json.loads((output / "data/current.json").read_bytes())
     assert updated["archive"]["years"]["2025"] == older.name
     today=json.loads((output/"data/archive"/updated["archive"]["years"]["2026"]).read_bytes())[0]
@@ -153,7 +162,7 @@ def run(root, archive):
     assert not (root/"skins/WeatherPrism/index.html").exists()
     # WeeWX removes keys owned by install.py, preserving operator additions.
     remaining = weecfg.read_config(path)[1]["StdReport"]["WeatherPrism"]
-    assert set(remaining) == {"WeatherPrism"}, remaining
+    assert set(remaining) == {"WeatherPrism", "CopyGenerator"}, remaining
     assert remaining["WeatherPrism"]["time_zone"] == "Europe/Berlin"
     with open_manager_with_config(cfg, "wx_binding") as db:
         assert db.getRecord(end)["inTemp"] == 65

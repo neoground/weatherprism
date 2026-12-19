@@ -21,7 +21,7 @@ self.addEventListener('fetch',event=>{
   const request=event.request
   if(request.method!=='GET')return
   const key=request.url===base?files[0]:request.url
-  if(key.startsWith(base) && /^(rr-(cottage|meadow|lakeside)-(winter|snowy-winter|spring|summer|autumn)-(day|night|twilight)|robin)\.webp$/.test(key.slice(base.length))){
+  if(key.startsWith(base) && /^scenery\/(robins-retreat\/rr-(cottage|meadow|lakeside)-(winter|snowy-winter|spring|summer|autumn)-(day|night|twilight)|mascots\/robin)\.webp$/.test(key.slice(base.length))){
     event.respondWith((async()=>{
       const cache=await caches.open(current)
       const hit=await cache.match(key)
@@ -30,6 +30,10 @@ self.addEventListener('fetch',event=>{
       if(response.ok)await cache.put(key,response.clone()).catch(()=>{})
       return response
     })())
+    return
+  }
+  if(key===files[0] && request.mode==='navigate'){
+    event.respondWith(fetch(request).catch(async()=> (await caches.open(current)).match(key)))
     return
   }
   if(!files.includes(key))return

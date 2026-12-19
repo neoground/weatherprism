@@ -13,7 +13,7 @@ if sys.argv[1] == "setup":
     cfg["StdArchive"]["data_binding"] = "lab"
     cfg["StdReport"]["WeatherPrism"] = dict(skin="WeatherPrism", enable="true",
         HTML_ROOT="/var/www/html/weewx/museum", data_binding="lab",
-        WeatherPrism=dict(public_name="Museum", time_zone="Europe/Berlin"))
+        WeatherPrism=dict(public_name="Museum", scene_mode="animated", time_zone="Europe/Berlin"))
     cfg.write()
 with open_manager_with_config(cfg, "lab", initialize=True) as db:
     db.addRecord(dict(dateTime=1791720000+int(sys.argv[1]=="append")*300,
