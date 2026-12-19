@@ -9,6 +9,9 @@ export function lake(texture,mask,work,resolution){
   const sin=Float32Array.from({length:4096},(_,i)=>Math.sin(i*Math.PI/2048))
   const stride=w*4
   return (_,air,force)=>{
+    // Short capillary ripples stay legible in a light breeze even when
+    // individual reflections are smaller than a pixel in the overview.
+    const response=Math.sqrt(force)
     const t=air.ripple*1150
     const lateral=air.travel*770
     const axial=air.advance*940
@@ -17,7 +20,7 @@ export function lake(texture,mask,work,resolution){
       const depth=y/h
       const scale=.24+.76*depth
       const phase=230*(y/resolution)/(.47+depth*.53)
-      const amplitude=scale*force*5.9*resolution
+      const amplitude=scale*response*5.9*resolution
       const yaw=air.cross*(21+12*depth)
       for(let x=1;x<w-1;x++){
         const i=(y*w+x)*4
@@ -38,7 +41,9 @@ export function lake(texture,mask,work,resolution){
         // instead of snapping back to the original at an exclusion edge.
         const safe=Math.min(alpha[j+3],alpha[j+7],alpha[j+stride+3],alpha[j+stride+7])/255
         const crest=Math.max(0,a*.6+b*.66+c*.57-1.13)
-        const shine=exposure*strength/resolution*(1.9*slope+27*crest*crest)
+        const glints=Math.max(0,.64*b+.54*c+.31*a-.59)
+        const shine=exposure*strength/resolution*(1.9*slope+27*crest*crest+
+          (1-force)*(16*glints+2.6*b))
         for(let k=0;k<3;k++){
           const m=j+k,n=m+stride
           const color=(pixels[m]*(1-u)+pixels[m+4]*u)*(1-v)+(pixels[n]*(1-u)+pixels[n+4]*u)*v

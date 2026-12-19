@@ -285,18 +285,20 @@ function Atlas(p:Props){
   const setKey=(k:string)=>navigate('archive',year,month,k)
   const [all,setAll]=useState<Record<string,Day[]>>({})
   const [failure,setFailure]=useState(false)
+  const [loadedCount,setLoadedCount]=useState(0)
   const [retry,setRetry]=useState(0)
   useEffect(()=>{
     if(!valid)return
     let active=true
     setFailure(false)
-    if(failure)setAll({})
+    setLoadedCount(0)
     async function read(){
       const target=p.climate?years:[year]
       const loaded:Record<string,Day[]>={}
       for(const y of target){
         if(!active)return
         loaded[y]=await loadYear(y,p)
+        if(active && p.climate)setLoadedCount(Object.keys(loaded).length)
       }
       if(active)setAll(old=>({...old,...loaded}))
     }
@@ -310,8 +312,21 @@ function Atlas(p:Props){
   },[valid,p.climate?null:year,p.climate,retry,JSON.stringify(p.archive.years)])
   const open=(y:string,m:number,k:string)=>{navigate('archive',y,m,k);window.scrollTo(0,0)}
   if(!valid)return <p role="status">{tr('This period or observation is unavailable.')} <a href={p.climate?'#climate':'#archive'}>{tr('Show latest year')}</a></p>
-  if(failure)return <p role="alert">{tr("Could not read the archive.")} <button onClick={()=>setRetry(retry+1)}>{tr("Retry")}</button></p>
-  if(!all[year] || (p.climate && years.some(y=>!all[y])))return <p role="status">{tr("Reading station history…")}</p>
+  if(failure || !all[year] || (p.climate && years.some(y=>!all[y]))){
+    const progress=p.climate && years.length>1
+    return <section class="historyWait" role={failure?'alert':'status'}>
+      <svg viewBox="0 0 110 64" aria-hidden="true">
+        <path class="grid" d="M5 13H105M5 32H105M5 51H105"/>
+        <path class="trace" pathLength="100" d="M5 45 Q17 45 26 32 T46 26 T67 33 T88 18 L104 11"/>
+        {failure?<path d="M79 40L90 59H68Z M79 47V51 M79 55v.2"/>:<circle cx="104" cy="11" r="3"/>}
+      </svg>
+      <div><small>{tr(p.climate?'Climate':'Archive')} · {p.climate?years[0]+' – '+years.at(-1):year}</small>
+        <h2>{failure?tr('Could not read the archive.'):tr('Reading station history…')}</h2>
+        {failure?<button onClick={()=>{setAll({});setFailure(false);setRetry(retry+1)}}>{tr('Retry')}</button>:
+          progress?<progress aria-label={tr('Reading station history…')} max={years.length} value={loadedCount}/>:null}
+      </div>
+    </section>
+  }
   if(p.climate)return <Climate selection={{year,month,channel:key}} all={all} p={p} open={open}/>
   const days=all[year].filter(d=>!month||mm(d)===month)
   const sensor=p.archive.sensors[key]
