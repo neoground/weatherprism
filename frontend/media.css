@@ -23,3 +23,6 @@
 .js #startup~main,.js #startup~header,.js #startup~footer{display:none}
 #startup::before{content:'';width:2em;height:2em;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%}
 @media(prefers-reduced-motion:no-preference){#startup::before{animation:checking 1s linear infinite}}
+#profile #media{flex:0 1 24rem;max-width:100%}
+#profile #media figure>div{aspect-ratio:auto;max-height:none}
+#profile #media img{display:block;width:100%;height:auto;max-height:16rem;object-fit:contain}

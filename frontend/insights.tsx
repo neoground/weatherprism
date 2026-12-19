@@ -34,6 +34,7 @@ function describe(p:Props,f:Fact){
   const label=sensorLabel(p.data.sensors[f.key])
   const value=display(p,f.key,f.value)
   switch(f.type){
+    case 'sample':return [label,value+' · '+p.data.clock(p.data.times[f.at])]
     case 'yesterday':return [f.value>0?tr('Warmer than 24 h ago'):tr('Cooler than 24 h ago'),display(p,f.key,Math.abs(f.value),true)]
     case 'saturation':return [tr('Air near saturation'),tr('Dew point spread')+' · '+display(p,f.key,f.value,true)]
     case 'warm':return [tr('Unusually warm this month'),tr('90th percentile of daily highs')+' · '+value]
@@ -80,13 +81,15 @@ function Brief(p:Props){
   const wet=c.precipitation
   const state=wet.detected?wet.phase?tr(wet.phase):tr('Precipitation recorded'):c.fogPossible?tr("Fog possible"):sky
   const context=[c.illumination?tr(c.illumination):null,state,c.wind.speed===0?tr('No wind detected'):c.wind.speed!==null && c.wind.speed<.5?tr('Very light breeze'):c.wind.band?tr(c.wind.band+' wind'):null].filter(Boolean).join(' · ')
-  if(!facts.length && !context)return null
+  const count=facts.length+Number(Boolean(context))
   return <><div class="brief">
     {context && <a href="#evidence" onClick={e=>{
       e.preventDefault()
       const details=document.querySelector<HTMLDetailsElement>('#evidence')
       if(details){details.open=true;details.focus();details.scrollIntoView({block:'nearest'})}
     }}><small>{tr("At this observation")}</small><span>{capital(context)}&nbsp;↘︎</span></a>}
+    {!count && <div><small>{tr('At this observation')}</small><span>{p.data.clock(p.data.times[p.selected])} · {tr('Unavailable')}</span></div>}
+    {count<2 && <div><small>{capital(tr('intervals'))}</small><span>{num(p.selected+1)} · {p.data.label(p.data.times[0])} – {p.data.label(p.data.times[p.selected])}</span></div>}
     {facts.map(f=>{
       const [headline,detail]=describe(p,f)
       return <button key={f.key+f.type} onClick={()=>p.jump(f.key,f.type==='earlierHigh'?f.at:p.selected)}>

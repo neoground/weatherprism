@@ -5,7 +5,7 @@ const fs=require('node:fs')
 async function run(){
  const browser=await launch()
  try{
-  const p=await browser.newPage({viewport:{width:1600,height:960},serviceWorkers:'block',timezoneId:'Pacific/Auckland'})
+  const p=await browser.newPage({locale:'en-GB',viewport:{width:1600,height:960},serviceWorkers:'block',timezoneId:'Pacific/Auckland'})
   p.setDefaultTimeout(7500)
   const base='http://127.0.0.1:19832/'
   const data=JSON.parse(fs.readFileSync('dist/fixture/data/current.json'))

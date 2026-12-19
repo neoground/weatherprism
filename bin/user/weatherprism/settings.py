@@ -179,6 +179,7 @@ def preferences(options, fields):
         if key in options:
             result[key] = address(options[key], key)
     result["scene_wildlife"] = flag(options.get("scene_wildlife", True), "scene_wildlife")
+    result["wind_motion"] = flag(options.get("wind_motion", True), "wind_motion")
     result["weather_tips"] = flag(options.get("weather_tips", True), "weather_tips")
     for key in ("telemetry", "compare", "almanac", "extended_almanac", "show_versions"):
         if key in options:

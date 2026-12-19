@@ -288,6 +288,16 @@ export function analyze(d:Report,i:number){
       ?'ice':conditions.temperature<0?'frost':'groundFrost'
     facts.push({type,key:'outTemp',value:conditions.temperature,at:i,rank:type==='ice'?96:76})
   }
+  if(!facts.length){
+    const candidates=['outTemp','windSpeed','outHumidity','barometer','rain',...d.order]
+    const key=candidates.find(k=>reading(d,k,i)!==null)
+    if(key){
+      const trend=deltas[key]?.[3]
+      if(trend && !trend.approximate && Math.abs(trend.delta)>=.1 && ['outTemp','barometer','outHumidity'].includes(key))
+        facts.push({type:'change',key,value:trend.delta,at:i,hours:3,rank:1})
+      else facts.push({type:'sample',key,value:reading(d,key,i)!,at:i,rank:1})
+    }
+  }
   const pressureKey=deltas.barometer?.[3]?'barometer':deltas.pressure?.[3]?'pressure':
     reading(d,'barometer',i)!==null || !d.order.includes('pressure')?'barometer':'pressure'
   return {conditions,wind,rain,deltas,pressureKey,pressure:tendency(d,pressureKey,i),uv,facts:facts.sort((a,b)=>b.rank-a.rank).slice(0,3),

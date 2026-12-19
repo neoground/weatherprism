@@ -14,6 +14,8 @@ jobs:
       tag: ${{ steps.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
@@ -46,6 +48,14 @@ jobs:
           cp dist/SHA256SUMS installers/
           while read -r _ file; do cp "dist/$file" installers/; done < dist/SHA256SUMS
           python -c 'from scripts.draft import inventory; from scripts.release import VERSION; from pathlib import Path; inventory(Path("installers"), "v"+VERSION)'
+      - name: Summarize verified installers
+        run: |
+          {
+            echo '### WeatherPrism packages'
+            echo 'Download weatherprism-packages and run sha256sum -c SHA256SUMS inside the extracted folder.'
+            echo
+            sed 's/^/    /' installers/SHA256SUMS
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: weatherprism-packages

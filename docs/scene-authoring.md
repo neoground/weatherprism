@@ -16,8 +16,8 @@ Use **Flower visitors**, **Feeder visit** or **Fireflies** in the [lab](#interac
 
 The [painter](../frontend/scenery/wildlife.js) uses the scene clock and seed. No extra images, timers or network requests are required. The following thresholds are artistic choices in canonical units. Rain, snow, fog, lightning or missing wind speed suppress all visits.
 
-- Daylight butterflies use `flowers` at 13 °C or warmer, under 5 m/s wind, under 8 m/s gust and under 84% cloud. One flies for up to 15 seconds per 37 seconds, or per 86 seconds in autumn.
-- Summer Lakeside `fireflies` pulse independently beside reeds at twilight or night from 15 °C in winds below 3.5 m/s and gusts below 8 m/s.
+- Daylight butterflies use `flowers` at 13 °C or warmer, under 5 m/s wind, under 8 m/s gust and under 84% cloud. One flies for up to 15 seconds per 37 seconds, or per 86 seconds in autumn. Summer adds a second staggered visit and drifting pollen near the flowers.
+- Summer `fireflies` pulse in groups around the anchors at all three locations at twilight or night from 15 °C in winds below 3.5 m/s and gusts below 8 m/s.
 - Winter Cottage `visitor` marks the right tray edge. A blue tit visits for up to ten seconds per 63 seconds in daylight below 7 m/s wind and 11 m/s gust. Use the same feeder pivot for tray and feet. Bare fallback art alone does not establish winter.
 
 When adding a painting, omit unsupported anchors. Check that the wing arcs clear benches and the settled pose meets a flower head. Compare the feeder at rest and under crosswind, then inspect the reed lights on a dark display.

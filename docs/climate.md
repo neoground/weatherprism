@@ -55,3 +55,7 @@ Monthly wind roses share an area scale across the visible months. The dominant s
 Growing conditions and rain intensity use the selected period and complete days per channel. Frost-free runs require consecutive days with archived minima at least 0 °C. Chill hours are a simple 0–7.2 °C exposure count without crop-specific weighting. Rate shares use positive-rate time only. Durations classify whole archive intervals from their reported values, so brief showers or temperature excursions can be missed or overstated. See [daily summary fields](current.md).
 
 Include the relevant names in both publish and archive_fields. Wind needs windSpeed and windDir together, sunshine needs sunshineDur, intensity needs rainRate and thermal bands need outTemp. Unsupported panels stay hidden.
+
+### Interval rain summary
+
+The Climate header sums observed intervals across the published history, excluding daily records with crossing intervals. Gaps can reduce this sum. The wettest day and count of days with at least 1 mm use complete station days only. A dry record has no wettest date. The threshold is evaluated in millimetres before conversion. Other amount channels use the same arithmetic with neutral labels.

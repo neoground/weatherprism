@@ -97,10 +97,10 @@ def night_sky(observer, midnight):
                 if alt < 20 or body.mag > 1.5:
                     continue
                 visible[name] = body
-                score = alt - 4 * body.mag
-                if score > scores.get("planet", -1):
-                    scores["planet"] = score
-                    best["planet"] = dict(planet=name, time=stamp, alt=round(alt), az=round(degrees(body.az)) % 360)
+                score = alt
+                if score > scores.get(name, -1):
+                    scores[name] = score
+                    best[name] = dict(planet=name, time=stamp, alt=round(alt), az=round(degrees(body.az)) % 360)
             for first, second in combinations(visible, 2):
                 distance = degrees(ephem.separation(visible[first], visible[second]))
                 if distance <= 5 and distance < scores.get("pair", 6):
@@ -114,7 +114,7 @@ def night_sky(observer, midnight):
                 if not active:
                     continue
                 peak_day = local.replace(month=peak // 100, day=peak % 100)
-                if abs((local.date() - peak_day.date()).days) > 3:
+                if abs((local.date() - peak_day.date()).days) > 1:
                     continue
                 if name not in radiants:
                     radiant = ephem.FixedBody()
@@ -130,7 +130,11 @@ def night_sky(observer, midnight):
                 score = alt - 25 * glare
                 if score > scores.get("meteor", -1):
                     scores["meteor"] = score
-                    best["meteor"] = dict(shower=name, time=stamp, glare=glare)
+                    best["meteor"] = dict(shower=name, time=stamp, glare=glare, peak=int(peak_day.timestamp()))
+        # Select among qualifying bodies only, at each body's highest dark-sky sample.
+        choices = [best.pop(name) for name in planets if name in best]
+        if choices:
+            best["planet"] = choices[midnight.toordinal() % len(choices)]
         results.extend(best.values())
     return results
 

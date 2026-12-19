@@ -175,7 +175,7 @@ function wind() {
     `${i===selected&&!calm?tr('From'):tr('Last reported')} ${bearing(dir)} · ${fmt('windDir',dir)}°${i<selected?' · '+time(i):''}`:tr('Direction unavailable')].filter(Boolean).join(' · ')
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
   ${keys.includes('windGust')?`<span class="gust${val('windGust')>=10?' strongGust':''}">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
-  ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)),source?gust:null)}</button>`
+  ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)).filter(a=>finite(a)&&a>=0&&a<=360),source?gust:null,follow && i===selected && val('windSpeed')>0 && d.preferences.wind_motion!==false)}</button>`
 }
 function rain() {
   const s=stats(d,'rain',dayRows())

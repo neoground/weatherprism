@@ -211,8 +211,12 @@ function Climate({all,p,open,selection}:{selection:Selection;all:Record<string,D
     <div class="atlasHead"><h2>{tr("Station climate")} · {years[0]}–{years.at(-1)}</h2>
     <select aria-label={tr("Climate observation")} value={channel} onChange={e=>setChannel(e.currentTarget.value)}>
       {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{sensorLabel(s)}</option>)}</select></div>
-    <p>{tr("Observed extremes and time-weighted means · thresholds use complete days")}</p>
-    {amount?<p>{tr("Largest complete daily amount")} · {wet?fmt(wet.values[channel].sum)+' '+unit+' · '+isoDay(wet.date):tr("Unavailable")}</p>:
+    {amount?<div class="totals">
+      <div><span>{tr('Observed sum')}</span><strong>{fmt(records.total)} <small>{unit}</small></strong><small>{tr('Valid intervals only')}</small></div>
+      <div><span>{channel==='rain'?tr('Wettest day'):tr('Largest complete daily amount')}</span><strong>{wet?fmt(wet.values[channel].sum):'—'} <small>{unit}</small></strong><small>{wet && wet.values[channel].sum>0?isoDay(wet.date):'—'}</small></div>
+      <div><span>{channel==='rain'?tr('Wet days'):tr('Days')}</span><strong>{valid.length?num(valid.filter(d=>d.values[channel].sum>=1).length):'—'}</strong><small>≥ {threshold('amount',1)} · {tr('Complete days only')}</small></div>
+      <small class="coverage">{num(valid.length)} {tr('complete days')}</small>
+    </div>:
     <Totals s={records} expected={years.reduce((a,y)=>a+countDays(y),0)} sensor={sensor} p={p}/>}
     <ClimateLens year={year} month={month} select={(y,m)=>navigate('climate',y,m,channel)} all={all} years={years} sensor={sensor} channel={channel} zone={p.zone} open={open}/>
     <RecordBook key={channel} rows={rows} sensor={sensor} channel={channel} zone={p.zone} month={month} open={open}/>

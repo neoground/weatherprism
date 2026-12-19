@@ -22,14 +22,19 @@ paths.rate=paths.amount
 paths.uv=paths.solar
 export const icon=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]||paths.technical}"/></svg>`
 
-export function compass(dir,trail,gust) {
+export function compass(dir,trail,gust,motion=false) {
+  // Bound the excursion independently on each side of the measured bearing.
+  const offsets=trail.map(a=>(a-dir+540)%360-180).filter(a=>Math.abs(a)<60)
+  const low=Math.max(-4,Math.min(0,...offsets)*.22)
+  const high=Math.min(4,Math.max(0,...offsets)*.22)
+  const moving=motion && offsets.length>=3 && high-low>=1
   const turn=a=>`transform="rotate(${a} 60 60)"`
   return `<svg class="compass" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="44" stroke="var(--line)" fill="none"/>
     ${Array.from({length:36},(_,i)=>`<path ${turn(i*10)} d="M60 17v${i%3?3:7}" stroke="currentColor" opacity=".55"/>`).join('')}
     <text x="60" y="12">N</text><text x="60" y="118">S</text><text x="6" y="64">W</text><text x="114" y="64">${directions()[4]}</text>
     ${trail.filter(finite).map(a=>`<circle ${turn(a)} cx="60" cy="29" r="2" fill="var(--accent)" opacity=".34"/>`).join('')}
-    ${finite(dir)?`<g data-bearing="${dir}" ${turn(dir)}><path d="M60 20L51 62L60 57L69 62Z" fill="var(--accent)"/><path d="M60 96L53 64L60 60L67 64Z" fill="var(--muted)" opacity=".45"/></g>`:''}
+    ${finite(dir)?`<g data-bearing="${dir}" ${turn(dir)}><g class="${moving?'needleDrift':''}" style="--lo:${low}deg;--hi:${high}deg"><path d="M60 20L51 62L60 57L69 62Z" fill="var(--accent)"/><path d="M60 96L53 64L60 60L67 64Z" fill="var(--muted)" opacity=".45"/></g></g>`:''}
     ${finite(gust)?`<path data-bearing="${gust}" ${turn(gust)} d="M54 15H66L60 24Z" fill="var(--gust)" stroke="var(--panel)"/>`:''}
     <circle cx="60" cy="60" r="4" fill="var(--ink)"/></svg>`
 }

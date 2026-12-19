@@ -53,7 +53,9 @@ function butterfly(g,scene,t,seed,air){
 
 function fireflies(g,scene,t,seed){
   g.globalCompositeOperation='lighter'
-  for(const [i,[x,y]] of scene.fireflies.entries()){
+  for(let i=0;i<scene.fireflies.length*3;i++){
+    const [a,b]=scene.fireflies[i%scene.fireflies.length]
+    const x=a+17*Math.sin(i*2.7),y=b+9*Math.cos(i*3.1)
     const p=t+seed*.71+i*7.3
     const pulse=Math.max(0,Math.sin(p*(1.13+i*.13)))**4
     if(pulse<.02)continue
@@ -106,6 +108,17 @@ function visitor(g,scene,t,seed,air,clock){
 const painters={butterfly,fireflies,visitor}
 export function paintWildlife(ctx,kind,scene,t,seed,air,clock){
   ctx.save()
+  if(kind==='butterfly' && scene.appearance==='summer'){
+    ctx.save()
+    butterfly(ctx,scene,t+18,Math.abs(seed)+2,air)
+    ctx.restore()
+    for(let i=0;i<12;i++){
+      const [x,y]=scene.flowers[i%scene.flowers.length]
+      const phase=t*(.42+i*.021)+i*4.2
+      ellipse(ctx,x+17*Math.sin(phase),y-13+9*Math.cos(phase*1.7),.68,.46,phase,
+        'rgba(255,235,159,'+(.34+.3*Math.sin(phase*2))+')')
+    }
+  }
   painters[kind](ctx,scene,t,Math.abs(seed),air,clock)
   ctx.restore()
 }

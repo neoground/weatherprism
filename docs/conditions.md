@@ -52,7 +52,7 @@ From 0 to 2 °C the brief can flag possible ground frost. Below zero it reports 
 
 Solar journey and Almanac highlight new and full moons, solstices and equinoxes in the next seven days relative to the selected reading if supplied by the station. The moon links to Almanac only when enabled.
 
-When no major event falls within seven days, the astronomy panel shows the next supplied event, including quarter phases. Daylight duration and the daylight bar require an ordered sunrise and sunset pair. The marker uses the actual local day length. Dawn and dusk refer to civil twilight. The overview uses orange gust emphasis from 10 m/s, matching the briefing threshold independently of display units.
+The astronomy panel fills up to two places with supplied events, using upcoming events including quarter phases when fewer than two highlights qualify. Daylight duration and the daylight bar require an ordered sunrise and sunset pair. The marker uses the actual local day length. Dawn and dusk refer to civil twilight. The overview uses orange gust emphasis from 10 m/s, matching the briefing threshold independently of display units.
 
 ## Station comparisons and weather postcards
 
@@ -71,3 +71,5 @@ A drop of at least 3 °C over exactly three hours can combine with a wind speed 
 After seven or more complete rainless station days through yesterday, a positive published interval total within the current station day changes the streak item to rain after a dry spell. The postcard mentions the rain only while the usual current-rain gate is open. A reported daily high above the prior same-month maximum can remain in the briefing after temperatures return to ordinary values. Selecting it returns to the observed peak. These comparisons use the existing briefHistory inputs, never future rows or a separate historical request.
 
 In the archive, choose outside temperature or rain for the largest daily high-to-low difference or wettest day within the selected month or year. The summary requires at least two complete non-crossing days for the field and a positive result. Ties show the first date. Choose the date in a yearly summary to open its month. A temperature range is displayed as a difference, including in Fahrenheit.
+
+On quiet days the briefing can show a three-hour change or a current reading. If fewer than two items are available, the interval count covers the published timeline up to the cursor. It does not imply continuous coverage.

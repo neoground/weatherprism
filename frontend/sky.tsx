@@ -3,7 +3,7 @@ import {t as tr,num,date,bearing} from './locale.ts'
 import {render} from 'preact'
 
 type Crossings = Record<'moonrise'|'moonset'|'moonTransit'|'nauticalDawn'|'nauticalDusk'|'astronomicalDawn'|'astronomicalDusk',number|null>
-type Opportunity={time:number} & ({illumination:number;moonUp:boolean}|{pair:string[];separation:number}|{planet:string;alt:number;az:number}|{shower:string;glare:boolean})
+type Opportunity={time:number} & ({illumination:number;moonUp:boolean}|{pair:string[];separation:number}|{planet:string;alt:number;az:number}|{shower:string;glare:boolean;peak?:number})
 type Day = Partial<Crossings> & {observing?:Opportunity[];start:number; stop:number; path:number[]; rise:number|null; set:number|null; dawn:number|null; dusk:number|null; noon:number|null}
 type SkyEvent = {season?:'spring'|'summer'|'autumn'|'winter';kind:'new'|'first'|'full'|'last'|'solstice'|'equinox'; time:number}
 type Sky = {calendar?:YearSky[];events?:SkyEvent[]; days:Day[]; positions:[number,number,number,number,boolean,number?][]}
@@ -46,7 +46,7 @@ function NightNotes({day,stamp,zone,clock}:Pick<Props,'day'|'stamp'|'zone'|'cloc
         <circle cx="7" cy="34" r="3" fill="currentColor"/>
       </svg>
       <div><b>{showers[shower.shower]} · {tr('Meteor shower')}</b>
-        <small>{when(shower.time)} · {shower.glare?tr('Moonlight may interfere'):tr('Near the usual peak')}</small></div>
+        <small>{when(shower.time)} · {shower.peak?tr('Usual peak')+' · '+date(shower.peak,zone,'short'):tr('Near the usual peak')}{shower.glare?' · '+tr('Moonlight may interfere'):''}</small></div>
     </div>}
   </section>
 }
@@ -65,7 +65,8 @@ function SkyView({calendar,link,snapshot,day,position,stamp,clock,expanded,event
     .map(e=>({...e,days:localDay(e.time,zone)-today}))
     .filter(e=>e.days<=7 && (!e.days || !['first','last'].includes(e.kind)))
     .sort((a,b)=>a.days-b.days || Number(!!b.season)-Number(!!a.season))
-  const next=nearby.length?nearby.slice(0,2):upcoming.slice(0,1).map(e=>({...e,days:localDay(e.time,zone)-today}))
+  const next=[...nearby,...upcoming.filter(e=>!nearby.some(n=>n.time===e.time))
+    .map(e=>({...e,days:localDay(e.time,zone)-today}))].slice(0,2)
   const Moon=link && !expanded?'a':'div'
   const crossings:[keyof Crossings,string][]=[
     ['moonrise',tr('Moonrise')],['moonTransit',tr('Lunar transit')],['moonset',tr('Moonset')],
