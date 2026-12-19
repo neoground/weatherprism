@@ -13,7 +13,7 @@ export function captureUpdate(){
     for(const el of readings()){
       if(previous.has(key(el)) && previous.get(key(el))!==el.textContent){
         el.closest('.instrument')?.querySelector('.spark')?.animate?.([{opacity:.55},{opacity:1}],{duration:420})
-        el.animate?.([{opacity:.45,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:360,easing:'ease-out'})
+        el.animate?.([{opacity:.35,transform:'translateY(.14em)'},{opacity:1,transform:'none'}],{duration:680,easing:'ease-out'})
       }
     }
     petals().forEach((el,i)=>{
@@ -26,7 +26,7 @@ export function captureUpdate(){
       const delta=(to-from+540)%360-180
       // Match SVG rotate(angle 60 60) without changing the resting SVG origin.
       const turn=a=>({transform:`translate(60px,60px) rotate(${a}deg) translate(-60px,-60px)`})
-      el.animate?.([turn(to-delta),turn(to)],{duration:640,easing:'cubic-bezier(.2,.7,.25,1)'})
+      el.animate?.([turn(to-delta),turn(to)],{duration:900,easing:'cubic-bezier(.2,.7,.25,1)'})
     }
     const next=document.querySelector('.plot')
     if(plot && next && plot!==next.dataset.end)

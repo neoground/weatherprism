@@ -30,7 +30,7 @@ weectl report run WeatherPrism
 
 ## Upgrade and recovery
 
-Back up weewx.conf, local skin changes and the previous installer. Upgrade using the same installer family. Compare preserved configuration with the new defaults, including .dpkg-dist or .rpmnew files. Restart WeeWX to load new Python code and copy the shell. Reload installed apps after updating. Versions 0.20.0 through 0.29.1 share the same historical identity.
+Back up weewx.conf, local skin changes and the previous installer. Upgrade using the same installer family. Compare preserved configuration with the new defaults, including .dpkg-dist or .rpmnew files. Restart WeeWX to load new Python code and copy the shell. Reload installed apps after updating. Versions 0.20.0 through 0.30.0 share the same historical identity.
 
 | Symptom | First check | Recovery |
 |---|---|---|

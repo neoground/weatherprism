@@ -166,8 +166,13 @@ function hero(){
 function wind() {
   const gust=val('windGust')>0?val('windGustDir'):null
   const source=bearing(gust)
-  const dir=val('windSpeed')>0&&finite(val('windDir'))&&val('windDir')>=0&&val('windDir')<=360?val('windDir'):null
-  const label=val('windSpeed')===0?tr('No wind detected'):finite(dir)?`${tr('From')} ${bearing(dir)} · ${fmt('windDir',dir)}°`:tr('Direction unavailable')
+  let i=selected
+  const validDir=i=>finite(val('windDir',i)) && val('windDir',i)>=0 && val('windDir',i)<=360
+  if(keys.includes('windDir'))while(i>=0 && !validDir(i))i--
+  const dir=i>=0 && validDir(i)?val('windDir',i):null
+  const calm=val('windSpeed')===0
+  const label=[calm?tr('No wind detected'):'',finite(dir)?
+    `${i===selected&&!calm?tr('From'):tr('Last reported')} ${bearing(dir)} · ${fmt('windDir',dir)}°${i<selected?' · '+time(i):''}`:tr('Direction unavailable')].filter(Boolean).join(' · ')
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
   ${keys.includes('windGust')?`<span class="gust${val('windGust')>=10?' strongGust':''}">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
   ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)),source?gust:null)}</button>`
@@ -410,7 +415,7 @@ function station(){
   <tbody>${rows}</tbody></table></div>
   <p>${tr('WeeWX archive values may be measured or calculated. Constant temperature or pressure for six hours can be genuine. Missing intervals are excluded from sample counts.')}</p></section>`
 }
-let poll,catchUp,catchStamp,catchIndex=0
+let poll,pollSeconds,catchUp,catchStamp,catchIndex=0
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
 function updateTitle(){
   const view=$('nav [aria-current=page]')||$('nav a[href="#overview"]')
@@ -473,8 +478,12 @@ function configureStation(){
   if(hosted){
     clearTimeout(catchUp)
     catchUp=undefined
-    clearInterval(poll)
-    poll=setInterval(refresh,Math.max(15,Number(p.refresh_seconds)||60)*1000)
+    const seconds=Math.max(15,Number(p.refresh_seconds)||60)
+    if(seconds!==pollSeconds){
+      clearInterval(poll)
+      pollSeconds=seconds
+      poll=setInterval(refresh,seconds*1000)
+    }
   }
 }
 function currentMedia(){
@@ -783,6 +792,7 @@ function ready(){
     footer.download='current.json'
   }
   $('#snapshot')?.remove()
+  $('#startup')?.remove()
 }
 async function load(retried=false){
   if(loading)return
@@ -858,6 +868,7 @@ async function load(retried=false){
     if(animate && follow && prefs.motion!=='Reduced')animate()
   }catch(error){
     failed=true
+    $('#startup')?.remove()
     if(!d) $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')
     console.warn(error)
   }finally{

@@ -1,4 +1,10 @@
-# Current handoff · 0.29.0
+# Current handoff · 0.30.0
+
+The 0.29.1 maintenance patch fixed the rotating compass origin and added per-phase report timings. On AgentLab the median of three minute-record appends with extended astronomy fell from 0.308 to 0.179 seconds. The production three-minute cadence remains unconfirmed. See [update diagnostics](performance.md#diagnosing-delayed-updates) for the distinction between local generation, WeeWX scheduling, remote publication and browser polling.
+
+0.30.0 keeps the last reported direction visible during calm intervals, makes live reading changes more visible and keeps polling on a fixed cadence. The scenery settles in brightness at full opacity. The startup indicator appears for JS clients while the app loads. The operator configuration includes more inline guidance. Reviewed the compass after a turn and during calm, scenery continuity, hemisphere and astronomy tests, the public HTML fallback and [package checksums](evidence/SHA256SUMS-0.30.0). Physical iOS and production cadence still need station-side observation. Next planned iteration is documentation and localization.
+
+# Previous handoff · 0.29.0
 
 Next is [0.30.0 scenery and performance review](roadmap.md). The documentation consolidation stays scheduled for 0.31.0.
 

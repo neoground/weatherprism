@@ -16,3 +16,10 @@
 #snapshot dl{display:flex;flex-wrap:wrap;gap:var(--gap)}
 #snapshot dd{margin:0;font-size:1.6rem;color:var(--accent)}
 #snapshot~header,#snapshot~.skip,#snapshot~footer,#snapshot~main>*:not(.byline,#connection),#snapshot~main .byline h1{display:none}
+
+#startup{display:none}
+.js #snapshot{display:none}
+.js #startup{display:grid;place-content:center;justify-items:center;gap:1em;min-height:80vh;color:var(--muted)}
+.js #startup~main,.js #startup~header,.js #startup~footer{display:none}
+#startup::before{content:'';width:2em;height:2em;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%}
+@media(prefers-reduced-motion:no-preference){#startup::before{animation:checking 1s linear infinite}}
