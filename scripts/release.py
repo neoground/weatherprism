@@ -162,6 +162,8 @@ tar -xzf "%{{SOURCE0}}" -C "%{{buildroot}}"
         subprocess.run(["rpmbuild", "-bb", "--define", "_dbpath "+work+"/db",
                         "--define", "_buildhost localhost",
                         "--define", "use_source_date_epoch_as_buildtime 1",
+                        # Ubuntu 24.04 uses RPM 4.18 and reads the legacy macro.
+                        "--define", "clamp_mtime_to_source_date_epoch 1",
                         "--define", "build_mtime_policy clamp_to_source_date_epoch", "--define", "_topdir "+work,
                         "--define", "_sourcedir "+str(OUT), str(spec)], check=True,
                        env=BUILD_ENV)
