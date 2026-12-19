@@ -15,7 +15,7 @@ async function measure(){
  d.preferences.scene_mode='animated'
  const b=await launch()
  try{
-  const p=await b.newPage({viewport:{width:1440,height:960},serviceWorkers:'block',reducedMotion:'reduce'})
+  const p=await b.newPage({locale:'en-GB',viewport:{width:1440,height:960},serviceWorkers:'block',reducedMotion:'reduce'})
   const url='http://127.0.0.1:19071/'
   await p.route(url+'**',r=>{
    const name=r.request().url().slice(url.length)||'index.html'

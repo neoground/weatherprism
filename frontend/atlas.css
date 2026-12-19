@@ -113,3 +113,20 @@
  :root:not([data-motion="Reduced"]) .historyWait[role=status] .trace{stroke-dasharray:100;animation:drawHistory 2s ease-in-out infinite}
 }
 @keyframes drawHistory{0%{stroke-dashoffset:100}65%,100%{stroke-dashoffset:0}}
+
+@media(max-width:900px){
+ .totals{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:.5em}
+ .totals.single{grid-template-columns:1fr}
+ .totals>div:nth-child(3){padding-left:1em;border-left:1px solid var(--line)}
+}
+@media(max-width:620px){
+ .totals{grid-template-columns:1fr}
+ .totals>div:nth-child(n){display:grid;grid-template-columns:1fr auto;align-items:center;padding:0;border:0;column-gap:.6em}
+ .totals>div+div:nth-child(n){border-top:1px solid var(--line);padding-top:.5em}
+ .totals strong{grid-area:1/2/3/3;align-self:center}
+ .totals .coverage{margin-top:.4em}
+}
+.archiveRange{flex-basis:100%;grid-column:1/-1}
+.archiveRange .rail{height:4px;margin:1.2em 5px .4em}
+.archiveRange+.coverage{margin-top:.5em}
+@media(max-width:900px){.archiveRange .rail{margin:.65em 5px .15em}}

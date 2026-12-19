@@ -109,8 +109,15 @@ function Totals({s,expected,sensor,p}:{s:Summary;expected:number;sensor:Sensor;p
   const {unit,fmt}=display(sensor,p)
   const entries=sensor.kind==='amount'?[[tr("Observed sum"),s.total,tr("Valid intervals only")] as const]:
     [[tr("Lowest"),s.low,stamp(s.lowAt,p)],[tr("Weighted mean"),s.mean,tr("By interval duration")],[tr("Highest"),s.high,stamp(s.highAt,p)]] as const
-  return <div class="totals">{entries.map(([label,value,note])=><div><span>{label}</span>
+  return <div class={entries.length===1?"totals single":"totals"}>{entries.map(([label,value,note])=><div><span>{label}</span>
     <strong style={{color:p.color(sensor.kind,value)}}>{fmt(value)} <small>{unit}</small></strong><small>{note}</small></div>)}
+    {entries.length===3 && s.high>s.low && s.mean>=s.low && s.mean<=s.high &&
+      <section aria-hidden="true" class="archiveRange">
+        <div class="rail" style={{background:`linear-gradient(90deg,${Array.from({length:9},(_,i)=>
+          p.color(sensor.kind,s.low+(s.high-s.low)*i/8)).join(',')})`}}>
+          <b style={{left:`${100*(s.mean-s.low)/(s.high-s.low)}%`}}/>
+        </div>
+      </section>}
     <small class="coverage">{num(s.count)} {tr("observations")} · {s.complete}/{expected} {tr("complete days")}</small>
   </div>
 }

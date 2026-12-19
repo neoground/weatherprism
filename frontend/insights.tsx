@@ -79,7 +79,7 @@ function Brief(p:Props){
       e.preventDefault()
       const details=document.querySelector<HTMLDetailsElement>('#evidence')
       if(details){details.open=true;details.focus();details.scrollIntoView({block:'nearest'})}
-    }}><small>{tr("At this observation")}</small><span>{capital(context)} ↘︎</span></a>}
+    }}><small>{tr("At this observation")}</small><span>{capital(context)}&nbsp;↘︎</span></a>}
     {facts.map(f=>{
       const [headline,detail]=describe(p,f)
       return <button key={f.key+f.type} onClick={()=>p.jump(f.key,p.selected)}>

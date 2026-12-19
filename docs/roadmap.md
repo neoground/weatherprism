@@ -1,6 +1,14 @@
 # WeatherPrism engineering roadmap
 
-## Agreed priorities after 0.27.0
+## Path to 1.0
+
+- **0.28.0 · Visual polish and everyday usability.** Refine time navigation, chart inspection, responsive spacing and hierarchy across themes. Keep displays inexpensive to run.
+- **0.29.0 · Weather intelligence and personality.** Connect observations, unusual local conditions, postcards, noteworthy days and historical summaries using station data. No external forecasts.
+- **0.30.0 · Final scenery and performance review.** Review long playback, low-power and reduced-motion displays, seasonal and astronomical changes and masks. Freeze the scene authoring contract. Defer new collections.
+- **0.31.0 · Localization and documentation freeze.** Review all six languages. Inventory Markdown across the entire repository. Consolidate current knowledge into one coherent v1.0 documentation set, remove superseded development notes, iteration reports and obsolete decisions from the working tree and retain history in Git. Verify references, installation, requirements, defaults, troubleshooting, migration, customization, API, methods, updated performance measurements, licensing and attribution.
+- **1.0.0 · Release preparation.** Run regression checks, review the GitHub workflow and packages, and complete maintainer review before publication.
+
+## Background and deferred work
 
 - 0.22.0 delivered the [documentation source index](guide.md), [deployment requirements](deployment.md) and [refreshed measurements](performance.md). 0.23.0 and 0.24.0 refine the existing winter scenery, including cloud transport, the meadow chimney, mixed precipitation and pier reflections. 0.25.0 adds all 27 spring, summer and autumn paintings. 0.26.0 refines the individual paintings and introduces optional [decorative wildlife](scene-authoring.md#decorative-wildlife). Review motion and density on physical station displays.
 - 0.27.0 implements the [station and release brief](next-iteration.md), including draft-only automation. Check the first authorized tag run and user-facing language on real stations. Review low-wind lake motion and loading feedback on physical displays.

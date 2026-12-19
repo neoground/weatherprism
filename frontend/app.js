@@ -1,3 +1,4 @@
+import {daylightRail} from './daylight.js'
 import {nearNoon,advance} from './weather.js'
 import {inspect} from './traces.ts'
 import {WeatherScene} from './scene.js'
@@ -178,7 +179,21 @@ function rain() {
 const sparkTip=document.createElement('output')
 sparkTip.className='sparkTip'
 document.body.append(sparkTip)
+function positionTip(e,rect){
+  sparkTip.style.left=Math.max(4,Math.min(innerWidth-sparkTip.offsetWidth-4,e.clientX-sparkTip.offsetWidth/2))+'px'
+  sparkTip.style.top=Math.max(4,rect.top-sparkTip.offsetHeight-4)+'px'
+}
+function probeReading(k,i){
+  return finite(val(k,i))?fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i):tr('Unavailable')
+}
 document.addEventListener('pointermove',e=>{
+  if(e.target.id==='cursor' && metric && d?.times.length && e.pointerType!=='touch'){
+    const rect=e.target.getBoundingClientRect()
+    const f=Math.max(0,Math.min(1,(e.clientX-rect.left-7)/(rect.width-14)))
+    const i=Math.round(f*(d.times.length-1))
+    sparkTip.innerHTML=time(i)+' · '+title(metric)+' '+probeReading(metric,i)
+    return positionTip(e,rect)
+  }
   const svg=e.target.closest('svg.spark')
   if(!svg){sparkTip.textContent='';return}
   const {keyName:k,first,last,start,end}=svg.dataset
@@ -187,9 +202,8 @@ document.addEventListener('pointermove',e=>{
   const t=+start+(e.clientX-rect.left-rect.width*2/170)*seconds
   const i=inspect(d,d.series[k],+first,+last,t,['amount','rate'].includes(kind(k))?seconds*6:0)
   if(i===undefined){sparkTip.textContent='';return}
-  sparkTip.innerHTML=title(k)+' · '+time(i)+' · '+(finite(val(k,i))?fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i):tr('Unavailable'))
-  sparkTip.style.left=Math.max(4,Math.min(innerWidth-sparkTip.offsetWidth-4,e.clientX-sparkTip.offsetWidth/2))+'px'
-  sparkTip.style.top=Math.max(4,rect.top-sparkTip.offsetHeight-4)+'px'
+  sparkTip.innerHTML=title(k)+' · '+time(i)+' · '+probeReading(k,i)
+  positionTip(e,rect)
 })
 for(const event of ['scroll','click','pointerleave','pointercancel'])
   document.addEventListener(event,()=>{sparkTip.textContent=''})
@@ -296,8 +310,13 @@ function chart(){
       const x=56+ratio*(svg.dataset.width-69)
       guide.hidden=false
       guide.style.left=x+'px'
-      const value=finite(val(k,i))?fmt(k,val(k,i))+' '+unit(k)+compassSuffix(k,i):tr('Unavailable')
-      tip.innerHTML=time(i)+' · '+value
+      const v=val(k,i)
+      guide.classList.toggle('hasValue',finite(v))
+      const fraction=(svg.dataset.high-v)/(svg.dataset.high-svg.dataset.low)
+      guide.style.setProperty('--pin',100*fraction+'%')
+      tip.classList.toggle('below',finite(v) && fraction<.5)
+      tip.innerHTML=`<span>${time(i)}</span> <b>${probeReading(k,i)}</b>`+
+        (compare && pair?`<span>${title(partner)} · ${probeReading(partner,i)}</span>`:'')
       tip.style.left=Math.max(0,Math.min(g.clientWidth-tip.offsetWidth,x-tip.offsetWidth/2))+'px'
     }
     svg.onpointerleave=()=>{inspected=null;guide.hidden=true;tip.textContent=''}
@@ -546,6 +565,7 @@ function render(){
     mode:reduced.matches || prefs.motion==='Reduced'?'static':prefs.scene_mode,
     motion:!reduced.matches && prefs.motion!=='Reduced'
   } : null)
+  $('#timeline').classList.toggle('replaying',!follow)
   $('#cursor').value=selected
   $('#cursor').style.setProperty('--progress',(d.times.length===1?50:selected*100/(d.times.length-1))+'%')
   const activeDay=d.day(stamp()-1)
@@ -599,10 +619,15 @@ function render(){
     chart()
   }
 }
+const transport=path=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`
+const playIcon=transport('M7 4L20 12 7 20Z')
+$('#previous').innerHTML=transport('M15 5L8 12 15 19')
+$('#next').innerHTML=transport('M9 5L16 12 9 19')
+$('#play').innerHTML=playIcon
 function stop(){
   clearInterval(playing)
   playing=null
-  $('#play').textContent='▷'
+  $('#play').innerHTML=playIcon
   $('#play').setAttribute('aria-label',tr('Play observations'))
 }
 function seek(i,auto=false,latest=false){
@@ -653,7 +678,7 @@ function route(){
   connection()
   render()
   if(previousPage && previousPage!==page && (page==='scene-view'||previousPage==='scene-view')){
-    $('#content').focus({preventScroll:true})
+    if(keyboard)$('#content').focus({preventScroll:true})
     window.scrollTo(0,0)
   }
   if(previousPage && previousPage!==page && prefs.motion!=='Reduced' &&
@@ -713,6 +738,7 @@ function connection(){
   ].filter(Boolean).join(' \u00b7 ')
   $('#refresh').hidden=!hosted || !follow
   $('#refresh').disabled=loading
+  $('#refresh').setAttribute('aria-busy',String(loading))
 }
 function paused(){
   return document.hidden || playing || !follow || $('dialog').open
@@ -814,11 +840,13 @@ async function load(retried=false){
     selected=d.times.length-1
     if(!keys.includes(metric)) metric=keys.includes(d.preferences.primary)?d.preferences.primary:keys.find(k=>d.sensors[k].section!=='Station')||keys[0]
     $('#timeline').hidden=false
+    $('#lightRail').innerHTML=daylightRail(d)
     $('#cursor').max=d.times.length-1
 
     options()
-    route()
+    // The startup snapshot hides the workspace. A zero width selects sparkline geometry.
     ready()
+    route()
   }catch(error){
     failed=true
     if(!d) $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')
@@ -860,7 +888,7 @@ $('#latest').onclick=()=>{seek(d.times.length-1,false,true);refresh()}
 $('#play').onclick=()=>{
   if(playing)return stop()
   if(selected===d.times.length-1)seek(0)
-  $('#play').textContent='Ⅱ'
+  $('#play').innerHTML=transport('M8 5V19M16 5V19')
   $('#play').setAttribute('aria-label',tr('Pause observations'))
   playing=setInterval(()=>{
     seek(advance(d.times,selected,900),true)

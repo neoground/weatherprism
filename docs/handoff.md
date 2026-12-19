@@ -1,4 +1,12 @@
-# Current handoff · 0.27.0
+# Current handoff · 0.28.0
+
+See [solar context and inspection](current.md#solar-context-and-inspection--0280) and the [agreed roadmap](roadmap.md). Next is 0.29.0 weather intelligence. Consolidate repository-wide documentation at 0.31.0. No data migration or new configuration is needed.
+
+- The timeline and plot use existing solar samples. Chart comparison readouts show both readings. Archive summaries adapt to tablet and phone widths. Release the startup snapshot before measuring the main plot to prevent a sparkline on first load at a fixed width.
+- Local [artifacts](evidence/SHA256SUMS-0.28.0) built with SOURCE_DATE_EPOCH 1797679719. The package script passed 43 Python tests, JavaScript checks, WeeWX 5.6.0 SQLite integration, ZIP lifecycle, native payload comparison and timestamps. No native installation, tag or remote release this iteration.
+- Chromium previews at 1440, 820 and 390 CSS pixels included both themes. Browser, scene and accessibility checks passed during refinement. Rechecked the fixed-width startup, public station and minute fixture after the sizing fix. The minute test now explicitly uses British English for its millimetre assertions. Automated contrast checks still require manual review on some surfaces. Physical iOS and kiosk review remain with the maintainer.
+
+# Previous handoff · 0.27.0
 
 The [public station and release brief](next-iteration.md) is implemented locally. The incoming Aviation and automatic locale work is retained. The next maintainer checks are the first authorized GitHub tag run, real station motion at low winds, and iOS review of the profile and history feedback. Observatory, all-sky imagery, alerts and remote services remain separate. No tag, remote draft or production deployment was made.
 

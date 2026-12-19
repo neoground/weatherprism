@@ -1,3 +1,4 @@
+import {lightPeriods} from '../frontend/daylight.js'
 import assert from 'node:assert/strict'
 import {stats,prepare,scale,nearNoon,advance} from '../frontend/weather.js'
 import {rose,plot} from '../frontend/charts.js'
@@ -34,3 +35,12 @@ assert.equal(nearNoon(minuteDay,minuteDay.times.map((_,i)=>i)),719)
 assert.equal(advance(minuteDay.times,33,300),38)
 assert.equal(advance(minuteDay.times,33,-900),18)
 assert.equal(advance([0,600,1200],1,300),2)
+
+const sun={times:[1,2,3,4,5,7,8],durations:Array(7).fill(1)}
+assert.deepEqual(lightPeriods(sun,0,6),[])
+sun.sky={positions:[[-7],[-6],[0],null,[3],[4],[5]]}
+assert.deepEqual(lightPeriods(sun,0,6),[
+  {first:0,last:0,light:'night'},{first:1,last:1,light:'twilight'},
+  {first:2,last:2,light:'daylight'},{first:4,last:4,light:'daylight'},
+  {first:5,last:6,light:'daylight'}
+])

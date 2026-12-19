@@ -1,3 +1,4 @@
+import {plotLight} from './daylight.js'
 import {grid} from './axes.ts'
 import {geometry} from './traces.ts'
 import {t as tr,num,directions,threshold,date} from './locale.ts'
@@ -75,7 +76,7 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   const start=d.times[ids[0]]-d.durations[ids[0]],end=d.times[ids.at(-1)]
   const x=t=>L+(R-L)*(t-start)/(end-start)
   const y=v=>B-(B-T)*(v-low)/(high-low)
-  let marks=''
+  let marks=mini?'':plotLight(d,ids,x,T,B)
   if(!mini){
     for(const {value:v,label} of axis)
       marks+=`<path d="M${L} ${y(v)}H${R}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${kind==='direction'?directions()[Math.round(v/90)*4%16]:label}</text>`
@@ -89,19 +90,24 @@ export function plot(d,key,ids,selected,scale,width=0,compare=null) {
   const id='ink'+gradient++
   marks+=`<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${B}" y2="${T}">${Array.from({length:9},(_,i)=>`<stop offset="${i/8}" stop-color="${color(kind,low+(high-low)*i/8)}"/>`).join('')}</linearGradient></defs>`
   for(const k of keys){
-    const shape=geometry(d,ids,d.series[k],x,y,bars?'bar':dots?'dot':'line',R-L,area && k===key?y(0):undefined)
+    const shape=geometry(d,ids,d.series[k],x,y,bars?'bar':dots?'dot':'line',R-L,k===key && (area||(!mini&&!bars&&!dots))?(area?y(0):B):undefined)
     const ink=k===key?`url(#${id})`:'var(--muted)'
-    if(shape.fill)marks+=`<path d="${shape.fill}" fill="${ink}" opacity=".16"/>`
+    if(shape.fill){
+      if(!mini)marks+=`<defs><linearGradient id="${id}Fade" x2="0" y2="${B}" gradientUnits="userSpaceOnUse" y1="${T}">
+        <stop stop-color="white" stop-opacity=".26"/><stop offset="1" stop-color="white" stop-opacity=".015"/>
+        </linearGradient><mask id="${id}Mask"><rect width="${W}" height="${B}" fill="url(#${id}Fade)"/></mask></defs>`
+      marks+=`<path d="${shape.fill}" fill="${ink}" ${mini?'opacity=".16"':`mask="url(#${id}Mask)"`}/>`
+    }
     if(shape.bars)marks+=`<path d="${shape.bars}" fill="${ink}"/>`
     if(shape.range)marks+=`<path d="${shape.range}" stroke="${ink}" stroke-width="1.8" opacity=".4"/>`
-    if(shape.line||shape.dots)marks+=`<path d="${shape.line||shape.dots}" fill="none" stroke="${ink}" stroke-width="${mini?1.7:k===key?2.3:1.6}" stroke-linecap="round" stroke-linejoin="round"/>`
+    if(shape.line||shape.dots)marks+=`<path d="${shape.line||shape.dots}" fill="none" stroke="${ink}" ${k===key?'':'stroke-dasharray="5 4"'} stroke-width="${mini?1.7:k===key?2.3:1.6}" stroke-linecap="round" stroke-linejoin="round"/>`
   }
   if(!mini && ids.includes(selected)){
     const pos=x(d.times[selected]),v=d.series[key][selected]
     marks+=`<path d="M${pos} ${T}V${B}" stroke="var(--muted)"/>`
     if(finite(v)) marks+=`<circle cx="${pos}" cy="${y(v)}" r="5" fill="${color(kind,v)}" stroke="var(--panel)" stroke-width="2"/>`
   }
-  return `<svg class="${mini?'spark':'plot'}" aria-hidden="true" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-key-name="${key}" data-first="${ids[0]}" data-last="${ids.at(-1)}" data-start="${start}" data-end="${end}" data-width="${W}">${marks}</svg>`
+  return `<svg class="${mini?'spark':'plot'}" aria-hidden="true" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-key-name="${key}" data-low="${low}" data-high="${high}" data-first="${ids[0]}" data-last="${ids.at(-1)}" data-start="${start}" data-end="${end}" data-width="${W}">${marks}</svg>`
 }
 
 // Sector length represents observed duration, normalized to the largest sector.
