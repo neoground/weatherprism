@@ -76,6 +76,7 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
             raise LookupError("Archive interval unavailable, preserving previous report")
         if document["preferences"].get("publish_minutes") == 5:
             five_minute_view(document)
+        read_done = time.monotonic()
         if document["preferences"].get("almanac"):
             try:
                 document["sky"] = almanac(document["times"], document["timeZone"],
@@ -87,6 +88,7 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
                 if error.name != "ephem":
                     raise
                 logging.getLogger(__name__).warning("PyEphem unavailable, publishing without almanac")
+        sky_done = time.monotonic()
         root = Path(self.config_dict["WEEWX_ROOT"]) / self.skin_dict["HTML_ROOT"]
         # Older operator-maintained skin.conf files lack new copy_once entries.
         # WeeWX runs report generators in the installed skin directory.
@@ -102,14 +104,20 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
             if self.first_run or not target.is_file():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 atomic_write(target, source.read_bytes())
+        assets_done = time.monotonic()
         archive = aggregate(root, manager, stamp, options, allowed, requested, convert,
                             recent=(start, recent))
         if archive:
             document["archive"] = archive
             document["briefHistory"] = brief_history(root, archive, document["times"])
+        history_done = time.monotonic()
         html = snapshot(Path("index.html").read_text(encoding="utf-8"), document)
         publish_recent(root, document)
         atomic_write(root / "index.html", html.encode("utf-8"))
-        logging.getLogger(__name__).debug(
-            "WeatherPrism published archive stamp %s in %.3f seconds", stamp, time.monotonic()-started)
-
+        finished = time.monotonic()
+        logging.getLogger(__name__).log(
+            logging.WARNING if finished-started >= 15 else logging.DEBUG,
+            "WeatherPrism published archive stamp %s in %.3fs "
+            "(recent %.3f, sky %.3f, assets %.3f, history %.3f, publication %.3f)",
+            stamp, finished-started, read_done-started, sky_done-read_done,
+            assets_done-sky_done, history_done-assets_done, finished-history_done)

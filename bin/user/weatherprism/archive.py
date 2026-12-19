@@ -1,5 +1,6 @@
 """Station-calendar daily aggregates. Only the configured historical channels leave the station."""
 import hashlib
+import marshal
 from functools import lru_cache
 from itertools import chain, groupby
 import json
@@ -18,19 +19,52 @@ KINDS = {"temperature", "humidity", "pressure", "wind", "amount", "rate", "solar
 
 def daily(records, zone, channels, convert):
     """Stream ordered rows. Aligned intervals only count as complete coverage."""
-    day = None
-    entry = None
-    for row in usable_intervals(records, "historical"):
+    yield from _days(records, zone, channels, convert)
+
+
+@lru_cache(maxsize=8)
+def _recent_days(root, version):
+    # Per station and aggregate definition. Only small summaries survive a run.
+    return {}
+
+
+def _days(records, zone, channels, convert, cache=None, start=None):
+    def station_day(row):
+        return datetime.fromtimestamp(row["dateTime"]-1, zone).date()
+
+    fresh = {}
+    accepted = usable_intervals(records, "historical")
+    for day, rows in groupby(accepted, station_day):
+        midnight = datetime.combine(day, datetime.min.time(), zone)
+        if cache is None or midnight.timestamp() < start:
+            yield _summarize(rows, midnight, channels, convert)
+            continue
+        # The report passes only time, interval, unit system and configured
+        # archive fields for the replay window. Fingerprint after overlap checks.
+        rows = list(rows)
+        # Version 2 encodes primitive values without reference sharing. Never
+        # deserialize or persist this process-local fingerprint.
+        try:
+            digest = hashlib.sha256(marshal.dumps(rows, 2)).digest()
+        except ValueError:
+            yield _summarize(rows, midnight, channels, convert)
+            continue
+        entry = cache.get(digest)
+        if entry is None:
+            entry = _summarize(rows, midnight, channels, convert)
+        fresh[digest] = entry
+        yield entry
+    if cache is not None:
+        cache.clear()
+        cache.update(fresh)
+
+
+def _summarize(rows, start, channels, convert):
+    midnight = int(start.timestamp())
+    length = int((start + timedelta(days=1)).timestamp()) - midnight
+    entry = {"date": start.date().isoformat(), "length": length, "values": {}}
+    for row in rows:
         t, seconds = row["dateTime"], row["interval"] * 60
-        date = datetime.fromtimestamp(t-1, zone).date()
-        if date != day:
-            if entry is not None:
-                yield entry
-            day = date
-            start = datetime.combine(day, datetime.min.time(), zone)
-            midnight = int(start.timestamp())
-            length = int((start + timedelta(days=1)).timestamp()) - midnight
-            entry = {"date": date.isoformat(), "length": length, "values": {}}
         # Direction and sunshine are opt-in aggregate inputs, never scalar means.
         if "windDir" in channels and "windSpeed" in channels:
             speed = number(row.get("windSpeed"))
@@ -78,8 +112,7 @@ def daily(records, zone, channels, convert):
                 v["low"], v["lowAt"] = value, t
             if "high" not in v or value > v["high"]:
                 v["high"], v["highAt"] = value, t
-    if entry is not None:
-        yield entry
+    return entry
 
 
 def write_years(root, days, zone, channels, version):
@@ -167,7 +200,8 @@ def aggregate(root, manager, stamp, options, allowed, requested, convert, *, rec
         start, tail = recent
         older = historical_records(manager, since, start) if since < start else ()
         records = chain(older, tail)
-    days = daily(records, zone, fields, convert)
+    days = (daily(records, zone, fields, convert) if recent is None else
+            _days(records, zone, fields, convert, _recent_days(Path(root).resolve(), version), start))
     index = write_years(root, chain(prefix, days), str(zone), fields, version)
     index["years"] = {**reusable, **index["years"]}
     index["through"] = stamp

@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 
 def inventory(folder, tag):
-    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.0", tag):
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise ValueError("Invalid version tag")
     v = tag[1:]
     names = {f"weatherprism-{v}.zip", f"weewx-weatherprism_{v}-1_all.deb",

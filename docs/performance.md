@@ -75,6 +75,12 @@ The report now retains a projection of permitted historical inputs from the seve
 
 ### Diagnosing delayed updates
 
-For minute archives keep publish_minutes at 0, leave report_timing unset and use refresh_seconds = 60. Restart WeeWX after updating the package so Python and copy_once assets reload. Reload an open PWA to pick up the new client. On a visible live view, a report aged 60 to under 120 seconds now triggers one extra check ten seconds later at these settings. Historical selection still pauses polling.
+For minute archives keep publish_minutes at 0, leave report_timing unset and use refresh_seconds = 60. Restart WeeWX after updating the package so Python and copy_once assets reload. Reload an open PWA to pick up the new client. On a visible live view, a late report can trigger up to three extra checks per timestamp, 10, 15 and 20 seconds apart, while the expected retry age stays below 120 seconds. Historical selection still pauses polling.
 
 Compare the last chunk's last timestamp in local data/current.json with the latest archive end. WeeWX debug output includes “WeatherPrism published archive stamp” and elapsed generator seconds. A missing stamp or a long wait before a fast generator runs calls for checking archive arrival, report scheduling and other report jobs. If local publication is timely, compare the served manifest with the local file and check transfer or HTTP cache lag. generatedAt is sampled near the start of generation.
+
+### 0.29.1 maintenance
+
+Reports taking at least 15 seconds log a warning with elapsed times for recent records, astronomy, assets, history and publication. Faster runs record the same breakdown at debug level. This measures the generator itself. Scheduling delays, other reports, remote transfer and browser polling are outside that timer.
+
+Within one WeeWX process, daily sky calculations are reused by local date, time zone and coordinates. Recent aggregate rows are checked after overlap filtering. Only identical accepted inputs under the same output root and archive definition can reuse a daily summary. Raw records are still queried every run so recent edits remain visible. Restarting clears these bounded caches. Run the benchmark after building dist/preview.

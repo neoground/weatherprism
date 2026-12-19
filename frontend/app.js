@@ -410,7 +410,7 @@ function station(){
   <tbody>${rows}</tbody></table></div>
   <p>${tr('WeeWX archive values may be measured or calculated. Constant temperature or pressure for six hours can be genuine. Missing intervals are excluded from sample counts.')}</p></section>`
 }
-let poll,catchUp
+let poll,catchUp,catchStamp,catchIndex=0
 const staleReport=()=>Date.now()/1000-d.times.at(-1)>(d.preferences.stale_intervals||2)*d.durations.at(-1)
 function updateTitle(){
   const view=$('nav [aria-current=page]')||$('nav a[href="#overview"]')
@@ -864,12 +864,21 @@ async function load(retried=false){
     clearTimeout(timeout)
     loading=false
     connection()
-    // A first visit or poll just ahead of publication can miss a whole minute.
-    // Allow one follow-up per loaded report, never a busy loop on outages.
+    // A late minute report may miss both the regular poll and the first retry.
+    // Bound the extra reads per archive stamp, including unchanged manifests.
     if(hosted && !failed && !paused() && !catchUp && d?.times.length && !d.demo &&
        d.durations.at(-1)===60 && Number(d.preferences.refresh_seconds||60)===60){
-      const age=Date.now()/1000-d.times.at(-1)
-      if(age>=60 && age<120)catchUp=setTimeout(refresh,10000)
+      const last=d.times.at(-1)
+      if(last!==catchStamp){catchStamp=last;catchIndex=0}
+      const age=Date.now()/1000-last
+      const delay=[10,15,20][catchIndex]
+      if(age>=60 && age<120 && delay && age+delay<120){
+        catchUp=setTimeout(()=>{
+          catchUp=undefined
+          catchIndex++
+          refresh()
+        },delay*1000)
+      }
     }
     if(hosted && failed && !retried && navigator.onLine && !paused()){
       retryTimer=setTimeout(()=>{if(!paused() && navigator.onLine)load(true)},1500)

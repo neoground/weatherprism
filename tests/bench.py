@@ -1,4 +1,5 @@
 """Run one disposable profile per process. Linux RSS includes fixture creation."""
+from contextlib import chdir
 import argparse
 import weedb
 import gzip
@@ -85,7 +86,9 @@ with tempfile.TemporaryDirectory() as tmp:
             Path("/proc/self/clear_refs").write_text("5")
             wall, cpu = time.perf_counter(), time.process_time()
             with patch("user.weatherprism.report.time", SimpleNamespace(time=lambda:end+len(phase),monotonic=time.monotonic)):
-                WeatherPrism.run(report)
+                report.first_run = phase == "first"
+                with chdir("dist/preview"):
+                    WeatherPrism.run(report)
             elapsed = time.perf_counter()-wall
             cpu = time.process_time()-cpu
             peak = int(next(line.split()[1] for line in Path("/proc/self/status").read_text().splitlines()

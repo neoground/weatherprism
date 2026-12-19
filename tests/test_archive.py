@@ -85,6 +85,18 @@ class HistoryTests(unittest.TestCase):
         self.assertIn("skipped 3", logs.output[0])
         self.assertIn("dateTime=120", logs.output[0])
 
+    def test_recent_cache_respects_corrections(self):
+        with tempfile.TemporaryDirectory(dir="dist") as tmp:
+            root, db = Path(tmp), Records()
+            def run():
+                meta = aggregate(root, db, 20*86400, dict(time_zone="UTC"), ["outTemp"],
+                                 ["outTemp"], passthrough, recent=(13*86400, db.rows[-7:]))
+                return json.loads((root/"data/archive"/meta["years"]["1970"]).read_bytes())
+            original = run()
+            self.assertEqual(original, run())
+            db.rows[-3]["outTemp"] = -12
+            self.assertEqual(run()[-3]["values"]["outTemp"]["low"], -12)
+
     def test_revision_and_revocation(self):
         with tempfile.TemporaryDirectory(dir="dist") as tmp:
             root = Path(tmp)

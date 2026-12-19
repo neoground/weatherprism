@@ -24,8 +24,9 @@ export function captureUpdate(){
       const to=+el.dataset.bearing, from=angles.get(el.tagName)
       if(from===undefined||from===to)continue
       const delta=(to-from+540)%360-180
-      el.style.transformOrigin='60px 60px'
-      el.animate?.([{transform:`rotate(${to-delta}deg)`},{transform:`rotate(${to}deg)`}],{duration:640,easing:'cubic-bezier(.2,.7,.25,1)'})
+      // Match SVG rotate(angle 60 60) without changing the resting SVG origin.
+      const turn=a=>({transform:`translate(60px,60px) rotate(${a}deg) translate(-60px,-60px)`})
+      el.animate?.([turn(to-delta),turn(to)],{duration:640,easing:'cubic-bezier(.2,.7,.25,1)'})
     }
     const next=document.querySelector('.plot')
     if(plot && next && plot!==next.dataset.end)
