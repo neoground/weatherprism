@@ -75,18 +75,22 @@ Station uses the same validated series as the instruments. The first column stay
 
 The page title follows the localized view, public_name and WeatherPrism. The latest status uses the final published interval end in time_zone with the UTC offset. The synthetic label comes only from the demo flag. Refresh is available near the station name while following a hosted report. Historical selections stay pinned.
 
-The footer uses copyright verbatim or defaults to © followed by owner or public_name. Set either or both numbered pairs below under the WeatherPrism options. Each pair needs both fields. URLs follow the station-relative or public HTTPS policy. The links do not create the destination pages.
+The footer defaults to © followed by owner or public_name. Set copyright to replace that text. Each optional `{year}` inserts the current calendar year in the station time zone using the visitor device clock when settings are applied. Replay dates do not change it. Set either or both numbered pairs below under the WeatherPrism options. Each pair needs both fields. URLs follow the station-relative or public HTTPS policy. The links do not create the destination pages.
 
 ```ini
-copyright = © 2026 Orchard Observatory
+location = "Munich, Germany"
+location_de = München
+copyright = © 2018–{year} Orchard Observatory
 footer_label_1 = Imprint
 footer_url_1 = imprint.html
+footer_label_1_de = Impressum
+footer_url_1_de = impressum.html
 footer_label_2 = Privacy
 footer_url_2 = https://example.org/privacy/
 show_versions = false
 ```
 
-Credits contains the stable text “Powered by WeatherPrism for WeeWX · Neoground” and a NOTICES.txt download. Search engine indexing depends on the host and crawler. Setting show_versions to true discloses the WeeWX runtime version in public JSON and displays it alongside the compiled skin version. It defaults to false.
+A small localized “Powered by [WeatherPrism](https://neoground.com/projects/weatherprism) for [WeeWX](https://weewx.com/)” line links directly to the projects. LICENSE.txt and NOTICES.txt remain in the publication and are linked from the HTML head. Search engine indexing depends on the host and crawler. Setting show_versions to true discloses the WeeWX runtime version in public JSON and displays it alongside the compiled skin version. It defaults to false.
 
 ## Five-minute reports from a one-minute archive
 
@@ -152,7 +156,7 @@ Use the existing WeatherPrism section. In weewx.conf put the same keys under the
     profile_label_de = Stationstagebuch
 ```
 
-The stable identity is public_name. Set title for a browser and sharing title override. For public_name, title, description, location, owner, copyright, preview_alt, profile_note, profile_alt, profile_caption, profile_label and footer_label_1/2, append a language code such as `_fr`. The app uses the interface language, then English, then the unsuffixed string. Blank translations are skipped. Provide an English or unsuffixed footer label with each link. Media labels, alt text and attribution follow the same fallback. The generated HTML stays English at the single configured URL. Only configure an absolute public HTTPS canonical URL without query or fragment. Use the actual deployment directory including its trailing slash. Supply an approved still image for sharing. Omit these URLs to omit their tags. Setting indexing to false asks crawlers to exclude the page. Anyone with access can still read the site, including direct JSON and old files.
+The stable identity is public_name. Set title for a browser and sharing title override. For public_name, title, description, location, owner, copyright, preview_alt, profile_note, profile_alt, profile_caption, profile_label footer_label_1/2 and footer_url_1/2, append a language code such as `_fr`. The app uses the interface language, then the configured station language when it is explicit, then the unsuffixed value, then English. With language = auto the unsuffixed value is the default. Labels and destinations resolve independently. Blank translations are skipped. Supply a default, station-language or English value for each footer label and URL. Media slots use the interface language, unsuffixed text and English in that order. The generated HTML stays English at the single configured URL. Only configure an absolute public HTTPS canonical URL without query or fragment. Use the actual deployment directory including its trailing slash. Supply an approved still image for sharing. Omit these URLs to omit their tags. Setting indexing to false asks crawlers to exclude the page. Anyone with access can still read the site, including direct JSON and old files.
 
 Profile display defaults off. Text, photo and details link work independently. Host your own photos under the publication directory or supply public HTTPS URLs. WeatherPrism does not copy operator photos. With profile_webcam enabled the existing enabled Webcam is reused while following current readings. The caption marks it as current and Loaded means retrieval time. A configured profile_photo doubles as a fallback during replay, missing camera configuration or retrieval failure. Use a still webcam source. The profile does not create an additional polling loop. A configured external image discloses requests to its provider. Never embed credentials, private camera addresses, precise private locations, secrets or location-bearing photo metadata. Public fields and their translations may be cached.
 

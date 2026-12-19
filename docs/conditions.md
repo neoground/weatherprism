@@ -63,3 +63,11 @@ Historical comparisons use complete, non-crossing station days from published ar
 Weather postcards are optional commentary. The local selection rotates within an eligible theme in three-hour UTC slots aligned with scenery rotation and repeats on replay. A different condition can change the message within a slot. No tip is needed when evidence is sparse or the briefing flags icing or lightning. The extra line never replaces a ranked observation.
 
 From 0.20.0 the selected observation determines the topic before wording rotates. A reported zero rain rate ends rain commentary even if an earlier shower contributed to the interval. Without a rate the latest interval detection is the fallback, so the exact end of a shower can be uncertain. The six-hour scene total never triggers a rain postcard.
+
+## Combined observations and noteworthy days · 0.29.0
+
+A drop of at least 3 °C over exactly three hours can combine with a wind speed rise of at least 3 m/s or an outdoor relative humidity rise of at least 15 percentage points. Wind takes precedence when both qualify. These compare published endpoints, with no claim about continuous change between them or the cause. The combined item replaces its component trend items. The three-item limit still applies.
+
+After seven or more complete rainless station days through yesterday, a positive published interval total within the current station day changes the streak item to rain after a dry spell. The postcard mentions the rain only while the usual current-rain gate is open. A reported daily high above the prior same-month maximum can remain in the briefing after temperatures return to ordinary values. Selecting it returns to the observed peak. These comparisons use the existing briefHistory inputs, never future rows or a separate historical request.
+
+In the archive, choose outside temperature or rain for the largest daily high-to-low difference or wettest day within the selected month or year. The summary requires at least two complete non-crossing days for the field and a positive result. Ties show the first date. Choose the date in a yearly summary to open its month. A temperature range is displayed as a difference, including in Fahrenheit.

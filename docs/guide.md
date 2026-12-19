@@ -1,4 +1,4 @@
-# WeatherPrism documentation source · 0.28.0
+# WeatherPrism documentation source · 0.29.0
 
 This is the reading order for the station manual and developer reference. Use the linked chapters for the current release. Keep versioned measurements with their fixtures and dates.
 
@@ -6,7 +6,7 @@ This is the reading order for the station manual and developer reference. Use th
 |---|---|---|
 | Operator | [Requirements and deployment](deployment.md) | Choose an installer, generate the first report, verify updates and recover a station |
 | Operator | [Configuration](configuration.md) and [station settings](station-settings.md) | Merge a report, limit publication, set the cadence and configure media |
-| Operator | [Observation reference](sensors.md) | Check case-sensitive IDs, unit conversions, precision, telemetry and historical eligibility |
+| Operator | [Find measurements](observation-discovery.md) and [observation reference](sensors.md) | Check case-sensitive IDs, unit conversions, precision, telemetry and historical eligibility |
 | Visitor | [Reading the station](reading.md) | Follow live data, replay a shower and interpret gaps |
 | Visitor | [Language and units](localization.md) | Change regional formats, measurement groups and export units |
 | Analyst | [Observation methods](conditions.md) and [climate methods](climate.md) | Interpret estimates, evidence windows, rankings and completeness |

@@ -130,3 +130,7 @@
 .archiveRange .rail{height:4px;margin:1.2em 5px .4em}
 .archiveRange+.coverage{margin-top:.5em}
 @media(max-width:900px){.archiveRange .rail{margin:.65em 5px .15em}}
+.standout{display:flex;flex-wrap:wrap;gap:.45em 1em;align-items:baseline;margin:0 0 var(--gap);padding:.8em 1.1em;background:var(--tint);border-inline-start:3px solid var(--accent);border-radius:7px}
+.standout strong,.standout button{color:var(--accent);font-variant-numeric:tabular-nums}
+.standout button:hover{text-decoration:underline}
+.standout small{margin-left:auto}

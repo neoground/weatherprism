@@ -201,10 +201,15 @@ def preferences(options, fields):
     public_keys = public_options(options, result)
     for n in (1, 2):
         label, url = f"footer_label_{n}", f"footer_url_{n}"
-        if label in result or url in options or label+"_en" in result:
-            if not (result.get(label) or result.get(label+"_en")):
-                invalid(label, "supply a default or English link label")
-            result[url] = address(options.get(url), url)
+        for key in options:
+            if re.fullmatch(url + r"(_[a-z]{2,3})?", key):
+                public_keys.add(key)
+                if str(options[key]).strip():
+                    result[key] = address(options[key], key)
+        if any(k.startswith((label, url)) for k in result):
+            for field in (label, url):
+                if not any(result.get(field + suffix) for suffix in ("", "_en", "_" + result.get("language", "auto"))):
+                    invalid(field, "supply a default, station language or English value")
     known = public_keys | {"scene_location"} | set(result) | set(CHOICES) | {"public_name", "time_zone", "publish", "Sensors",
         "archive_fields", "archive_revision", "Webcam", "Radar", "primary", "instruments"}
     for key in set(options) - known:

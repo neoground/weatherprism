@@ -175,3 +175,14 @@ for(const scene of [garden,shore,{...tray,snowpack:true}]){
     assert.equal(activity(scene,mild,{...fair,...stop}),undefined)
   }
 }
+
+const cooling=report({outTemp:[12,11,10,8],windSpeed:[0,1,1,4],outHumidity:[50,55,60,70]},3600)
+assert(result(cooling).facts.some(f=>f.type==='windCooling'))
+cooling.series.windSpeed[0]=null
+assert(result(cooling).facts.some(f=>f.type==='humidCooling'))
+cooling.briefHistory=[{start:cooling.times[0],stop:cooling.times.at(-1),low:0,high:10,cold:2,warm:9.5}]
+assert(result(cooling).facts.some(f=>f.type==='earlierHigh' && f.value===11))
+const broken=report({rain:[0,0,.2]})
+broken.briefHistory=[{start:broken.times[0],stop:broken.times.at(-1),dryDays:8}]
+assert(!analyze(broken,1).facts.some(f=>f.type==='dryBreak'))
+assert(result(broken).facts.some(f=>f.type==='dryBreak'))

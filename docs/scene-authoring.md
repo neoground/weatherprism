@@ -64,7 +64,7 @@ The instruments, URL and cursor follow every observation. [scene-timing.ts](../f
 
 The painted lighting can lag the solar elevation by up to one window. A six-hour rain total may remain positive after a shower ends. Use the exact readings for quantitative information. An anchor may change when the retained week advances, an operator corrects an observation or the report first starts partway through a window.
 
-Mount and presentation changes apply immediately. Timeline updates wait for 140 ms of quiet. The renderer keeps the previous frame until the selected illustration decodes and replaces it directly. No painting transition is applied.
+Mount and presentation changes apply immediately. Timeline updates wait for 140 ms of quiet. The renderer keeps the previous frame until the selected illustration decodes and replaces it directly. In animated mode a new painting settles from 78% opacity to full opacity over 420 ms. The two artworks never overlap. Static and reduced motion use a direct replacement.
 
 ## Asset production
 

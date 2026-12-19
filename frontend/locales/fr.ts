@@ -2,6 +2,18 @@ export default {
   name:'Français',locale:'fr-FR',
   directions:'N NNE NE ENE E ESE SE SSE S SSO SO OSO O ONO NO NNO'.split(' '),
   messages:{
+    "Cooler and windier": "Plus frais et plus venteux",
+    "Cooler and more humid": "Plus frais et plus humide",
+    "Rain after a dry spell": "Pluie après une période sèche",
+    "Earlier high above past monthly highs": "Pic précédent supérieur aux records de ce mois",
+    "Largest daily temperature range": "Amplitude thermique journalière maximale",
+    "The garden’s long wait is over.": "Le jardin a fini de patienter.",
+    "The dust finally gets a rinse.": "Enfin une douche pour la poussière.",
+    "The breeze has brought a chill.": "La brise apporte de la fraîcheur.",
+    "The leaves are dancing as the temperature drops.": "Les feuilles dansent, le thermomètre baisse.",
+    "Cooler air needs less water vapour to reach saturation.": "L’air frais atteint la saturation avec moins de vapeur d’eau.",
+    "A warm page in this month’s station diary.": "Une page chaude dans le journal météo du mois.",
+    "A cool page in this month’s station diary.": "Une page fraîche dans le journal météo du mois.",
     "30-day total": "Total sur 30 jours",
     "7-day total": "Total sur 7 jours",
     "All months": "Tous les mois",
@@ -710,6 +722,6 @@ export default {
     "pp": "points",
     "Humidex": "Humidex",
     "Reading station report…": "Chargement du rapport de la station…",
-    "Powered by WeatherPrism for WeeWX · Neoground": "Propulsé par WeatherPrism pour WeeWX · Neoground"
+    "Powered by WeatherPrism for WeeWX": "Propulsé par WeatherPrism pour WeeWX"
   }
 }

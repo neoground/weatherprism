@@ -28,6 +28,7 @@ export function weatherTip({conditions:c,facts,rain,deltas}:Analysis,sky?:Report
     tr('The gutters have formed a percussion section.'),
     tr('The garden is getting the deluxe rinse.'),
     tr('The pavement is turning into a collection of tiny lakes.'))
+  if(raining && has('dryBreak'))return pick(tr('The garden’s long wait is over.'),tr('The dust finally gets a rinse.'))
   if(raining)return pick(tr('Lovely weather for ducks.'),tr('Every puddle starts with a single drop.'),tr('Big raindrops are flatter than the teardrops we draw.'),
     tr('A fine day for counting ripples.'),
     tr('The windows are writing in cursive.'),
@@ -40,11 +41,15 @@ export function weatherTip({conditions:c,facts,rain,deltas}:Analysis,sky?:Report
     tr('A few tiny droplets can hide a whole hillside.'),
     tr('The clouds have come down for a closer look.'),
     tr('A good moment to notice the little things up close.'))
+  if(has('windCooling'))return pick(tr('The breeze has brought a chill.'),tr('The leaves are dancing as the temperature drops.'))
+  if(has('humidCooling'))return tr('Cooler air needs less water vapour to reach saturation.')
   if((c.wind.gust??0)>=10 || (c.wind.speed??0)>=8)return pick(tr('Hold on to your hat!'),tr('The trees are doing the talking today.'),
     tr('The laundry is auditioning for a flying lesson.'),
     tr('The wind has found the volume knob.'),
     tr('A busy shift for the windsock.'))
   if(has('higher')||has('lower'))return tr('A new entry for the station’s memory book.')
+  if(has('warm')||has('nearHigh'))return tr('A warm page in this month’s station diary.')
+  if(has('cold')||has('nearLow'))return tr('A cool page in this month’s station diary.')
   const day=sky?.days?.find(d=>d.start<=c.timestamp && d.stop>c.timestamp)
   const event=day && sky?.events?.find(e=>e.time>=day.start && e.time<day.stop)
   if(event?.kind==='equinox')return tr('Today the Sun crosses the celestial equator.')

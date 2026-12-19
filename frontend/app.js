@@ -1,3 +1,4 @@
+import {captureUpdate} from './live-update.js'
 import {daylightRail} from './daylight.js'
 import {nearNoon,advance} from './weather.js'
 import {inspect} from './traces.ts'
@@ -41,7 +42,7 @@ const compassSuffix=(k,i=selected)=>{
   const label=windLabel(d.series,k,i)
   return label?' '+esc(label):''
 }
-const reading=(k,v=val(k))=>finite(v)?`<span class="value" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}${compassSuffix(k)}</small></span>`:`<span class="missing">${tr('Unavailable')}</span>`
+const reading=(k,v=val(k))=>finite(v)?`<span class="value" data-reading="${esc(k)}" style="color:${color(kind(k),v)}">${fmt(k,v)}<small>${unit(k)}${compassSuffix(k)}</small></span>`:`<span class="missing">${tr('Unavailable')}</span>`
 const recent=h=>{
   const rows=[],start=stamp()-h*3600
   for(let i=selected;i>=0&&d.times[i]>start;i--)rows.push(i)
@@ -57,7 +58,7 @@ const trend=k=>{
   const amount=scales[k].format(v,true)
   return `${v>0 && amount!==scales[k].format(0,true)?'+':''}${amount} ${kind(k)==='humidity'?tr('pp'):unit(k)} / ${delta.approximate?'≈':''}3 h`
 }
-const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer a:not([download]),footer button,#credits summary,#creditsText,#refresh')].map(el=>[el,el.textContent])
+const staticText=[...document.querySelectorAll('nav a,.skip,#latest,#unavailable a,#prefs,dialog button:last-child,footer>a,footer button,#refresh')].map(el=>[el,el.textContent])
 const staticAria=[...document.querySelectorAll('[aria-label]')].map(el=>[el,el.getAttribute('aria-label')])
 const groups=[
   ['Language & region',['language','region','clock']],
@@ -78,6 +79,10 @@ function readOverrides(){
 function localizeChrome(){
   for(const [el,key] of staticText)el.textContent=tr(key)
   for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
+  const credit=$('#creditsText')
+  const [project,weewx]=credit.querySelectorAll('a')
+  const [prefix,between]=tr('Powered by WeatherPrism for WeeWX').split(/WeatherPrism|WeeWX/)
+  credit.replaceChildren(prefix,project,between,weewx)
   $('#settings').innerHTML=icon('settings')+' '+esc(tr('Preferences'))
 }
 function options(){
@@ -420,11 +425,12 @@ function configureStation(){
   const p=d.preferences
   const name=publicCopy(p,'public_name')||d.station
   $('.byline h1').textContent=name
-  $('#copyright').textContent=publicCopy(p,'copyright')||'© '+(publicCopy(p,'owner')||name)
+  const year=new Intl.DateTimeFormat('en',{year:'numeric',timeZone:d.timeZone}).format(new Date())
+  $('#copyright').textContent=publicCopy(p,'copyright').replaceAll('{year}',year)||'© '+(publicCopy(p,'owner')||name)
   const links=$('#footerLinks')
   links.replaceChildren()
   for(const n of [1,2]){
-    const url=publicURL(p['footer_url_'+n]),label=publicCopy(p,'footer_label_'+n)
+    const url=publicURL(publicCopy(p,'footer_url_'+n)),label=publicCopy(p,'footer_label_'+n)
     if(!url||!label)continue
     const a=document.createElement('a')
     a.textContent=label
@@ -815,6 +821,8 @@ async function load(retried=false){
     }
     if(d && paused())return
     const next=prepare(raw)
+    const animate=d && follow && next.times.at(-1)>d.times.at(-1) && !document.hidden &&
+      !reduced.matches && prefs.motion!=='Reduced' && captureUpdate()
     saved=failed=restored
     if(!restored && hosted)void saveRecent(raw)
     if(!d){
@@ -847,6 +855,7 @@ async function load(retried=false){
     // The startup snapshot hides the workspace. A zero width selects sparkline geometry.
     ready()
     route()
+    if(animate && follow && prefs.motion!=='Reduced')animate()
   }catch(error){
     failed=true
     if(!d) $('#status').textContent=tr('Unable to read the station report. Check schema and reload.')
@@ -896,7 +905,6 @@ $('#play').onclick=()=>{
   },500)
 }
 document.addEventListener('click',e=>{
-  if(!e.target.closest('#credits'))$('#credits').open=false
   if($('#sample') && e.target.closest('#workspace a[href="./data/current.json"]')){
     e.preventDefault()
     $('#sample').click()
@@ -914,12 +922,6 @@ document.addEventListener('click',e=>{
   if(index)seek(+index)
   if(h){hours=+h;chart();$(`[data-hours="${h}"]`).focus()}
 })
-$('#credits').onkeydown=e=>{
-  if(e.key==='Escape'){
-    $('#credits').open=false
-    $('#credits summary').focus()
-  }
-}
 reduced.addEventListener('change',()=>render())
 window.onhashchange=route
 let resize,viewportWidth=innerWidth

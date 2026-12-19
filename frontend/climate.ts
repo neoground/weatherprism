@@ -4,6 +4,19 @@ export function complete(day:Day,key:string){
   const v=day.values[key]
   return v && !v.crossing && v.valid===day.length ? v : null
 }
+export function standout(days:Day[],key:string){
+  if(key!=='outTemp' && key!=='rain')return null
+  let best:{date:string;value:number}|null=null, n=0
+  for(const d of days){
+    const s=complete(d,key)
+    if(!s)continue
+    const value=key==='rain'?s.sum:s.high-s.low
+    if(!Number.isFinite(value))continue
+    n++
+    if(value>0 && (!best || value>best.value))best={date:d.date,value}
+  }
+  return n>=2?best:null
+}
 const dayMs=86400000
 function utc(iso:string){return Date.parse(iso+'T00:00:00Z')}
 

@@ -45,6 +45,13 @@ function describe(p:Props,f:Fact){
       const names={dryDays:tr('Days without rain'),wetDays:tr('Wet days'),hotDays:tr('Hot days'),iceDays:tr('Ice days')}
       return [names[f.type],tr('At least {n} consecutive days through yesterday',{n:f.value})]
     }
+    case 'earlierHigh':return [tr('Earlier high above past monthly highs'),value+' · '+p.data.clock(p.data.times[f.at])]
+    case 'dryBreak':return [tr('Rain after a dry spell'),tr('At least {n} consecutive days through yesterday',{n:f.value})]
+    case 'windCooling':case 'humidCooling':{
+      const k=f.type==='windCooling'?'windSpeed':'outHumidity'
+      return [f.type==='windCooling'?tr('Cooler and windier'):tr('Cooler and more humid'),
+        '−'+display(p,'outTemp',-f.value,true)+' · +'+display(p,k,deltas[k][3]!.delta,true)+' · 3 h']
+    }
     case 'change':{
       const change=deltas[f.key][3]!
       const rapid=['barometer','pressure'].includes(f.key) && Math.abs(f.value)>=4
@@ -82,7 +89,7 @@ function Brief(p:Props){
     }}><small>{tr("At this observation")}</small><span>{capital(context)}&nbsp;↘︎</span></a>}
     {facts.map(f=>{
       const [headline,detail]=describe(p,f)
-      return <button key={f.key+f.type} onClick={()=>p.jump(f.key,p.selected)}>
+      return <button key={f.key+f.type} onClick={()=>p.jump(f.key,f.type==='earlierHigh'?f.at:p.selected)}>
         <small>{capital(headline)}</small><span>{detail}</span></button>
     })}
   </div>

@@ -121,7 +121,10 @@ export function createRenderer(host,tools){
       ])
       if(token!==generation)return
       if(changed){
+        const arrive=background && next.mode==='animated' && next.motion && !document.hidden
         stage.replaceChildren(image,canvas)
+        // A single incoming surface, never blend two misaligned paintings.
+        if(arrive)stage.animate?.([{opacity:.78},{opacity:1}],{duration:420,easing:'ease-out'})
         background=image
       }
       sheet=sprite

@@ -219,6 +219,18 @@ export function analyze(d:Report,i:number){
     if(c && Math.abs(c.delta)>=threshold[key] && !(key==='pressure' && deltas.barometer?.[3]))
       facts.push({type:'change',key,value:c.delta,at:i,hours:3,rank:Math.min(85,35+10*Math.abs(c.delta)/threshold[key])})
   }
+  // Combine coincident changes without inferring a front or a forecast.
+  const temp=deltas.outTemp?.[3], breeze=deltas.windSpeed?.[3], humidity=deltas.outHumidity?.[3]
+  if(temp && !temp.approximate && temp.delta<=-3){
+    const type=breeze && !breeze.approximate && breeze.delta>=3?'windCooling':
+      humidity && !humidity.approximate && humidity.delta>=15?'humidCooling':null
+    if(type){
+      const other=type==='windCooling'?'windSpeed':'outHumidity'
+      for(let j=facts.length-1;j>=0;j--)
+        if(facts[j].key==='outTemp'||facts[j].key===other)facts.splice(j,1)
+      facts.push({type,key:'outTemp',value:temp.delta,at:i,rank:82})
+    }
+  }
   const yesterday=deltas.outTemp?.[24]
   if(yesterday && !yesterday.approximate && Math.abs(yesterday.delta)>=3)
     facts.push({type:'yesterday',key:'outTemp',value:yesterday.delta,at:i,rank:65})
@@ -230,6 +242,10 @@ export function analyze(d:Report,i:number){
     if(t!==null && valid(ref.low) && valid(ref.high) && valid(ref.cold) && valid(ref.warm)){
       const type=t>ref.high?'higher':t<ref.low?'lower':ref.high-ref.low<2?null:t>=ref.high-1?'nearHigh':t<=ref.low+1?'nearLow':
         t>=ref.warm?'warm':t<=ref.cold?'cold':null
+      // A remarkable high remains relevant after the air has cooled.
+      const day=windowStats(d,'outTemp',i,(d.times[i]-ref.start)/hour)
+      if(!type && day.high!==null && day.high>ref.high && d.times[day.peak]-d.durations[day.peak]>=ref.start)
+        facts.push({type:'earlierHigh',key:'outTemp',value:day.high,at:day.peak,rank:79})
       if(type)facts.push({type,key:'outTemp',value:type==='warm'?ref.warm:type==='cold'?ref.cold:
         ['higher','nearHigh'].includes(type)?ref.high:ref.low,at:i,rank:['higher','lower'].includes(type)?94:78})
     }
@@ -241,12 +257,19 @@ export function analyze(d:Report,i:number){
     for(const type of ['dryDays','wetDays','hotDays','iceDays'] as const){
       const count=ref[type]
       const key=type==='dryDays'||type==='wetDays'?'rain':'outTemp'
+      if(type==='dryDays' && count && count>=7 && d.order.includes('rain')){
+        const today=windowStats(d,'rain',i,(d.times[i]-ref.start)/hour)
+        if(today.total!==null && today.total>0){
+          facts.push({type:'dryBreak',key,value:count,at:i,rank:88})
+          continue
+        }
+      }
       if(count && d.order.includes(key) && count>=(type==='dryDays'?7:3))
         facts.push({type,key,value:count,at:i,rank:70})
     }
   }
   const event=rain.events.at(-1)
-  if(event && rain.lastWet>=0 && d.times[i]-d.times[event.last]<=3*hour)
+  if(event && !facts.some(f=>f.type==='dryBreak') && rain.lastWet>=0 && d.times[i]-d.times[event.last]<=3*hour)
     facts.push({type:'event',key:'rain',value:event.sum,at:event.last,rank:86})
   else if(!facts.some(f=>f.type==='dryDays') && rain.dry!==null && rain.dry>=24*hour)
     facts.push({type:'dry',key:'rain',value:rain.dry,at:i,rank:68})

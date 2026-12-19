@@ -5,7 +5,7 @@ import {render} from 'preact'
 import {useEffect,useState} from 'preact/hooks'
 import './atlas.css'
 import {ClimateLens} from './climate-lens'
-import {observedMean,type Day} from './climate'
+import {observedMean,standout,type Day} from './climate'
 import {RainCalendar} from './spells'
 
 
@@ -336,6 +336,7 @@ function Atlas(p:Props){
   }
   if(p.climate)return <Climate selection={{year,month,channel:key}} all={all} p={p} open={open}/>
   const days=all[year].filter(d=>!month||mm(d)===month)
+  const highlight=standout(days,key)
   const sensor=p.archive.sensors[key]
   const {fmt,unit}=display(sensor,p)
   const expected=month?size(year,month):countDays(year)
@@ -355,6 +356,12 @@ function Atlas(p:Props){
         {Object.entries(p.archive.sensors).map(([k,s])=><option value={k}>{sensorLabel(s)}</option>)}</select>
       <button onClick={()=>save(p,cols,sensor,key,period)}>JSON · {exportScale(sensor).unit} ↓︎</button></div>
     <Totals s={summarize(days,key)} expected={expected} sensor={sensor} p={p}/>
+    {highlight && <div class="standout">
+      <span>{amount?tr('Wettest day'):tr('Largest daily temperature range')}</span>
+      <strong>{measure(sensor).format(highlight.value,!amount)} {unit}</strong>
+      {!month?<button onClick={()=>setMonth(+highlight.date.slice(5,7))}>{isoDay(highlight.date)} ›</button>:isoDay(highlight.date)}
+      <small>{tr('Complete days only')}</small>
+    </div>}
     <section class="atlasPanel"><h2>{sensorLabel(sensor)} · {month?months[month-1]+' ':''}{year} ({unit})</h2>
       <Columns key={period+key} cols={cols} sensor={sensor} p={p}/>
       <div class="scroll"><table><thead><tr><th>{month?tr("Day"):tr("Month")}</th>{amount?<th>{tr("Observed sum")} ({unit})</th>:<><th>{tr("Low")} ({unit})</th><th>{tr("Weighted mean")}</th><th>{tr("High")}</th></>}<th>{tr("Valid hours")}</th><th>{tr("Complete days")}</th></tr></thead>

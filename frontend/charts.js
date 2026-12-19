@@ -29,8 +29,8 @@ export function compass(dir,trail,gust) {
     ${Array.from({length:36},(_,i)=>`<path ${turn(i*10)} d="M60 17v${i%3?3:7}" stroke="currentColor" opacity=".55"/>`).join('')}
     <text x="60" y="12">N</text><text x="60" y="118">S</text><text x="6" y="64">W</text><text x="114" y="64">${directions()[4]}</text>
     ${trail.filter(finite).map(a=>`<circle ${turn(a)} cx="60" cy="29" r="2" fill="var(--accent)" opacity=".34"/>`).join('')}
-    ${finite(dir)?`<g ${turn(dir)}><path d="M60 20L51 62L60 57L69 62Z" fill="var(--accent)"/><path d="M60 96L53 64L60 60L67 64Z" fill="var(--muted)" opacity=".45"/></g>`:''}
-    ${finite(gust)?`<path ${turn(gust)} d="M54 15H66L60 24Z" fill="var(--gust)" stroke="var(--panel)"/>`:''}
+    ${finite(dir)?`<g data-bearing="${dir}" ${turn(dir)}><path d="M60 20L51 62L60 57L69 62Z" fill="var(--accent)"/><path d="M60 96L53 64L60 60L67 64Z" fill="var(--muted)" opacity=".45"/></g>`:''}
+    ${finite(gust)?`<path data-bearing="${gust}" ${turn(gust)} d="M54 15H66L60 24Z" fill="var(--gust)" stroke="var(--panel)"/>`:''}
     <circle cx="60" cy="60" r="4" fill="var(--ink)"/></svg>`
 }
 

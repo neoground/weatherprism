@@ -298,13 +298,10 @@ dialog form>button:last-child{float:right;min-width:100px}
 .reportStatus,#footerLinks{display:flex;align-items:center;gap:.5em 1.2em;flex-wrap:wrap}
 #refresh{color:var(--accent);font-weight:600;white-space:nowrap}
 #refresh::before{content:'↻ ';font-size:1.15em}
-#credits{position:relative;font-size:inherit}
-#credits summary{margin:0}
-#credits div{position:absolute;right:0;bottom:calc(100% + .65em);width:min(21rem,89vw);padding:1em 1.25em;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #10283820;z-index:3}
-#credits small,#credits a{display:block;margin-top:.4em}
-#credits small:empty{display:none}
+#credits{margin-left:auto;text-align:right;font-size:.95em}
+#credits a{text-underline-offset:.2em}
+#versions:not(:empty){display:block;font-variant-numeric:tabular-nums}
 footer.wrap{justify-content:flex-start}
-#credits{margin-left:auto}
 @media(max-width:800px){.reportStatus{width:100%;justify-content:space-between;font-size:.92em}#status{flex:1}}
 .ephemeris{grid-column:1/-1;min-width:0;border-top:1px solid var(--line);padding-top:var(--gap)}
 .ephemeris h2{margin:0}
@@ -488,3 +485,4 @@ a.lunar{color:inherit;text-decoration:none}
  :root:not([data-motion=Reduced]) #refresh[aria-busy=true]::before{display:inline-block;white-space:normal;margin-right:.22em;animation:checking .95s linear 2}
 }
 @keyframes checking{to{transform:rotate(360deg)}}
+#conditions .value,.instrument .value{display:inline-block}

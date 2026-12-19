@@ -15,7 +15,8 @@ export function publicURL(value){
 
 export function publicCopy(slot,key){
   const read=k=>typeof slot[k]==='string'?slot[k].trim():''
-  return read(key+'_'+document.documentElement.lang)||read(key+'_en')||read(key)
+  const fallback=slot.language && slot.language!=='auto'?read(key+'_'+slot.language):''
+  return read(key+'_'+document.documentElement.lang)||fallback||read(key)||read(key+'_en')
 }
 
 function element(tag,content){

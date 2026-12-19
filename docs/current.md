@@ -135,3 +135,7 @@ Observed identifies the last published interval end. Report generated identifies
 The replay strip uses one position per observation. Gold marks daylight, peach civil twilight and blue night. The main chart shades twilight and night against elapsed station time. Both use the solar elevation at the observation timestamp, with daylight from 0° and twilight from −6° up to 0°. These are sampled bands. For event times use the almanac. Missing positions have no band. Gaps in time remain visible on the chart, while the slider follows available readings.
 
 Hover over the timeline to preview the chart metric without seeking. Inspect the chart for individual readings at a timestamp, including the dashed companion series when enabled. The dot shows the recorded value and can fall away from the weighted centre of a dense trace. Tap or click to select. In archive summaries the marker between the recorded extremes locates the interval-weighted mean. Sums, flat ranges and unavailable means omit this scale.
+
+## Following new reports · 0.29.0
+
+When the latest timestamp advances, changed instrument readings settle into place using the final formatted values. The plot, changed instrument sparklines and changed wind sectors briefly brighten. Direction and gust markers take the shortest arc between valid bearings. No interpolation is written to the data or readouts. Replays, unchanged timestamps, hidden documents and reduced motion skip this treatment. The [scene renderer](scene-authoring.md) handles illustration changes separately.

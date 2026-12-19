@@ -1,4 +1,12 @@
-# Current handoff · 0.28.0
+# Current handoff · 0.29.0
+
+Next is [0.30.0 scenery and performance review](roadmap.md). The documentation consolidation stays scheduled for 0.31.0.
+
+- See [combined observations](conditions.md#combined-observations-and-noteworthy-days--0290), [live updates](current.md#following-new-reports--0290), [station text and links](station-settings.md#header-and-footer) and [finding observations](observation-discovery.md). No schema change or new historical read. On upgrade, check the fallback for translated public text, particularly stations with both English and unsuffixed values. Review preserved skin.conf to opt into {year} and translated destinations.
+- Local [packages](evidence/SHA256SUMS-0.29.0) use SOURCE_DATE_EPOCH 1797687902. The release script passed 45 Python tests, JavaScript checks, WeeWX 5.6.0 SQLite report generation, ZIP installation and removal, timestamps and native payload comparison. Exercised the packaged inventory on a disposable SQLite database with identical bytes before and after. MariaDB instructions are manual.
+- Chromium checks covered public pages, localization, unchanged refreshes, the minute fixture and scene continuity. A synthetic new report exercised the 355° to 5° turn, changed readings, plot, reduced motion and German fallback for missing French station text. A separate timeline seek confirmed the painting fade. Reviewed responsive screenshots at 390, 820 and 1440 pixels. No physical iOS or kiosk checks, native installation, remote tag or deployment this iteration.
+
+# Previous handoff · 0.28.0
 
 See [solar context and inspection](current.md#solar-context-and-inspection--0280) and the [agreed roadmap](roadmap.md). Next is 0.29.0 weather intelligence. Consolidate repository-wide documentation at 0.31.0. No data migration or new configuration is needed.
 

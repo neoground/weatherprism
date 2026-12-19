@@ -1,5 +1,7 @@
 # Configuring a station
 
+Start with [finding available observations](observation-discovery.md) to check your archive, calculated fields and publish list.
+
 The generator reads the merged skin options. Start with [skin.conf](../skin/skin.conf) in a disposable installation. This example replaces its WeatherPrism section. Keep the generator and asset sections. See [deployment](deployment.md) for the tested Linux setup and report activation. See [station settings](station-settings.md) for the option reference and [examples](../examples) for partial overlays.
 
 ```ini

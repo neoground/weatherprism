@@ -4,6 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#163853">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="license" href="./LICENSE.txt">
+<link rel="license" href="./NOTICES.txt">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>WeatherPrism</title>
 <link rel="icon" href="./prism.svg">
@@ -41,10 +43,7 @@
 <footer class="wrap">
 <span id="copyright"></span><span id="footerLinks" hidden></span>
 <a href="./data/current.json">Station data ↗︎</a><button id="install" hidden>Install app</button>
-<details id="credits"><summary>Credits</summary>
-<div><span id="creditsText">Powered by WeatherPrism for WeeWX · Neoground</span>
-<small id="versions"></small><a href="./LICENSE.txt" download="LICENSE.txt">MIT</a> <a href="./NOTICES.txt" download="NOTICES.txt">NOTICES.txt</a></div>
-</details>
+<span id="credits"><span id="creditsText">Powered by <a href="https://neoground.com/projects/weatherprism" rel="noreferrer">WeatherPrism</a> for <a href="https://weewx.com/" rel="noreferrer">WeeWX</a></span><small id="versions"></small></span>
 </footer>
 <dialog aria-labelledby="prefs"><form method="dialog"><button class="close" aria-label="Close preferences">×</button><h2 id="prefs">Preferences</h2><div id="options"></div><button>Done</button></form></dialog>
 <script type="module" src="./app.js"></script>

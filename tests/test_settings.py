@@ -17,6 +17,24 @@ class StationSettings(unittest.TestCase):
     def parse(self, **kw):
         return preferences({**self.base, **kw}, ["outTemp", "rain"])
 
+    def test_public_languages(self):
+        opts = self.parse(language="de", location_de="München", footer_label_1_de="Impressum",
+                          footer_url_1_de="impressum.html", footer_url_1_en="imprint.html")
+        self.assertEqual(opts["footer_url_1_de"], "impressum.html")
+        with self.assertRaises(ValueError):
+            self.parse(footer_label_1="Info", footer_url_1="info.html", footer_url_1_fr="javascript:void(0)")
+
+    def test_inventory(self):
+        import sqlite3
+        from user.weatherprism.inventory import inventory
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE archive(dateTime, outTemp, custom, rain)")
+        db.executemany("INSERT INTO archive VALUES (?,?,?,?)", [
+            (0, 7, 8, 1), (604799, None, 1, None), (604800, 0, 2, None)])
+        self.assertEqual({k:n for k,n,_ in inventory(db)}, {"outTemp":1, "custom":2, "rain":0})
+        self.assertEqual(db.total_changes, 3)
+
     def test_examples(self):
         examples = list(Path("examples").glob("*.conf"))
         self.assertEqual(len(examples), 6)

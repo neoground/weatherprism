@@ -45,3 +45,8 @@ week.splice(3,1)
 assert.equal(recordEntries(week,'rain','week',0).ranked.length,0)
 assert.equal(fieldSeason(week).longest,3)
 assert.equal(fieldSeason([{...a,thermalSeconds:[0,82800,0,0]}]).thermal[1],23)
+
+import {standout} from '../frontend/climate.ts'
+const wetDates=[1,8,19].map((sum,i)=>({date:'2026-01-0'+(i+1),length:86400,values:{rain:{sum,valid:i===2?1800:86400}}}))
+assert.deepEqual(standout(wetDates,'rain'),{date:'2026-01-02',value:8})
+assert.equal(standout(wetDates.slice(1),'rain'),null)
