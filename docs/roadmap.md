@@ -3,8 +3,37 @@
 ## Agreed priorities after 0.26.0
 
 - 0.22.0 delivered the [documentation source index](guide.md), [deployment requirements](deployment.md) and [refreshed measurements](performance.md). 0.23.0 and 0.24.0 refine the existing winter scenery, including cloud transport, the meadow chimney, mixed precipitation and pier reflections. 0.25.0 adds all 27 spring, summer and autumn paintings. 0.26.0 refines the individual paintings and introduces optional [decorative wildlife](scene-authoring.md#decorative-wildlife). Review motion and density on physical station displays.
+- **Next implementation pass:** follow the [public station and release brief](next-iteration.md). Run verified package builds on matching tag pushes and attach the three installers and checksums to an unpublished GitHub draft. Organize installed scenery by scene ID and ship the standalone MIT license in all installers. Ship a useful JavaScript-free station snapshot with data discovery and credible freshness, localized public metadata, and an opt-in Station profile.
+- **Small airfields:** use an existing Davis/WeeWX station as an informational dashboard example, not an aviation reporting mode. Track remote access, all-sky imagery and alerts separately as possible Observatory work.
 - Interface packs now cover English, German, French, Spanish, Portuguese and Italian. Review the localized experience as part of 1.0 polish.
 - Backlog only · further station diagnostics. Retain the current manual and internal Playwright workflow. No additional browser infrastructure, automated historical cleanup or native qualification project. After major publication changes operators should clean and reprovision the webspace. The maintainer reports successful DEB upgrades and RPM use on a test VM.
+
+## Robin’s Retreat scenery roadmap · 0.23.0–0.26.0 baseline
+
+Historical scope for the shipped scenery cycle, retained for follow-up tuning. The next implementation pass does not reopen seasonal asset production. See the [scene authoring guide](scene-authoring.md) and current handoff for what shipped and what still needs device review. A season is complete without optional wildlife.
+
+### 1. Refine the existing scenes and motion
+
+Use Cottage, Meadow, and Lakeside in bare and snowy winter as the reference set. Review each location in daylight, twilight, and night, not just the easiest painting.
+
+- **Masks and vegetation.** Revisit both source and destination masks and their feathering. Keep buildings, shorelines, fine branches, and other fixed silhouettes still. Tune anchored motion for grass, reeds, and branches so foreground and background do not sway together as a single sheet. Check the feeder, smoke, and wet-surface effects against the same edges.
+- **Clouds and lighting.** Refine the existing drift rather than replace it by default. Give near and distant sky layers different motion; avoid obvious repetition, hard mask edges, or unintended movement in treetops and roofs. Check that moving shadows, glow, and precipitation sit naturally over the painting.
+- **Lake and fog.** Refine the lake’s reflection motion, with quiet water in calm weather, coherent wind-driven ripples, and rain rings kept distinct. Do not bend the bank or jetty. Let illustrated fog gather, thin, and flow in banks at different depths rather than just sliding a fixed texture. In calm conditions, slow local density changes can suggest fog without inventing a wind direction. Keep fog tied to possible fog in the existing conditions model; it is not measured visibility.
+- **Ready to proceed when:** calm, breezy, gusty, wet, and foggy examples look coherent in the scenery lab and in both Overview and the expanded scene. Scrubbing back to a reading should reproduce the same scene selection and weather cues. Static and reduced-motion views must remain still and legible. Use the existing [surface](../tests/surfaces.cjs), [lake](../tests/lake.cjs), [Retreat](../tests/retreat.cjs), and [scene-continuity](../tests/scene-continuity.cjs) tests as regression checks.
+
+### 2. Complete spring, summer, and autumn
+
+Add the remaining sets for Cottage, Meadow, and Lakeside: day, twilight, and night for each season (27 variants). Preserve visual continuity across the places, their lighting, and the landmarks that define them. Prepare approved WebP derivatives and keep master artwork separate.
+
+- Wire the appearance keys through the package manifest and existing season, illumination, and replay selection. Map each painting’s sky, vegetation, water, and other anchors where applicable. Apply the same refined base effects as in winter so the new seasons are animated scenes, not still-image swaps.
+- Keep the existing fallbacks for missing or unknown inputs. Check both hemispheres through the station’s season classifier and verify that an old observation selects its own season and lighting, not the visitor’s current season.
+- **Ready to proceed when:** every new variant is selectable in the [scenery lab](scene-authoring.md#interactive-scenery-lab), a configured station chooses it correctly, and the corresponding assets ship in both the standalone preview and installed skin. Verify the asset inventory, on-demand loading, and that off, static, reduced motion, and the existing winter scenes still work.
+
+### 3. Add optional wildlife and ambient details
+
+After the base polish and season sets are complete, add a separate decorative pass. Try sparse butterflies and other insects in spring and summer, fewer in autumn, and occasional fireflies around sheltered summer lakeside vegetation at twilight or night. Winter could have occasional birds visiting the cottage feeder. Small, localized particles are welcome where they belong in the scene, not as a constant overlay.
+
+Gate the details by place, season, lighting, and weather. Keep them sparse, reproducible in the lab, and independently suppressible without changing the base renderer or the weather data. They should never appear to be sightings measured by the station. Respect the current render budget, offscreen suspension, and motion settings. Seasonal artwork and existing weather effects must work without the decorative pass.
 
 ## Historical planning baseline
 

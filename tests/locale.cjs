@@ -20,9 +20,15 @@ async function test(){
     const ys=xy.map(m=>+m[2]),low=Math.min(...ys),span=Math.max(...ys)-low
     return xy.map((m,i)=>[+m[1],(ys[i]-low)/span])
   })
+  const select=(key,value)=>p.selectOption('#pref-'+key,value)
+  assert.match(await p.innerText('.primary'),/56\.4.*°F/)
+  await p.click('#settings')
+  assert.equal(await p.inputValue('#pref-language'),'auto')
+  assert.equal(await p.inputValue('#pref-preset'),'auto')
+  await select('preset','metric')
+  await p.keyboard.press('Escape')
   const initial=await points()
   await p.click('#settings')
-  const select=(key,value)=>p.selectOption('#pref-'+key,value)
   await select('language','de')
   await select('preset','us')
   await p.screenshot({path:'dist/preferences-de.png'})
@@ -77,7 +83,30 @@ async function test(){
   await p.click('#resetPrefs')
   await p.keyboard.press('Escape')
   assert.equal(await p.getAttribute('html','lang'),'en')
+  assert.match(await p.innerText('.primary'),/56\.4.*°F/)
+  await p.click('#settings')
+  await select('preset','aviation')
+  for(const [field,value] of Object.entries({temperature:'°C',speed:'kn',pressure:'hPa',rain:'mm',height:'ft',distance:'nmi'}))
+    assert.equal(await p.inputValue('#pref-'+field),value)
+  await p.keyboard.press('Escape')
+  assert.match(await p.innerText('.wind'),/kn/)
   assert.match(await p.innerText('.primary'),/13\.6.*°C/)
+  await p.reload()
+  await p.waitForSelector('.primary')
+  assert.match(await p.innerText('.wind'),/kn/)
+  await p.click('#settings')
+  assert.equal(await p.inputValue('#pref-preset'),'aviation')
+  await select('region','de-DE')
+  assert.equal(await p.inputValue('#pref-speed'),'kn')
+  await select('pressure','inHg')
+  assert.equal(await p.inputValue('#pref-preset'),'custom')
+  await select('preset','auto')
+  assert.equal(await p.inputValue('#pref-speed'),'km/h')
+  assert.equal(await p.inputValue('#pref-pressure'),'hPa')
+  await select('region','en-US')
+  assert.equal(await p.inputValue('#pref-preset'),'auto')
+  assert.equal(await p.inputValue('#pref-temperature'),'°F')
+  await p.keyboard.press('Escape')
   await p.setViewportSize({width:1440,height:960})
   await p.emulateMedia({colorScheme:'light'})
   await p.click('#settings')
@@ -121,14 +150,15 @@ async function test(){
     await frenchBrowser.goto(pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
     await frenchBrowser.waitForSelector('.primary')
     await frenchBrowser.click('#settings')
-    await frenchBrowser.selectOption('#pref-language','auto')
+    assert.equal(await frenchBrowser.inputValue('#pref-language'),'auto')
+    assert.equal(await frenchBrowser.inputValue('#pref-speed'),'m/s')
     await frenchBrowser.keyboard.press('Escape')
     await checkFrench(frenchBrowser)
   }finally{await frenchBrowser.close()}
-  for(const [code,locale,name,overview,preferences] of [
-    ['es','es-MX','Español','Resumen','Preferencias'],
-    ['pt','pt-BR','Português','Visão geral','Preferências'],
-    ['it','it-CH','Italiano','Panoramica','Preferenze']
+  for(const [code,locale,packLocale,name,overview,preferences] of [
+    ['es','es-MX','es-ES','Español','Resumen','Preferencias'],
+    ['pt','pt-BR','pt-PT','Português','Visão geral','Preferências'],
+    ['it','it-CH','it-IT','Italiano','Panoramica','Preferenze']
   ]){
     const localized=await browser.newPage({locale,viewport:{width:390,height:844}})
     const pageErrors=[]
@@ -138,11 +168,12 @@ async function test(){
       await localized.selectOption('#pref-language',value)
       await localized.keyboard.press('Escape')
     }
-    const checkLanguage=async()=>{
+    const checkLanguage=async regional=>{
       assert.equal(await localized.getAttribute('html','lang'),code)
       assert.equal(await localized.innerText('nav a[href="#overview"]'),overview)
       assert.equal((await localized.innerText('#settings')).trim(),preferences)
-      assert.match(await localized.innerText('.primary'),/\d,\d.*°C/)
+      assert.match(await localized.innerText('.primary'),/°C/)
+      assert.ok((await localized.innerText('.primary')).includes(new Intl.NumberFormat(regional).format(13.6)))
       assert.doesNotMatch(await localized.textContent('#creditsText'),/^Powered by/)
     }
     try{
@@ -150,9 +181,9 @@ async function test(){
       await localized.waitForSelector('.primary')
       assert.equal(await localized.textContent('#pref-language option[value="'+code+'"]'),name)
       await selectLanguage(code)
-      await checkLanguage()
+      await checkLanguage(packLocale)
       await selectLanguage('auto')
-      await checkLanguage()
+      await checkLanguage(locale)
       for(const [page,selector] of [['overview','.primary'],['observations','.rose'],['archive','#archiveKey'],['climate','.heat'],['almanac','.lunar'],['station','table']]){
         await localized.click('nav a[href="#'+page+'"]')
         await localized.waitForSelector(selector)
@@ -161,9 +192,27 @@ async function test(){
       assert.deepEqual(pageErrors,[])
     }finally{await localized.close()}
   }
+  // Real browser country presets, plus ordered language preferences and English fallback.
+  for(const [tags,code,temp,speed,height] of [
+    [['en-GB'],'en','°C','mph','m'],
+    [['de-DE'],'de','°C','km/h','m'],
+    [['ja-JP','es-ES','en-US'],'es','°C','km/h','m'],
+    [['nl-NL'],'en','°C','km/h','m'],
+    [['ja-JP'],'en','°C','m/s','m']
+  ]){
+    const fresh=await browser.newPage({locale:tags[0]})
+    try{
+      await fresh.addInitScript(tags=>Object.defineProperty(navigator,'languages',{get:()=>tags}),tags)
+      await fresh.goto(pathToFileURL(path.resolve('dist/WeatherPrism.html')).href)
+      await fresh.waitForSelector('.primary')
+      assert.equal(await fresh.getAttribute('html','lang'),code)
+      for(const [field,value] of Object.entries({preset:'auto',temperature:temp,speed,height}))
+        assert.equal(await fresh.inputValue('#pref-'+field),value)
+    }finally{await fresh.close()}
+  }
   // The station language must work even before any observations exist.
   const empty={schemaVersion:2,station:'Empty fixture',timeZone:'Europe/Berlin',
-    times:[],durations:[],order:[],sensors:{},series:{},preferences:{language:'de'}}
+    times:[],durations:[],order:[],sensors:{},series:{},preferences:{language:'de',preset:'aviation'}}
   const preview=fs.readFileSync('dist/WeatherPrism.html','utf8')
   const sample=/("data:application\/json;base64,)[A-Za-z0-9+/=]+(")/
   assert.match(preview,sample)
@@ -175,6 +224,8 @@ async function test(){
     await emptyPage.waitForFunction(()=>document.documentElement.lang==='de')
     assert.equal(await emptyPage.textContent('#status'),'Keine veröffentlichten Messwerte vorhanden.')
     await emptyPage.click('#settings')
+    assert.equal(await emptyPage.inputValue('#pref-preset'),'aviation')
+    assert.equal(await emptyPage.inputValue('#pref-height'),'ft')
     await emptyPage.selectOption('#pref-language','it')
     await emptyPage.keyboard.press('Escape')
     assert.equal(await emptyPage.getAttribute('html','lang'),'it')

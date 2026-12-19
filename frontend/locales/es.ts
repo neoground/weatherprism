@@ -357,6 +357,7 @@ export default {
     "us": "Estadounidense",
     "british": "Británico",
     "marine": "Náutico",
+    "aviation": "Aviación",
     "custom": "Personalizado",
     "Temperature": "Temperatura",
     "Wind speed": "Velocidad del viento",

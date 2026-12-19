@@ -5,7 +5,7 @@ import {sceneTimeline} from './scene-timing.ts'
 import {showMedia,publicURL} from './media.js'
 import './media.css'
 import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
-import {t as tr,configure,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
+import {t as tr,configure,resolveLocale,resolveUnits,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
 import {availability,prepare,esc,finite,stats,scale,color,bearing,windLabel} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
 import {showSky} from './sky.tsx'
@@ -24,7 +24,7 @@ const $=s=>document.querySelector(s)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const modes=['none','static','animated']
 const choices={scene_mode:modes,motion:['auto','Reduced'],theme:['auto','light','dark'],density:['experience','compact'],accent:['teal','violet','rose','amber'],
-  language:[...Object.keys(languages),'auto'],region:regions,clock:['24','12','auto'],downloads:['canonical','display'],...units}
+  language:['auto',...Object.keys(languages)],region:regions,clock:['24','12','auto'],downloads:['canonical','display']}
 const prefs={}
 let d,keys,selected,metric,page,scales,playing,compare=false,hours=24,follow=true
 let failed=false
@@ -67,8 +67,12 @@ const labels={scene_mode:'Scenery',language:'Language',region:'Number & date for
   temperature:'Temperature',speed:'Wind speed',pressure:'Pressure',rain:'Precipitation',height:'Height',distance:'Distance',
   motion:'Motion',theme:'Theme',accent:'Accent',density:'Layout',downloads:'Export units'}
 let overrides={}
+const presets=['auto',...Object.keys(profiles)]
 function readOverrides(){
-  try{return JSON.parse(localStorage.getItem(storage))||{}}catch{return {}}
+  try{
+    const value=JSON.parse(localStorage.getItem(storage))
+    return value && typeof value==='object' && !Array.isArray(value)?value:{}
+  }catch{return {}}
 }
 function localizeChrome(){
   for(const [el,key] of staticText)el.textContent=tr(key)
@@ -77,29 +81,28 @@ function localizeChrome(){
 }
 function options(){
   overrides=readOverrides()
-  const station=d.preferences
-  const allowed=Math.max(0,modes.indexOf(station.scene_mode))
-  choices.scene_mode=modes.slice(0,allowed+1)
-  const base=Object.hasOwn(profiles,station.preset)?profiles[station.preset]:profiles.metric
-  const defaults={...station,...base}
-  for(const k of Object.keys(units))if(units[k].includes(station[k]))defaults[k]=station[k]
-  for(const [k,list] of Object.entries(choices)){
-    prefs[k]=[overrides[k],defaults[k],list[0]].find(v=>list.includes(v))
-  }
   apply()
 }
 function apply(){
-  configure(prefs)
+  const station=d.preferences
+  const allowed=Math.max(0,modes.indexOf(station.scene_mode))
+  choices.scene_mode=modes.slice(0,allowed+1)
+  for(const [k,list] of Object.entries(choices)){
+    prefs[k]=[overrides[k],station[k],list[0]].find(v=>list.includes(v))
+  }
+  const resolved=resolveLocale(prefs)
+  const {values,selected:preset}=resolveUnits(station,overrides,resolved.territory)
+  Object.assign(prefs,values)
+  configure(prefs,resolved)
   connection()
   Object.assign(document.documentElement.dataset,{motion:prefs.motion,theme:prefs.theme,accent:prefs.accent,density:prefs.density})
   d=prepare(d)
   scales=Object.fromEntries(keys.map(k=>[k,scale(d.sensors[k],prefs)]))
-  const matched=Object.keys(profiles).find(id=>Object.entries(profiles[id]).every(([k,v])=>v===prefs[k]))
   const field=k=>{
-    const values=k==='preset'?[...Object.keys(profiles),...(!matched?['custom']:[])]:choices[k]
+    const values=k==='preset'?[...presets,...(preset==='custom'?['custom']:[])]:units[k]??choices[k]
     const name=v=>k==='scene_mode'?tr(v[0].toUpperCase()+v.slice(1)):k==='language'&&languages[v]?languages[v].name:k==='region'&&v==='language'?tr('Match language'):
       k==='clock'&&v!=='auto'?tr(v+'-hour'):units[k]?v:tr(v)
-    return pick(tr(labels[k]),'pref-'+k,values.map(v=>[v,name(v)]),k==='preset'?matched||'custom':prefs[k])
+    return pick(tr(labels[k]),'pref-'+k,values.map(v=>[v,name(v)]),k==='preset'?preset:prefs[k])
   }
   $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
@@ -122,10 +125,11 @@ function restoreSelect(id){
 }
 $('#options').onchange=e=>{
   const id=e.target.id,k=id.slice(5),v=e.target.value
-  const update=k==='preset'?profiles[v]:{[k]:v}
-  if(!update)return
-  Object.assign(overrides,update)
-  Object.assign(prefs,update)
+  if(k==='preset'){
+    if(!presets.includes(v))return
+    for(const group of Object.keys(units))delete overrides[group]
+  }
+  overrides[k]=v
   try{localStorage.setItem(storage,JSON.stringify(overrides))}catch{}
   apply()
   render()
@@ -800,7 +804,10 @@ async function load(retried=false){
   }
 }
 const startupLanguage=readOverrides().language
-if(choices.language.includes(startupLanguage))configure({...profiles.metric,language:startupLanguage,region:'language',clock:'24'})
+configure({...profiles.metric,language:choices.language.includes(startupLanguage)?startupLanguage:'auto',region:'language',clock:'24'})
+window.addEventListener('languagechange',()=>{
+  if(d){apply();if(keys.length && d.times.length)render()}
+})
 localizeChrome()
 $('#status').textContent=tr('Reading station report…')
 $('#settings').onclick=()=>{stop();$('dialog').showModal()}

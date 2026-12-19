@@ -51,6 +51,13 @@ class StationSettings(unittest.TestCase):
                 self.assertEqual(p["language"], language)
                 self.assertEqual(p["region"], region)
 
+    def test_auto_and_aviation_presets(self):
+        defaults = ConfigObj("skin/skin.conf", encoding="utf-8")["WeatherPrism"]
+        self.assertEqual(defaults["language"], "auto")
+        self.assertEqual(defaults["preset"], "auto")
+        self.assertEqual(self.parse(language="auto", preset="auto")["preset"], "auto")
+        self.assertEqual(self.parse(preset="aviation")["preset"], "aviation")
+
     def test_invalid(self):
         for path, opts in [
             ("time_zone", dict(time_zone="Invalid/Zone")),

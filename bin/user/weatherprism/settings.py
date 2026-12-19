@@ -10,7 +10,7 @@ CHOICES = {
     "theme": "auto light dark", "accent": "teal violet rose amber",
     "density": "experience compact", "clock": "12 24 auto",
     "region": "language browser en-GB en-US de-DE de-AT de-CH fr-FR es-ES es-MX pt-PT pt-BR it-IT nl-NL",
-    "preset": "metric european us british marine", "downloads": "display canonical",
+    "preset": "auto metric european us british marine aviation", "downloads": "display canonical",
     "temperature": "°C °F K", "speed": "m/s km/h mph kn", "rain": "mm in",
     "pressure": "hPa mbar kPa inHg mmHg", "height": "m ft", "distance": "km mi nmi",
     "hemisphere": "unknown north south", "climate_profile": "neutral temperate tropical arid",
@@ -134,7 +134,7 @@ def preferences(options, fields):
     for key in ("copyright", "description", "owner", "location", "language", "scene_package"):
         if key in options:
             result[key] = text(options[key], key)
-    if not re.fullmatch("auto|[a-z]{2,3}", result.get("language", "en")):
+    if not re.fullmatch("auto|[a-z]{2,3}", result.get("language", "auto")):
         invalid("language", "use auto or a two or three letter language code")
     if not re.fullmatch("[a-z0-9-]+", result.get("scene_package", "robins-retreat")):
         invalid("scene_package", "use a local package ID")

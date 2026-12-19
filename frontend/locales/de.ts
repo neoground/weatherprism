@@ -359,6 +359,7 @@ export default {
   "us": "USA",
   "british": "Großbritannien",
   "marine": "Seefahrt",
+  "aviation": "Luftfahrt",
   "custom": "Individuell",
   "Temperature": "Temperatur",
   "Wind speed": "Windgeschwindigkeit",

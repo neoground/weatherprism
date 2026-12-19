@@ -1,5 +1,11 @@
 # Current handoff · 0.26.0
 
+## Next implementation pass
+
+Start with the [public station and release brief](next-iteration.md). It covers tag-triggered **drafts only**, per-scene installer folders and a standalone MIT license, generated no-JS HTML and metadata, English fallback for localized operator copy, and an optional Station profile. Preserve the local Aviation and Auto defaults work if it is still uncommitted. Treat the airfield example as informational and leave Observatory follow-on work outside the skin. The sections below record shipped work and verification, not the status of the new brief.
+
+## Shipped in 0.26.0
+
 Reviewed all 45 masks and rendered variants. Adjusted open water near reeds and lily pads, canopy limits, puddles, lights and seasonal anchors. [Decorative wildlife](scene-authoring.md#decorative-wildlife) is on by default for animated scenes. Use Flower visitors, Fireflies and Feeder visit in the lab. Set scene_wildlife to false in the skin to omit them. No new asset requests or archive changes. Local review sheets are dist/season-review.jpg and dist/wildlife-review.jpg. [Package checksums](evidence/SHA256SUMS-0.26.0) use SOURCE_DATE_EPOCH=1797548010.
 
 Verified 38 Python tests, Node checks, TypeScript/Vite, WeeWX 5.6.0 SQLite publication, ZIP lifecycle, native payload parity and timestamps. All 17 existing Chromium suites passed across individual runs. The browser test now checks the persistent canvas across painting swaps and the current zero-wind and ice wording. Use the virtualenv for sky-notes and dist/audit/node_modules for axe. Checked the wildlife switch both ways with simulated readings in a 390 px overview. Automated accessibility checks left contrast for manual review.

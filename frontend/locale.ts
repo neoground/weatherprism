@@ -4,14 +4,15 @@ type Settings = Record<string,string>
 type Sensor = {unit:string;kind?:string;digits:number;label?:string}
 type Catalog = {name:string;locale:string;messages:Settings;directions:string[]}
 export const languages:Record<string,Catalog>={
-  en:{name:'English',locale:'en-GB',messages:{},directions:'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')},de
+  en:{name:'English',locale:'en-GB',messages:{auto:'Automatic',aviation:'Aviation'},directions:'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')},de
 }
 export const profiles:Record<string,Settings>={
   metric:{temperature:'°C',speed:'m/s',pressure:'hPa',rain:'mm',height:'m',distance:'km'},
   european:{temperature:'°C',speed:'km/h',pressure:'hPa',rain:'mm',height:'m',distance:'km'},
   us:{temperature:'°F',speed:'mph',pressure:'inHg',rain:'in',height:'ft',distance:'mi'},
   british:{temperature:'°C',speed:'mph',pressure:'hPa',rain:'mm',height:'m',distance:'mi'},
-  marine:{temperature:'°C',speed:'kn',pressure:'hPa',rain:'mm',height:'m',distance:'nmi'}
+  marine:{temperature:'°C',speed:'kn',pressure:'hPa',rain:'mm',height:'m',distance:'nmi'},
+  aviation:{temperature:'°C',speed:'kn',pressure:'hPa',rain:'mm',height:'ft',distance:'nmi'}
 }
 // Canonical input × factor + offset. Precision overrides are display-only.
 type Rule=[factor:number,offset?:number,digits?:number]
@@ -38,11 +39,48 @@ export const t=(key:string,args:Record<string,string|number>={})=>{
   const text=Object.hasOwn(active.messages,key)?active.messages[key]:key.split('::').at(-1)!
   return text.replace(/\{(\w+)\}/g,(token,k)=>Object.hasOwn(args,k)?String(args[k]):token)
 }
-export function configure(prefs:Settings){
-  const browser=globalThis.navigator?.language||'en-GB'
-  const code=prefs.language==='auto'?browser.split('-')[0]:prefs.language
-  active=Object.hasOwn(languages,code)?languages[code]:languages.en
-  region=prefs.region==='browser'?browser:regions.includes(prefs.region)&&prefs.region!=='language'?prefs.region:active.locale
+function locale(tag:string|undefined){
+  if(!tag)return
+  try{return new Intl.Locale(tag)}catch{return}
+}
+export function resolveLocale(prefs:Settings,browser=globalThis.navigator){
+  const tags=[...(browser?.languages??[]),browser?.language].map(locale).filter(l=>l!==undefined)
+  const automatic=!prefs.language || prefs.language==='auto'
+  const match=automatic?tags.find(l=>Object.hasOwn(languages,l.language)):undefined
+  const code=(automatic?match?.language:prefs.language)??'en'
+  const catalog=Object.hasOwn(languages,code)?languages[code]:languages.en
+  const primary=tags[0]
+  const explicit=regions.includes(prefs.region)&&!['language','browser'].includes(prefs.region)
+  const regional=explicit?locale(prefs.region):prefs.region==='browser'?primary:automatic?match??primary:locale(catalog.locale)
+  // Prefer a real browser region over the catalogue's default (e.g. fr-CA, not fr-FR).
+  const resolved=regional?.region?regional:regional&&Object.hasOwn(languages,regional.language)
+    ?locale(languages[regional.language].locale):regional
+  return {catalog,region:resolved?.baseName??catalog.locale,territory:resolved?.region}
+}
+const europeanRegions=new Set('AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GI GR HR HU IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM TR UA VA XK'.split(' '))
+export function regionalPreset(territory?:string){
+  if(territory==='GB')return 'british'
+  if(territory==='US')return 'us'
+  return territory&&europeanRegions.has(territory)?'european':'metric'
+}
+export function resolveUnits(station:Settings,overrides:Settings,territory?:string){
+  const valid=(id:string)=>id==='auto'||Object.hasOwn(profiles,id)
+  const visitorPreset=valid(overrides.preset)
+  const preset=visitorPreset?overrides.preset:valid(station.preset)?station.preset:'auto'
+  const base=profiles[preset==='auto'?regionalPreset(territory):preset]
+  const values=Object.fromEntries(Object.keys(units).map(k=>[k,
+    [overrides[k],visitorPreset?undefined:station[k],base[k]].find(v=>v!==undefined&&units[k].includes(v))!]))
+  const matches=(profile:Settings)=>Object.keys(units).every(k=>profile[k]===values[k])
+  const overridesAll=Object.keys(units).every(k=>units[k].includes(overrides[k]))
+  const fieldOverrides=Object.keys(units).some(k=>units[k].includes(overrides[k])||(!visitorPreset&&units[k].includes(station[k])))
+  // Older versions saved presets as six independent values. Do not treat them as Auto.
+  const legacyPreset=overridesAll&&!visitorPreset?Object.keys(profiles).find(id=>matches(profiles[id])):undefined
+  const selected=legacyPreset??(matches(base)&&(preset!=='auto'||!fieldOverrides)?preset:'custom')
+  return {values,selected}
+}
+export function configure(prefs:Settings,resolved=resolveLocale(prefs)){
+  active=resolved.catalog
+  region=resolved.region
   clock=prefs.clock
   settings=prefs
   numbers.clear()

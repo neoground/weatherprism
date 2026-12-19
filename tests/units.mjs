@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import ts from 'typescript'
-import {configure,measure,num,t,sensorLabel,profiles,units,languages,exportScale,date,threshold} from '../frontend/locale.ts'
+import {configure,measure,num,t,sensorLabel,profiles,units,languages,exportScale,date,threshold,resolveLocale,resolveUnits,regionalPreset} from '../frontend/locale.ts'
 import {bearing} from '../frontend/weather.js'
 
 const check=(actual,expected,tol=1e-8)=>assert.ok(Math.abs(actual-expected)<tol,actual+' vs '+expected)
@@ -13,6 +13,31 @@ const rain=input('amount','mm',2)
 for(const profile of Object.values(profiles)){
   for(const key of Object.keys(units)) assert.ok(units[key].includes(profile[key]))
 }
+const browser=(...languages)=>({languages,language:languages[0]})
+const detect=(tags,language='auto',region='language')=>resolveLocale({language,region},browser(...tags))
+assert.equal(detect(['ja-JP','de-CH','en-US']).catalog,languages.de)
+assert.equal(detect(['ja-JP','de-CH','en-US']).region,'de-CH')
+assert.equal(detect(['ja-JP','de-CH'],'auto','browser').territory,'JP')
+assert.equal(detect(['ja-JP']).catalog,languages.en)
+assert.equal(detect(['ja-JP']).region,'ja-JP')
+assert.equal(detect(['not_a_locale']).region,'en-GB')
+assert.equal(detect([]).territory,undefined)
+assert.equal(resolveLocale({language:'auto'},{language:'de-AT'}).region,'de-AT')
+assert.equal(detect(['en-US'],'de').territory,'DE')
+assert.equal(detect(['de-DE'],'de','en-US').territory,'US')
+for(const [territory,preset] of [['DE','european'],['US','us'],['GB','british'],['CA','metric'],[undefined,'metric']]){
+  assert.equal(regionalPreset(territory),preset)
+  assert.deepEqual(resolveUnits({}, {}, territory),{selected:'auto',values:profiles[preset]})
+}
+assert.deepEqual(resolveUnits({preset:'aviation'},{},'US'),{selected:'aviation',values:profiles.aviation})
+assert.deepEqual(resolveUnits({preset:'us',pressure:'inHg'},{preset:'auto'},'DE'),{selected:'auto',values:profiles.european})
+assert.deepEqual(resolveUnits({}, {...profiles.us},'DE'),{selected:'us',values:profiles.us})
+assert.deepEqual(resolveUnits({}, {speed:'kn'}, 'US'),{selected:'custom',values:{...profiles.us,speed:'kn'}})
+assert.equal(resolveUnits({speed:'km/h'},{},'DE').selected,'custom')
+assert.equal(resolveUnits({speed:'m/s'},{speed:'kn'},'DE').values.speed,'kn')
+check(measure(speed,profiles.aviation).convert(1852/3600),1)
+check(measure(input('height','m'),profiles.aviation).convert(.3048),1)
+check(measure(input('distance','km'),profiles.aviation).convert(1.852),1)
 configure({language:'de',region:'language',clock:'24',...profiles.us})
 assert.equal(num(12345.6,2),'12.345,60')
 assert.equal(num(-0.004,2),'0,00')

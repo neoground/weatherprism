@@ -13,11 +13,12 @@ Set defaults inside the existing [WeatherPrism] section of skin.conf. In weewx.c
     downloads = canonical
 ```
 
-These settings do not change the station timezone, archive, sensor publication list or skin identity. Keep the existing public_name, time_zone and publish entries. The shipping defaults are en, language, 24, metric and canonical. Available interface languages are English (`en`), German (`de`), French (`fr`), Spanish (`es`), Portuguese (`pt`) and Italian (`it`). Set `language` in the station configuration or select a language in Preferences. For a multilingual station set language = auto and region = browser. The browser's primary language selects a supported pack with English fallback. The clock setting is 12, 24 or auto. The auto clock follows the selected region.
+These settings do not change the station timezone, archive, sensor publication list or skin identity. Keep the existing public_name, time_zone and publish entries. The shipping defaults are `language = auto`, `region = language`, `clock = 24`, `preset = auto` and `downloads = canonical`.
 
-- region = language uses the pack's locale, en-GB, de-DE, fr-FR, es-ES, pt-PT or it-IT. The browser option uses its regional conventions even if that UI language is unavailable. Specific choices include en-US, en-GB, de-DE, de-AT, de-CH, fr-FR, es-ES, es-MX, pt-PT, pt-BR, it-IT and nl-NL. Region changes number and date formatting, not the interface language.
-- An explicit unit overrides the station preset. Visitor changes take precedence by individual field. Choosing a preset changes all six groups at once. The UI shows a custom combination when no preset matches. Restore station defaults removes the path-specific browser overrides including appearance. Settings apply to this browser and publication path.
-- Selecting German does not switch a US station to Celsius. For English text with Swiss formatting and knots use language = en, region = de-CH and preset = marine.
+- **Language:** Auto checks the browser's preferred languages in order, generally inherited from the operating system. The first supported language wins; otherwise the interface is English. The bundled languages are English (`en`), German (`de`), French (`fr`), Spanish (`es`), Portuguese (`pt`) and Italian (`it`).
+- **Number & date format:** `region = language` uses the matched browser locale with Auto language (e.g. `fr-CA`, not `fr-FR`), or the selected pack's default locale with a manual language. If none of the preferred languages is supported, it still uses the primary browser locale for formatting. `region = browser` always uses that primary locale. An explicit format such as `de-CH` takes precedence. Set `clock = auto` to follow the region's 12/24-hour convention.
+- **Units:** `preset = auto` uses the effective region. The US gets US units, the UK gets British units, other European regions get the European preset, and all other or unknown regions get Metric. Region has no effect on a fixed preset.
+- Station operators can override individual units. Visitors can override any unit or select a preset to replace all six together. Selecting Auto reapplies the regional defaults; Restore station defaults also clears other browser preferences for this publication path. Existing explicit station and visitor choices are preserved on upgrade.
 
 | preset | temperature | speed | pressure | rain | height | distance |
 |---|---|---|---|---|---|---|
@@ -26,6 +27,9 @@ These settings do not change the station timezone, archive, sensor publication l
 | us | °F | mph | inHg | in | ft | mi |
 | british | °C | mph | hPa | mm | m | mi |
 | marine | °C | kn | hPa | mm | m | nmi |
+| aviation | °C | kn | hPa | mm | ft | nmi |
+
+Aviation is a display preset only. It does not publish METARs or turn station pressure readings into an altimeter setting. Use the individual pressure setting to select inHg if preferred. Do not use WeatherPrism for flight planning or operational decisions.
 
 Additional temperature and pressure choices include K, mbar, kPa and mmHg. To change only the pressure display add `pressure = kPa`. Select `rain = in` for amounts, depth and hourly rates. Heights and distances use distinct groups. Cloud base is a height and lightning distance is a distance. An option is visible even if the corresponding sensor is not published.
 
@@ -88,4 +92,4 @@ Add one property to profiles in frontend/locale.ts, using exactly the six group 
 research: {temperature:'K', speed:'m/s', pressure:'kPa', rain:'mm', height:'m', distance:'km'}
 ```
 
-Add the preset name to the translation catalogues. The preference list and station preset resolver read the same registry. Rebuild and select preset = research. No Python change is needed for a new combination of existing groups. For a new physical dimension also declare the canonical kind and symbol in groups, conversion rules, settings label and station allowlist, and test its conversions and exports. A scalar that happens to carry a familiar unit stays untouched.
+Add the preset name to the translation catalogues. The preference list reads the frontend registry. Also add the preset to the station `preset` allowlist in `bin/user/weatherprism/settings.py`, then rebuild and select `preset = research`. For a new physical dimension also declare the canonical kind and symbol in groups, conversion rules, settings label and station allowlist, and test its conversions and exports. A scalar that happens to carry a familiar unit stays untouched.
