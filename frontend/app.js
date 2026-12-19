@@ -898,6 +898,7 @@ async function load(retried=false){
 }
 const startupLanguage=readOverrides().language
 configure({...profiles.metric,language:choices.language.includes(startupLanguage)?startupLanguage:'auto',region:'language',clock:'24'})
+document.getElementById("startup").textContent="WeatherPrism · "+tr("Reading station report…")
 window.addEventListener('languagechange',()=>{
   if(d){apply();if(keys.length && d.times.length)render()}
 })

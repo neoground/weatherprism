@@ -1,10 +1,10 @@
 # Static data API · schema 3
 
-The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete [schema 2 document](schema-2.md). Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
+The modular site now publishes **data/current.json** as a schema 3 manifest. The standalone synthetic review file still embeds the complete schema 2 document with times, durations, series and optional sky data inline. Measurement definitions, station-local aggregation and interval semantics are unchanged. Upgrade the frontend and data generator together. A v2 client cannot consume a v3 manifest.
 
 The additive preferences fields in [station settings](station-settings.md) control presentation and media. Schema 3 is unchanged. Consumers should ignore unknown options. Published media URLs are public. The PWA omits media and logo from its saved station snapshot.
 
-Historical day objects can carry wind, sunSeconds and sunValid as documented in [climate inputs](climate.md). These are additive fields. No additional raw historical readings are published. Upgrading from before 0.20.0 triggers a historical rebuild. The aggregate identity remains at revision 3 through 0.22.0.
+Historical day objects can carry wind, sunSeconds and sunValid as documented in [climate inputs](climate.md). These are additive fields. No additional raw historical readings are published. Upgrading from before 0.20.0 triggers a historical rebuild. The aggregate identity remains at revision 3 for this release.
 
 ## Reader contract
 
@@ -90,13 +90,13 @@ Body angles use degrees. The a_ra/a_dec, g_ra/g_dec and ra/dec pairs are astrome
 
 Extended PyEphem body entries can include arc, an array of [seconds relative to report time, apparent altitude in degrees] pairs spanning ±24 hours in half-hour steps with event instants included. This latest-report graph supplements the event table. Older files may omit the array. Optional technical series follow the same public times and missing-value contract as other channels.
 
-## Browser recovery in 0.13.0
+## Browser recovery
 
 Live pages coalesce focus, visibility restoration, back-forward cache restoration and preferences closure for 200 ms. Reconnection and manual refresh request data directly. One manifest assembly runs at a time with a 15-second deadline. A failed online load, including fallback to saved observations, schedules one fresh attempt after 1.5 seconds. Normal polling continues. No live update may replace a pinned selection. Moving the slider to its right endpoint resumes Latest and releasing it requests a refresh. Explicit replay links, chart selections and playback stay pinned even at the last sample.
 
 Archive and Climate share in-flight requests by file hash. Each year download has a 20-second deadline. On failure while online the browser retries once after 800 ms bypassing its HTTP cache. Both attempts check the year and verify SHA-256 where Web Crypto is available. Persistent failures expose Retry. If the file consistently returns 404, check the exact year filename in current.json against the published directory and any cache or mirror. Reload the current manifest after correcting the publication.
 
-## 0.18.0 astronomical observations
+## Astronomical observations
 
 With almanac enabled, skyEvents starts at the first station midnight in replay. Solar events can include season, e.g. `{"kind":"solstice","time":1797886200,"season":"winter"}`. The generator derives the astronomical season from latitude sign and event month, reversing the hemisphere south of the equator. At latitude zero it omits the label. This is independent of the climate profile and does not describe local weather. Countdowns compare station calendar dates, avoiding DST errors. Up to two highlighted events cover the next seven dates and today. A quarter phase is included today or as a fallback.
 
@@ -108,7 +108,7 @@ Each solarDays record can carry an observing array. Examples are `{"planet":"Jup
 
 Run `python -m unittest discover -s tests -p test_sky.py` and `node tests/sky-notes.cjs` with the project environment active after building.
 
-## 0.19.0 · Daylight, observing and historical context
+## Daylight, observing and historical context
 
 The optional skyCalendar array (standalone sky.calendar) holds the station years touched by replay. Each object has year, lengths and events. Daylight lengths are seconds from PyEphem geometric solar-centre crossings at −50 arcminutes, indexed from seven days before January 1 for the prior-week comparison. Leap years have 373 entries, ordinary years 372. Polar always-up and never-up days use 86400 and 0. An unmatched crossing may be null. Changes compare local dates, independent of the selected weather interval. Each event supplies kind and UTC time for principal lunar phases and seasonal transitions. Calendar inputs are cached in-process. The annual chart can be explored independently. Selecting the station day resets its cursor.
 
@@ -116,26 +116,26 @@ The optional observing samples now also include a pair of bodies and separation 
 
 Optional briefHistory entries apply to archive end timestamps in (start, stop]. They contain only compact comparisons derived from public daily files. Keys include low, high, cold, warm and samples for prior same-month temperatures, rainMax in mm for the preceding 90 days and wetDays, dryDays, iceDays and hotDays when available. See [conditions](conditions.md) for thresholds. Prior year files are cached as compact tuples by content hash on the report host. Opening Overview does not fetch archive years.
 
-## 0.20.0 daily summary additions
+## Daily summary additions
 
 Optional four-element arrays store interval seconds after unit conversion and validity filtering. For outTemp, thermalSeconds partitions °C into below 0, 0 through 7.2 inclusive, above 7.2 to below 30, and at least 30. For rainRate, rateSeconds partitions mm/h into zero, positive below 2.5, 2.5 to below 10, and at least 10. Missing arrays indicate unavailable duration data. Example thermalSeconds [3600,7200,75600,0] represents one frost hour and two chill hours on a 24-hour day.
 
 Aggregate identity revision 3 forces one full historical read on upgrade. Allow extra time for the first report. Existing WeeWX rows remain untouched.
 
-## Public HTML and optional copy · 0.27.0
+## Public HTML and optional copy
 
-The schema stays at 3. See [station settings](station-settings.md#public-page-and-optional-station-profile--0270) for the additive public preferences. Explicit localized display names do not change the station identifier. Disabled profile fields are omitted. Links, timestamps, sensor IDs, units and zone identifiers have a single language-independent value.
+The schema stays at 3. See [station settings](station-settings.md#public-page-and-optional-station-profile) for the additive public preferences. Explicit localized display names do not change the station identifier. Disabled profile fields are omitted. Links, timestamps, sensor IDs, units and zone identifiers have a single language-independent value.
 
 The installed index.html is a template. The report generator prepares an English summary from the final filtered recent view, publishes chunks and current.json, then atomically replaces the public index. It excludes index matches from subsequent WeeWX CopyGenerator lists, including older copy_once and copy_always entries. Retain the supplied generator order. LICENSE.txt, API.txt and NOTICES.txt are available relative to the public root. The API link and JSON alternate link allow discovery without running scripts.
 
 Observed identifies the last published interval end. Report generated identifies generatedAt. At generation, an observation older than stale_intervals times its duration is explicitly marked stale. Both absolute timestamps remain visible so readers can judge age after reporting stops. A static document cannot advance a status clock. The snapshot shows only available temperature, humidity, wind speed and sea-level pressure in canonical units. It is replaced after app startup succeeds. Offline navigation may show a cached shell or saved observations. Revalidate HTML and do not cache it as immutable.
 
-## Solar context and inspection · 0.28.0
+## Solar context and inspection
 
 The replay strip uses one position per observation. Gold marks daylight, peach civil twilight and blue night. The main chart shades twilight and night against elapsed station time. Both use the solar elevation at the observation timestamp, with daylight from 0° and twilight from −6° up to 0°. These are sampled bands. For event times use the almanac. Missing positions have no band. Gaps in time remain visible on the chart, while the slider follows available readings.
 
 Hover over the timeline to preview the chart metric without seeking. Inspect the chart for individual readings at a timestamp, including the dashed companion series when enabled. The dot shows the recorded value and can fall away from the weighted centre of a dense trace. Tap or click to select. In archive summaries the marker between the recorded extremes locates the interval-weighted mean. Sums, flat ranges and unavailable means omit this scale.
 
-## Following new reports · 0.29.0
+## Following new reports
 
 When the latest timestamp advances, changed instrument readings settle into place using the final formatted values. The plot, changed instrument sparklines and changed wind sectors briefly brighten. Direction and gust markers take the shortest arc between valid bearings. No interpolation is written to the data or readouts. Replays, unchanged timestamps, hidden documents and reduced motion skip this treatment. The [scene renderer](scene-authoring.md) handles illustration changes separately.

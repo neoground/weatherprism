@@ -28,7 +28,6 @@ Trace `canopy` from left to right in design coordinates. It limits cloud samplin
 
 Spring Lakeside changes pier geometry between lights. Check each water outline against the deck, gaps and submerged post reflections. Keep the summer lily pads outside the wave mask. Use Gust fronts to review reed tips and tree edges, then Still water to compare fixed landmarks.
 
-For the next implementation cycle, see the [scenery roadmap](roadmap.md#robins-retreat-scenery-roadmap): base refinement, remaining season sets, then optional wildlife and ambient details. This guide describes the current renderer.
 
 At the selected scene time, positive `snowDepth` selects snow cover. Zero keeps bare ground even during snowfall. With depth unavailable, positive `snowAmount` (from `snow`), positive `snowRate` or the shared precipitation estimate `snow possible` selects snow cover. In replay the fallback can retain evidence for up to 24 hours within contiguous observations. A zero depth, a gap, 5 °C or warmer, or four accumulated positive degree-hours ends the memory. Missing temperatures limit lookback. This is a visual heuristic only. Cold alone does not trigger it. The lab works with a single observation.
 

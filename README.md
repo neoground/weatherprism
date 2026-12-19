@@ -112,7 +112,7 @@ python -m unittest discover -s tests -v
 
 For browser checks and package verification, see the [maintainer handoff](docs/handoff.md) and [package workflow](.github/workflows/packages.yml). When [reporting an issue](https://github.com/neoground/weatherprism/issues), include your WeatherPrism and WeeWX versions, installation method, and a redacted reproducer. Keep private configuration and archives out of public reports.
 
-**For contributors and coding agents:** Read [`AGENTS.md`](AGENTS.md) and the [product and engineering specs](spec/) before changing implementation. Use the [current handoff](docs/handoff.md) and the top of the [roadmap](docs/roadmap.md) to understand the live baseline and priorities. [`START.md`](START.md) and the [founding notes](docs/founding-readme.md) record the original brief, not an instruction to start over. Check the code and tests against historical notes, and use disposable fixtures for installation and data tests.
+**For contributors and coding agents:** Read [`AGENTS.md`](AGENTS.md) and the [product and engineering specs](spec/) before changing implementation. Use the [current handoff](docs/handoff.md) and the top of the [roadmap](docs/roadmap.md) to understand the live baseline and priorities. Use disposable fixtures for installation and data checks.
 
 ## License and scope
 

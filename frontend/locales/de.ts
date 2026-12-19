@@ -5,7 +5,7 @@ export default {
   "Cooler and windier": "Kühler und windiger",
   "Cooler and more humid": "Kühler und feuchter",
   "Rain after a dry spell": "Regen nach Trockenphase",
-  "Earlier high above past monthly highs": "Vorhin wärmer als in früheren Vergleichsmonaten",
+  "Earlier high above past monthly highs": "Früheres Tageshoch über bisherigem Monatsrekord",
   "Largest daily temperature range": "Größte Tagesschwankung der Temperatur",
   "The garden’s long wait is over.": "Das lange Warten im Garten hat ein Ende.",
   "The dust finally gets a rinse.": "Endlich wird der Staub abgewaschen.",

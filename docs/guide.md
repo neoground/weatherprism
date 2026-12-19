@@ -1,4 +1,4 @@
-# WeatherPrism documentation source · 0.30.0
+# WeatherPrism documentation source · 0.31.0
 
 This is the reading order for the station manual and developer reference. Use the linked chapters for the current release. Keep versioned measurements with their fixtures and dates.
 
@@ -22,8 +22,8 @@ The writer publishes immutable recent blocks and year files before replacing the
 
 The browser joins recent columns, selects a station timestamp and computes weather signals locally. Archive loads individual years. Climate uses daily summaries across years. A service worker and a saved recent snapshot provide limited offline access. Scene artwork, astronomy, telemetry and third-party media are optional. The application requires no hosted data service.
 
-## Rules for downstream documentation
+## Reference files
 
-- Treat the README as an introduction and this table as the chapter selection. Use the current sections of the package and performance chapters. Preserve older tests as dated evidence only. Keep the founding notes, decisions log, roadmap, handoff, historical iterations and schema 1 and 2 out of current installation instructions.
-- Resolve relative links against the source file. Carry the [report example](../packaging/report.conf), [shipping defaults](../skin/skin.conf) and [partial overlays](../examples/) with their correct nesting. Regenerate the sensor table from the same commit as the docs. Use synthetic fixtures for screenshots and API examples.
-- Check settings against [validation](../bin/user/weatherprism/settings.py), units against [the registry](../bin/user/weatherprism/registry.py) and wire examples against the modular preview. Preserve the distinctions between operator choices, visitor overrides and data actually published. Distinguish application versions from schema numbers.
+Use the [report example](../packaging/report.conf), [shipping defaults](../skin/skin.conf) and [partial overlays](../examples/) for the correct section nesting. The [validator](../bin/user/weatherprism/settings.py) defines accepted settings. The [registry](../bin/user/weatherprism/registry.py) supplies observation definitions. Run `python scripts/sensor_reference.py` after changing the registry.
+
+For migration from another skin, keep the existing WeeWX binding and create a separate report and output directory. Transfer the station identity, time zone and publication list explicitly. Compare timestamps and units before switching the public URL. Retain the previous report directory for rollback. See [deployment](deployment.md) for upgrades.

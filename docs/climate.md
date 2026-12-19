@@ -26,19 +26,19 @@ When windSpeed and windDir are both requested and published, wind is an array of
 
 The archive identity changes once on upgrade. Plan for a full rebuild and review storage and publication transfer. No provider, external climate service or client-side raw multiyear feed is required.
 
-## Sharing a selection · 0.10.0a3
+## Sharing a selection
 
 Archive and Climate use hash routes under the current site directory. For example, append `#archive?period=2026-03&sensor=rain` for March 2026 precipitation or `#climate?period=2024-04&sensor=outTemp` for the preview outage. Use four digits for a year and two for a month. Omitting the sensor uses the station default archive selection. The browser history follows year, month and observation changes. Invalid years, months or unknown observation IDs offer a return to the latest year. Valid periods with missing data retain their gaps.
 
 Reset explorer restores the latest year, year-to-date window, default channel and degree-day bases. It cannot supply missing comparison data. Base overrides, theme and units are local to the visitor and excluded from shared links. The lightweight recent archive without historical year files does not use this route contract.
 
-## Descriptive coverage in 0.12.0
+## Descriptive coverage
 
 Year bars default to calendar years. Completed years span 365 or 366 days. The current year ends at the indicated cutoff. Matching that cutoff across years can give different day counts around leap years. Recorded extrema describe available readings, so gaps can hide a more extreme event.
 
 The monthly temperature grid, annual curve and year bars accept duration-weighted descriptive means with at least 75% valid time in the displayed window. An asterisk flags partial results. The denominator for coverage includes 24 hours per absent date and actual civil lengths for known dates. Boundary-crossing summaries are excluded. The mean divides by valid time only. This display threshold is a project choice and cannot correct seasonal or time-of-day sampling bias. Reference comparisons and rainfall totals still require complete coverage. Faint marks on the rain calendar distinguish gaps from measured zero.
 
-## Archive recovery and descriptive grids in 0.17.3
+## Archive recovery and descriptive grids
 
 A paused replay can retain a year filename that publication has retired. After the ordinary file retry fails, fetch current.json without cache. Accept a changed year index only for the same station, zone and archive sensor configuration. Keep the recent timeline and selection. Load the new content-addressed year with the usual integrity checks. An unchanged index or incompatible publication still reports failure. Reproduce with `node tests/replay-archive.cjs`.
 
@@ -46,7 +46,7 @@ The climate year bars and monthly grid start with the latest year. Select observ
 
 Accumulated rainfall adds observed amounts without extrapolation. Break the line for absent days. Dot only the affected segment when daily coverage falls below 95% or an interval crosses the boundary. Show duration coverage beside partial totals, counting absent days as 24 hours where no local-day metadata exists. This percentage can therefore be approximate across DST gaps.
 
-## 0.20.0 record book and seasonal profiles
+## Record book and seasonal profiles
 
 The selected observation and optional month filter the record book across archived years. Rank daily highs, lows, weighted means or ranges. For amount channels rank daily totals or overlapping 7 and 30 calendar day sums by end date. A missing or incomplete day breaks a rolling window. Equal values remain separate in the ranking. Record progression keeps only strict improvements, most recent first. Select a result to inspect its ending month. On this date compares the same month and day across years independently of the ranking.
 

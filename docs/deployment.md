@@ -11,7 +11,7 @@
 | Visitor | A modern browser with JavaScript, Fetch, SVG and Intl time zone support | Use a current browser. No legacy version guarantee. Installation, graphics and offline storage depend on device capabilities. |
 | Source build | Linux, Python 3.13, Node.js 26 and npm with the committed locks | Reference build on Debian 13, Python 3.13.5, Node 26.15.0, npm 12.2.3. See [native tools](packages.md#standalone-build). These tools are unnecessary when installing an artifact. |
 
-The DEB and RPM expect WeeWX user extensions under /etc/weewx/bin/user and skins under /etc/weewx/skins. Debian 13 is the reference distribution. Earlier Fedora 44 checks used the upstream EL9 WeeWX package. That evidence covers a specific layout, not every RPM repository. Other distributions with custom paths and Python virtual environments should use the ZIP in the station environment. See [previous Linux checks](packages.md#linux-checks-on-agentlab-14-december-2026).
+The DEB and RPM expect WeeWX user extensions under /etc/weewx/bin/user and skins under /etc/weewx/skins. Debian 13 is the reference distribution. Earlier Fedora 44 checks used the upstream EL9 WeeWX package. That evidence covers a specific layout, not every RPM repository. Other distributions with custom paths and Python virtual environments should use the ZIP in the station environment. See [installation checks](packages.md#testing-the-prepared-artifacts-without-a-development-toolchain).
 
 ## First publication
 
@@ -30,7 +30,7 @@ weectl report run WeatherPrism
 
 ## Upgrade and recovery
 
-Back up weewx.conf, local skin changes and the previous installer. Upgrade using the same installer family. Compare preserved configuration with the new defaults, including .dpkg-dist or .rpmnew files. Restart WeeWX to load new Python code and copy the shell. Reload installed apps after updating. Versions 0.20.0 through 0.30.0 share the same historical identity.
+Back up weewx.conf, local skin changes and the previous installer. Upgrade using the same installer family. Compare preserved configuration with the new defaults, including .dpkg-dist or .rpmnew files. Restart WeeWX to load new Python code and copy the shell. Reload installed apps after updating. Versions 0.20.0 through 0.31.0 share the same historical identity.
 
 | Symptom | First check | Recovery |
 |---|---|---|

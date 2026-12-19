@@ -32,7 +32,7 @@ Overview rain sums valid interval amounts in the selected station day. The capti
 
 Primary numbers and traces share canonical physical scales in frontend/weather.js. For example, 5 °C is blue and 25 °C is orange even when displayed in Fahrenheit. The hue follows the reading, independent of the selected time range. Theme lightness changes with the surface. SVG gradients sample the visible range at nine heights. Secondary comparison lines remain neutral. These colors encode magnitude and do not indicate warnings or local climatological anomalies.
 
-## Plots and tables in 0.14.0
+## Plots and tables
 
 Nonnegative wind speed, solar irradiance, UV and rate plots use a zero baseline with separate fills for uninterrupted runs. Temperature plots mark freezing when visible. Direction dots use compass labels. The humidity strip shows the current percentage. Six-hour sparkline summaries show observed totals for amounts and maxima for speed, irradiance, UV and rates. A peak summary can cover fewer than six hours when readings are missing.
 
@@ -54,7 +54,7 @@ Solar journey and Almanac highlight new and full moons, solstices and equinoxes 
 
 When no major event falls within seven days, the astronomy panel shows the next supplied event, including quarter phases. Daylight duration and the daylight bar require an ordered sunrise and sunset pair. The marker uses the actual local day length. Dawn and dusk refer to civil twilight. The overview uses orange gust emphasis from 10 m/s, matching the briefing threshold independently of display units.
 
-## 0.19.0 · Station comparisons and weather postcards
+## Station comparisons and weather postcards
 
 The briefing still ranks at most three factual observations. A temperature difference of at least 3 °C uses an exact elapsed 24-hour comparison, so the two local clock times may differ across DST. A three-hour pressure change of at least 4 hPa receives stronger wording. A nonnegative air to dew-point spread of at most 1 °C can suggest near saturation when the fog cue is absent. None of these is a forecast.
 
@@ -62,9 +62,9 @@ Historical comparisons use complete, non-crossing station days from published ar
 
 Weather postcards are optional commentary. The local selection rotates within an eligible theme in three-hour UTC slots aligned with scenery rotation and repeats on replay. A different condition can change the message within a slot. No tip is needed when evidence is sparse or the briefing flags icing or lightning. The extra line never replaces a ranked observation.
 
-From 0.20.0 the selected observation determines the topic before wording rotates. A reported zero rain rate ends rain commentary even if an earlier shower contributed to the interval. Without a rate the latest interval detection is the fallback, so the exact end of a shower can be uncertain. The six-hour scene total never triggers a rain postcard.
+The selected observation determines the topic before wording rotates. A reported zero rain rate ends rain commentary even if an earlier shower contributed to the interval. Without a rate the latest interval detection is the fallback, so the exact end of a shower can be uncertain. The six-hour scene total never triggers a rain postcard.
 
-## Combined observations and noteworthy days · 0.29.0
+## Combined observations and noteworthy days
 
 A drop of at least 3 °C over exactly three hours can combine with a wind speed rise of at least 3 m/s or an outdoor relative humidity rise of at least 15 percentage points. Wind takes precedence when both qualify. These compare published endpoints, with no claim about continuous change between them or the cause. The combined item replaces its component trend items. The three-item limit still applies.
 

@@ -111,7 +111,7 @@ Only publish_minutes reduces the resolution of the seven-day timeline and its do
 
 ## Historical interval warning and recovery
 
-Version 0.11.1 handles the earlier “Invalid or overlapping historical interval” failure during report generation. The report name can be WeatherPrismReport or another unique name. Keep skin = WeatherPrism and your existing output path. After upgrading, restart the WeeWX process to load the new Python modules and run the named report. For example, use `weectl report run WeatherPrismReport` as the station service user with the normal station configuration.
+The report name can be WeatherPrismReport or another unique name. Keep skin = WeatherPrism and your existing output path. After upgrading, restart the WeeWX process to load the new Python modules and run the named report. For example, use `weectl report run WeatherPrismReport` as the station service user with the normal station configuration.
 
 Each ordered scan keeps the first valid interval in a conflict. An invalid timestamp type, non-positive or non-integer minute duration, or start before the last accepted end excludes the entire row. Later valid rows still count. The generator does not alter the database, fill gaps or estimate partial rainfall. Scan warnings include the count and up to three examples with Unix end times. The recent and historical scans can encounter the same row. The count describes each scan, not all station history.
 
@@ -129,7 +129,7 @@ Include `snowDepth` in `publish` if the station measures ground depth. A zero re
 
 In the merged WeatherPrism section set `weather_tips = false` for a purely factual briefing. The default is true, including upgrades with older configuration. This affects Overview and Observations. It does not disable weather intelligence. Historical context uses outTemp and rain only when included in both publish and archive_fields. The annual daylight calendar and dark-sky notes use the existing almanac option and PyEphem.
 
-## Public page and optional Station profile · 0.27.0
+## Public page and optional Station profile
 
 Use the existing WeatherPrism section. In weewx.conf put the same keys under the report's `[[[WeatherPrism]]]` override. This preserves settings across skin replacements. Add only the fields you need. Restart WeeWX, generate a report and inspect the raw HTML and JSON from the **public** address.
 
