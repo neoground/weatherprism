@@ -1,6 +1,16 @@
-# Current handoff · 0.26.0
+# Current handoff · 0.27.0
 
-## Next implementation pass
+The [public station and release brief](next-iteration.md) is implemented locally. The incoming Aviation and automatic locale work is retained. The next maintainer checks are the first authorized GitHub tag run, real station motion at low winds, and iOS review of the profile and history feedback. Observatory, all-sky imagery, alerts and remote services remain separate. No tag, remote draft or production deployment was made.
+
+- The [public settings](station-settings.md#public-page-and-optional-station-profile--0270) are optional. Inspect the English snapshot with JavaScript disabled, then change Preferences to check local copy. Enable the profile explicitly. The installed template stays in the skin. A generated public index follows current.json. No historical rebuild or schema migration is required.
+- [Release procedure](packages.md#draft-workflow-and-installer-layout--0270) and [checksums](evidence/SHA256SUMS-0.27.0). Local SOURCE_DATE_EPOCH was 1797678523. Two builds matched. actionlint and mocked draft checks passed. The GitHub workflow itself was not run remotely. The release API must expose asset digests to reconcile existing files.
+- 43 Python tests, Node checks, TypeScript/Vite, WeeWX 5.6 SQLite publication, ZIP installation and upgrade from 0.26.0, Debian and Fedora disposable upgrade, rollback and removal checks passed. Verified station settings and archive preservation. Existing public flat copies are left alone. Check the new nested paths before retiring old copies.
+- Chromium checks covered JS-disabled and failed-data startup on fresh and upgraded fixture outputs, root and subdirectory URLs, the localized Station profile, slow history, failure and retry, replay recovery, service worker, offline, automatic locale and unit selection, and the standalone preview. Use `node tests/public.cjs` for screenshots. Physical devices, production hosting and live external cameras were outside these checks.
+- `node tests/lake-breeze.cjs` exercises all five daylight appearances at 3.2 km/h sustained and 8 km/h gusts. In the first local comparison the mean absolute RGBA change over 700 ms on snowless winter water increased from 4.25 to 6.63 in Overview and 3.07 to 7.18 in the expanded view. This is a timing-dependent rendering check, not a physical wave measurement. Calm and solid pier samples stayed fixed in the separate lab test. Check the active motion preference and cached bundle if a station still appears static.
+
+## Previous handoff · 0.26.0
+
+### Original implementation brief
 
 Start with the [public station and release brief](next-iteration.md). It covers tag-triggered **drafts only**, per-scene installer folders and a standalone MIT license, generated no-JS HTML and metadata, English fallback for localized operator copy, and an optional Station profile. Preserve the local Aviation and Auto defaults work if it is still uncommitted. Treat the airfield example as informational and leave Observatory follow-on work outside the skin. The sections below record shipped work and verification, not the status of the new brief.
 

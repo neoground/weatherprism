@@ -121,3 +121,11 @@ Optional briefHistory entries apply to archive end timestamps in (start, stop]. 
 Optional four-element arrays store interval seconds after unit conversion and validity filtering. For outTemp, thermalSeconds partitions °C into below 0, 0 through 7.2 inclusive, above 7.2 to below 30, and at least 30. For rainRate, rateSeconds partitions mm/h into zero, positive below 2.5, 2.5 to below 10, and at least 10. Missing arrays indicate unavailable duration data. Example thermalSeconds [3600,7200,75600,0] represents one frost hour and two chill hours on a 24-hour day.
 
 Aggregate identity revision 3 forces one full historical read on upgrade. Allow extra time for the first report. Existing WeeWX rows remain untouched.
+
+## Public HTML and optional copy · 0.27.0
+
+The schema stays at 3. See [station settings](station-settings.md#public-page-and-optional-station-profile--0270) for the additive public preferences. Explicit localized display names do not change the station identifier. Disabled profile fields are omitted. Links, timestamps, sensor IDs, units and zone identifiers have a single language-independent value.
+
+The installed index.html is a template. The report generator prepares an English summary from the final filtered recent view, publishes chunks and current.json, then atomically replaces the public index. It excludes index matches from subsequent WeeWX CopyGenerator lists, including older copy_once and copy_always entries. Retain the supplied generator order. LICENSE.txt, API.txt and NOTICES.txt are available relative to the public root. The API link and JSON alternate link allow discovery without running scripts.
+
+Observed identifies the last published interval end. Report generated identifies generatedAt. At generation, an observation older than stale_intervals times its duration is explicitly marked stale. Both absolute timestamps remain visible so readers can judge age after reporting stops. A static document cannot advance a status clock. The snapshot shows only available temperature, humidity, wind speed and sea-level pressure in canonical units. It is replaced after app startup succeeds. Offline navigation may show a cached shell or saved observations. Revalidate HTML and do not cache it as immutable.

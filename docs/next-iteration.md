@@ -1,6 +1,6 @@
 # Next implementation brief: public station pages and release drafts
 
-Status: queued, not shipped. Begin from the current AgentLab checkout. Keep the existing Aviation preset and automatic language/units work; it may still be uncommitted. Read [the current handoff](handoff.md), [station settings](station-settings.md), [static API](current.md) and [package workflow](packages.md) before changing their contracts. Implement this as small, independently verifiable changes. Do not push tags, create remote releases for testing, or deploy a station without maintainer approval.
+Implementation recorded in [the 0.27.0 handoff](handoff.md). The following is the original brief. Begin from the current AgentLab checkout. Keep the existing Aviation preset and automatic language/units work; it may still be uncommitted. Read [the current handoff](handoff.md), [station settings](station-settings.md), [static API](current.md) and [package workflow](packages.md) before changing their contracts. Implement this as small, independently verifiable changes. Do not push tags, create remote releases for testing, or deploy a station without maintainer approval.
 
 ## 1. Draft a GitHub Release from verified tag builds
 

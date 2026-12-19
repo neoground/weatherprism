@@ -4,6 +4,10 @@ Robin’s Retreat includes 45 paintings across Cottage, Meadow and Lakeside. Eac
 
 For automatic seasons set `hemisphere = north` or `south` and `climate_profile = temperate` in the WeatherPrism section of skin.conf. In the north, spring starts on March 1, summer on June 1, autumn on September 1 and winter on December 1. Southern stations shift by six months. Replay uses the reading’s station-local date. Unknown hemisphere or a non-temperate profile retains the bare winter fallback. Snow cover takes priority in every season. Location rotation and solar lighting are independent of these boundaries.
 
+### Light wind on water
+
+The lake uses a square-root response to wind pressure for low-speed legibility, with small glints on short wave crests. Calm water remains still. Rain rings remain independent. Check the snowless winter day at 3.2 km/h sustained and 8 km/h gusts (0.89 and 2.22 m/s in the canonical model). Compare the same open patch at both sizes and verify stationary pier posts at higher speeds.
+
 ### Decorative wildlife
 
 Set `scene_wildlife = false` under `[WeatherPrism]` to omit the optional pass. It defaults to true in animated scenery. Robin, weather effects and the three-hour location rotation work independently. None, static and reduced motion skip this pass. These are illustrated visitors, never sightings, forecasts or an input to station analysis.
@@ -66,7 +70,7 @@ Mount and presentation changes apply immediately. Timeline updates wait for 140 
 
 Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce the 45 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. Snow-covered sources use snowy-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
 
-The normal build uses checked-in derivatives. It flattens unique WebP filenames for the WeeWX skin. The standalone preview embeds all nineteen as data URLs. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
+The normal build uses checked-in derivatives. It installs the 45 backgrounds in scenery/robins-retreat/ and Robin in scenery/mascots/. The standalone preview embeds all 46 as data URLs. Keep asset basenames unique for embedded lookup. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
 
 ## Component call and parameters
 

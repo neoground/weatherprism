@@ -124,3 +124,36 @@ Include `snowDepth` in `publish` if the station measures ground depth. A zero re
 ## Weather postcards
 
 In the merged WeatherPrism section set `weather_tips = false` for a purely factual briefing. The default is true, including upgrades with older configuration. This affects Overview and Observations. It does not disable weather intelligence. Historical context uses outTemp and rain only when included in both publish and archive_fields. The annual daylight calendar and dark-sky notes use the existing almanac option and PyEphem.
+
+## Public page and optional Station profile · 0.27.0
+
+Use the existing WeatherPrism section. In weewx.conf put the same keys under the report's `[[[WeatherPrism]]]` override. This preserves settings across skin replacements. Add only the fields you need. Restart WeeWX, generate a report and inspect the raw HTML and JSON from the **public** address.
+
+```ini
+[WeatherPrism]
+    public_name = Orchard Hill
+    location = Upper valley
+    location_de = Oberes Tal
+    title_en = Orchard Hill weather
+    description_en = Observations from the meadow above the orchard.
+    description_de = Messwerte von der Wiese oberhalb des Obstgartens.
+    canonical_url = https://example.org/weather/
+    preview_image = https://example.org/weather/orchard.jpg
+    preview_alt = Instruments above the orchard
+    indexing = true
+    profile_enabled = true
+    profile_note = Our station has recorded the valley climate since 2008.
+    profile_note_de = Wir messen das Klima im Tal seit 2008.
+    profile_photo = orchard.jpg
+    profile_alt = Mast and rain gauge
+    profile_caption = The installation in early spring
+    profile_url = about.html
+    profile_label = Installation diary
+    profile_label_de = Stationstagebuch
+```
+
+The stable identity is public_name. Set title for a browser and sharing title override. For public_name, title, description, location, owner, copyright, preview_alt, profile_note, profile_alt, profile_caption, profile_label and footer_label_1/2, append a language code such as `_fr`. The app uses the interface language, then English, then the unsuffixed string. Blank translations are skipped. Provide an English or unsuffixed footer label with each link. Media labels, alt text and attribution follow the same fallback. The generated HTML stays English at the single configured URL. Only configure an absolute public HTTPS canonical URL without query or fragment. Use the actual deployment directory including its trailing slash. Supply an approved still image for sharing. Omit these URLs to omit their tags. Setting indexing to false asks crawlers to exclude the page. Anyone with access can still read the site, including direct JSON and old files.
+
+Profile display defaults off. Text, photo and details link work independently. Host your own photos under the publication directory or supply public HTTPS URLs. WeatherPrism does not copy operator photos. With profile_webcam enabled the existing enabled Webcam is reused while following current readings. The caption marks it as current and Loaded means retrieval time. A configured profile_photo doubles as a fallback during replay, missing camera configuration or retrieval failure. Use a still webcam source. The profile does not create an additional polling loop. A configured external image discloses requests to its provider. Never embed credentials, private camera addresses, precise private locations, secrets or location-bearing photo metadata. Public fields and their translations may be cached.
+
+For a small airfield office, a Davis station feeding WeeWX can use `preset = aviation` for a glance at local wind changes, gusts, pressure and precipitation. Describe sensor exposure in profile_note and link to station details. This is informational only. It cannot replace official observations or briefings and does not provide METAR, ATIS, measured visibility or altimeter settings.

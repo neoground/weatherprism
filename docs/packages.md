@@ -27,7 +27,7 @@ npm ci --ignore-scripts
 bash scripts/packages.sh
 ```
 
-This runs tests, package metadata checks and binary payload comparison. It does not install system packages apart from the explicit apt command. The GitHub workflow in .github/workflows/packages.yml uses the same script for manual runs, pull requests and version tags. It has read-only repository access and retains artifacts without creating a release. Browser suites require a separate Chrome/Playwright setup.
+This runs tests, package metadata checks and binary payload comparison. It does not install system packages apart from the explicit apt command. The GitHub workflow in .github/workflows/packages.yml uses the same script for manual runs, pull requests and version tags. The read-only build retains the installers. A matching tag push can additionally prepare a draft in a separate job. Browser suites require a separate Chrome/Playwright setup.
 
 Individual standalone commands from the same prepared checkout:
 
@@ -72,7 +72,7 @@ weectl report run WeatherPrism
 
 Verify index.html, sw.js and data/current.json and all referenced files. Check ownership and Fedora SELinux denials if generation fails. Restart the simulator service after configuration changes and check a subsequent scheduled interval. Test changes to skin.conf and weewx.conf across an upgrade and rollback on a snapshot. Debian conffiles and RPM config(noreplace) protect skin.conf. Remove the report stanza or disable it before removing a package. Verify archive preservation. Generated output is deliberately outside package ownership. Review it separately. The guard refuses unmanaged target directories, including possible residual files after removal. Inspect and back up those files before reinstalling.
 
-Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.26.0.zip`. Verify list, report generation and uninstall before testing another route.
+Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.27.0.zip`. Verify list, report generation and uninstall before testing another route.
 
 For interactive follow-up open a project session with shell access to a disposable clone, or provide VM console outputs and redacted service logs. No password, private key or public port is needed. Record OS version, package versions, service identity, command status, timestamps and any errors. Keep production configuration and real archive files private.
 
@@ -150,3 +150,13 @@ Both a2 → a3 and a3 → a4 passed the ZIP and both native lifecycle checks. An
 The header and favicon share [prism.svg](../frontend/prism.svg). The standalone preview embeds the SVG. [icons.mjs](../scripts/icons.mjs) renders both regular PNG sizes and the opaque maskable tile using the pinned build-only resvg dependency. Install dev and platform-specific optional dependencies with npm ci. Keep the tile radius and optics group in sync with the maskable transformation. The 192 px PNG doubles as the Apple touch icon. The installed station requires no Node runtime.
 
 After upgrading, regenerate the report and close all old tabs and installed app windows so the waiting service worker can activate. An OS launcher may cache an older icon independently. A custom station logo is separate from application branding.
+
+## Draft workflow and installer layout · 0.27.0
+
+Use a reviewed commit with the iteration number in install.py. Run `bash scripts/packages.sh`, run `actionlint` and review dist/SHA256SUMS. The hosted workflow fixes SOURCE_DATE_EPOCH to the commit timestamp so repeat builds of that ref use identical archive headers. A second build must match the first. The read-only job saves the four verified files as the weatherprism-packages Actions artifact. Pull requests and manual dispatches stop there.
+
+Only an authorized push of the exact version tag (for example v0.27.0) can start the serialized write job. It checks out the reconciliation script, downloads the artifact and checks its exact versioned filenames and hashes before calling the [GitHub release API](https://docs.github.com/en/rest/releases/releases). It uses the job token to create an unpublished draft on the existing tag or complete one partial draft. Only the extension ZIP, DEB, binary RPM and SHA256SUMS are uploaded. Neither RPM build sources nor automatic source archives are installer assets. Existing draft text is preserved. Duplicate releases, a published release, renamed files, missing digests, unfinished uploads and checksum conflicts require maintainer review. Never replace a reviewed attachment automatically. For a transient failure rerun the failed job with the same artifact.
+
+Before publishing manually, compare all four draft attachments with the verified build, check the tag and release notes, record upgrade guidance, and review artwork rights, LICENSE.txt and NOTICES.txt. The Actions artifact is temporary and the draft is private until a maintainer publishes it. Local mock checks exercise the release logic without contacting GitHub.
+
+All installers ship the unchanged project MIT LICENSE.txt separately from NOTICES.txt. The shared inventory installs scenery/robins-retreat/ and scenery/mascots/ beneath the skin. Use the same installer family for upgrades and retain report overrides in weewx.conf. Back up hand-edited skin.conf before extension upgrades. Restart WeeWX and regenerate, then check the new nested WebPs below the public URL. Old flat web assets may still be needed by open tabs. After clients migrate, remove only confirmed retired package files or reprovision the public directory from a clean report. Preserve operator media, station configuration and archives.
