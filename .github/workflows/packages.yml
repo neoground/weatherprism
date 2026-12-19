@@ -10,6 +10,8 @@ jobs:
   packages:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -26,10 +28,11 @@ jobs:
           python -m pip install -r requirements-linux313.lock
           npm ci --ignore-scripts
       - name: Share the build timestamp across both package runs
-        run: echo "SOURCE_DATE_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: Build and verify
         run: bash scripts/packages.sh
       - name: Check reproducibility and release tag
+        id: verify
         run: |
           cp dist/SHA256SUMS "$RUNNER_TEMP/first-build"
           python scripts/release.py
@@ -37,13 +40,40 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version=$(python -c 'from scripts.release import VERSION; print(VERSION)')
             test "$GITHUB_REF_NAME" = "v$version"
+            echo "tag=v$version" >> "$GITHUB_OUTPUT"
           fi
+          mkdir installers
+          cp dist/SHA256SUMS installers/
+          while read -r _ file; do cp "dist/$file" installers/; done < dist/SHA256SUMS
+          python -c 'from scripts.draft import inventory; from scripts.release import VERSION; from pathlib import Path; inventory(Path("installers"), "v"+VERSION)'
       - uses: actions/upload-artifact@v7
         with:
           name: weatherprism-packages
           if-no-files-found: error
-          path: |
-            dist/weatherprism-*.zip
-            dist/*.deb
-            dist/*.rpm
-            dist/SHA256SUMS
+          path: installers/
+
+  draft:
+    needs: packages
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name == needs.packages.outputs.tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: draft-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/draft.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: weatherprism-packages
+          path: installers
+      - name: Complete unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_TAG: ${{ needs.packages.outputs.tag }}
+        run: python3 -I scripts/draft.py
