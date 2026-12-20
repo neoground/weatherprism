@@ -1,4 +1,5 @@
-"""WeeWX boundary. Requires validation on the target station runtime."""
+"""Publish a static report from the configured WeeWX binding."""
+from . import VERSION
 from functools import cache, lru_cache
 import logging
 import time
@@ -70,6 +71,10 @@ class WeatherPrism(weewx.reportengine.ReportGenerator):
         rows = records() if stamp is not None else ()
         document = history(rows, options=options, generated=int(time.time()),
                            fields=allowed, convert=convert)
+        if VERSION:
+            document["generatorVersion"] = VERSION
+        if document["durations"]:
+            document["archiveIntervalSeconds"] = document["durations"][-1]
         if document["preferences"].get("show_versions"):
             document["preferences"]["weewx_version"] = weewx.__version__
         if stamp is not None and (not document["times"] or document["times"][-1] != stamp):

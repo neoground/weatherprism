@@ -44,7 +44,7 @@ The hero compass shows the current source, recent directions and an optional ora
 
 The expanded view sums observed rain amounts in complete intervals wholly inside the preceding six hours. Coverage below six hours is labelled partial. An empty set gives an unavailable reading. Rain animation responds to precipitation evidence at the cursor. A six-hour accumulation alone never implies current rain. The dry summary rounds down to whole hours and switches to whole days after 48 hours.
 
-Day labels seek the available interval end nearest station-local noon. Previous and next aim five minutes away, advancing at least one observation. Shift-click or use the slider arrow keys for one record. Playback targets 15 minutes per tick. Both controls follow actual timestamps without interpolation.
+Day labels seek the available interval end nearest station-local noon. Previous, Next and slider arrow keys move one available record. Shift-click targets five minutes away, advancing by at least one record. Playback targets 15 minutes per tick. Both controls follow actual timestamps without interpolation.
 
 ### Cold-weather and astronomy notes
 

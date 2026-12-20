@@ -2,6 +2,12 @@ export default {
   name:'Italiano',locale:'it-IT',
   directions:'N NNE NE ENE E ESE SE SSE S SSO SO OSO O ONO NO NNO'.split(' '),
   messages:{
+    "Copy diagnostics": "Copia diagnostica",
+    "Clear saved report": "Elimina rapporto salvato",
+    "Click": "clic",
+    "* Partial · Compare complete matching days only.": "* Parziale · Confronto solo tra giorni completi in comune.",
+    "prior years": "anni precedenti",
+    "matching days": "giorni in comune",
     "Usual peak": "Picco abituale",
     "Cooler and windier": "Più fresco e ventoso",
     "Cooler and more humid": "Più fresco e umido",

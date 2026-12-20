@@ -24,7 +24,7 @@ When adding a painting, omit unsupported anchors. Check that the wing arcs clear
 
 ### Calibrating leafy scenes
 
-Trace `canopy` from left to right in design coordinates. It limits cloud sampling and drawing above the open sky, while `skyline` protects the ground below. Keep the celestial `sky` polygon within that opening. Cottage `feederPosts` are the four upright centres in pixels of the 122 × 190 feeder crop. Recheck them at full resolution if the master changes. The preparation script replaces painted moon disks in the summer and autumn cottage nights with surrounding sky tones so the live moon can follow the station.
+Trace `canopy` from left to right in design coordinates. It limits cloud sampling and drawing above the open sky, while `skyline` protects the ground below. Keep the celestial `sky` polygon within that opening. Cottage `feederPosts` are the four upright centers in pixels of the 122 × 190 feeder crop. Recheck them at full resolution if the master changes. The preparation script replaces painted moon disks in the summer and autumn cottage nights with surrounding sky tones so the live moon can follow the station.
 
 Spring Lakeside changes pier geometry between lights. Check each water outline against the deck, gaps and submerged post reflections. Keep the summer lily pads outside the wave mask. Use Gust fronts to review reed tips and tree edges, then Still water to compare fixed landmarks.
 
@@ -67,7 +67,7 @@ Mount and presentation changes apply immediately. Timeline updates wait for 140 
 
 ## Asset production
 
-Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce the 45 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. Snow-covered sources use snowy-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep the masters private. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). Confirm artwork redistribution rights before release.
+Place masters in the ignored reference/robins-retreat directory. Run `node scripts/prepare-retreat.mjs` with ImageMagick 6 and WebP support to reproduce the 45 1536 × 864 derivatives and the nine-pose lossless atlas. Source names use snowless-winter except for lakeside-winter. Snow-covered sources use snowy-winter. The script flood fills edge-connected white and a separate enclosed space between the legs, removes white matte and aligns sprites to the bottom of 192 px cells. Keep full-resolution masters outside Git. Commit only approved derivatives under [frontend/scenery](../frontend/scenery). See [artwork scope](../ARTWORK.md). Confirm redistribution rights for new contributions.
 
 The normal build uses checked-in derivatives. It installs the 45 backgrounds in scenery/robins-retreat/ and Robin in scenery/mascots/. The standalone preview embeds all 46 as data URLs. Keep asset basenames unique for embedded lookup. Hosted stations fetch only the selected painting and mascot sheet. The service worker caches these on demand within the shell revision. An unvisited location can be unavailable offline.
 
@@ -168,3 +168,7 @@ For a motion review, compare **Still water** and **Gust fronts** at Lakeside. Ch
 Use Original or drag the comparison slider. Show mappings draws sky and water polygons in cyan, vegetation in green, emitters and puddles in orange and numbered mascot anchors in white. Robin controls let you pin an individual pose and location. Effect layers isolate individual rendering passes. Static mode freezes animation and starts enabled under reduced motion. Reset restores the opening state.
 
 FPS counts canvas draws and draw time measures JavaScript submission costs, excluding final GPU composition. Particle counts cover rain and snow. Expand Renderer input to inspect the synthetic scene request. Run `node tests/lab.cjs` with Playwright available for a browser smoke test.
+
+## Protecting foliage in moving clouds
+
+For Summer Cottage daylight, `protectLeaves` in the lighting override guards green, warm and dark pixels within the sky banks and expands the exclusion by two scene units. The renderer reconstructs the source scanline between valid cloud samples and leaves the protected destination transparent. Inspect branches with just the cloud layer active before applying this daylight rule to another painting. A warm sunset might otherwise be mistaken for foliage.

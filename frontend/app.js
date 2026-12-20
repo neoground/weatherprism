@@ -6,7 +6,7 @@ import {WeatherScene} from './scene.js'
 import {sceneTimeline} from './scene-timing.ts'
 import {showMedia,publicURL,publicCopy} from './media.js'
 import './media.css'
-import {hosted,startWorker,saveRecent,readRecent} from './offline.js'
+import {hosted,clearRecent,startWorker,saveRecent,readRecent} from './offline.js'
 import {t as tr,configure,resolveLocale,resolveUnits,date,languages,regions,profiles,units,sensorLabel,num,exportScale} from './locale.ts'
 import {availability,prepare,esc,finite,stats,scale,color,bearing,windLabel} from './weather.js'
 import {plot,compass,icon,windRose} from './charts.js'
@@ -78,7 +78,10 @@ function readOverrides(){
 }
 function localizeChrome(){
   for(const [el,key] of staticText)el.textContent=tr(key)
-  for(const [el,key] of staticAria)el.setAttribute('aria-label',tr(key))
+  for(const [el,key] of staticAria){
+    el.setAttribute('aria-label',tr(key))
+    if(el.id==='previous'||el.id==='next')el.title=tr(key)+' · Shift + '+tr('Click')+' ≈ 5 min'
+  }
   const credit=$('#creditsText')
   const [project,weewx]=credit.querySelectorAll('a')
   const [prefix,between]=tr('Powered by WeatherPrism for WeeWX').split(/WeatherPrism|WeeWX/)
@@ -112,6 +115,13 @@ function apply(){
   }
   $('#options').innerHTML=groups.map(([name,items])=>`<fieldset><legend>${esc(tr(name))}</legend>${items.map(field).join('')}</fieldset>`).join('')+
     `<button type="button" id="resetPrefs">${esc(tr('Restore station defaults'))}</button>`
+  if(hosted && window.isSecureContext && 'caches' in window){
+    const clear=document.createElement('button')
+    clear.type='button'
+    clear.textContent=tr('Clear saved report')
+    clear.onclick=async()=>{clear.textContent=await clearRecent()?'✓ '+tr('Clear saved report'):tr('Unavailable')}
+    $('#options').append(clear)
+  }
   localizeChrome()
   configureStation()
   if(!keys.length || !d.times.length)$('#status').textContent=tr('No published observations available.')
@@ -171,8 +181,8 @@ function wind() {
   if(keys.includes('windDir'))while(i>=0 && !validDir(i))i--
   const dir=i>=0 && validDir(i)?val('windDir',i):null
   const calm=val('windSpeed')===0
-  const label=[calm?tr('No wind detected'):'',finite(dir)?
-    `${i===selected&&!calm?tr('From'):tr('Last reported')} ${bearing(dir)} · ${fmt('windDir',dir)}°${i<selected?' · '+time(i):''}`:tr('Direction unavailable')].filter(Boolean).join(' · ')
+  const label=finite(dir)?
+    `${i===selected&&!calm?tr('From'):tr('Last reported')} ${bearing(dir)} · ${fmt('windDir',dir)}°${i<selected?' · '+(d.day(d.times[i])===d.day(stamp())?d.clock(d.times[i]):d.label(d.times[i])):''}`:tr('Direction unavailable')
   return `<button class="wind" data-key="windSpeed"><div>${icon('wind')} ${tr('Wind')}<strong>${reading('windSpeed')}</strong>
   ${keys.includes('windGust')?`<span class="gust${val('windGust')>=10?' strongGust':''}">${tr('Gust')} ${fmt('windGust',val('windGust'))} ${unit('windGust')}${source?' · '+source:''}</span><br>`:''}${label}</div>
   ${compass(dir,recent(1).filter(i=>val('windSpeed',i)>0).map(i=>val('windDir',i)).filter(a=>finite(a)&&a>=0&&a<=360),source?gust:null,follow && i===selected && val('windSpeed')>0 && d.preferences.wind_motion!==false)}</button>`
@@ -391,7 +401,17 @@ function archive(){
 }
 function updatePublication(){
   const label=$('#publication')
+  if($('#diagnostics'))$('#diagnostics').textContent=diagnostics()
   if(label)label.textContent=date(d.generatedAt,d.timeZone,'full')
+}
+function diagnostics(){
+  const years=Object.keys(d.archive?.years??{}).filter(y=>/^\d{4}$/.test(y)).sort()
+  return ['WeatherPrism '+__SKIN_VERSION__, 'JSON v'+(d.revision?3:2),
+    /^\d+\.\d+\.\d+$/.test(d.generatorVersion)?'Generator '+d.generatorVersion:'Generator —',
+    new Date(d.generatedAt*1000).toISOString(), Number(d.archiveIntervalSeconds??d.durations.at(-1))/60+' min',
+    keys.length+' '+tr('published channels'),
+    years.length?'Archive '+years[0]+'–'+years.at(-1):'Archive —',
+    'Sky '+Boolean(d.sky), 'PWA '+Boolean(navigator.serviceWorker?.controller)].join(' · ')
 }
 function station(){
   const span=stamp()-d.times[0]+d.durations[0]
@@ -410,6 +430,8 @@ function station(){
   <p>${esc(d.timeZone)} · ${d.durations[selected]/60} ${tr(d.preferences.publish_minutes===5?'min published interval':'min archive interval')} · ${keys.length} ${tr('published channels')} · ${num(selected+1)} ${tr('intervals')}</p>
   ${d.preferences.publish_minutes===5?`<p>${tr('Recent data combines five one-minute records per interval. Daily summaries use the original archive.')}</p>`:''}
   <p>${tr('Generated')} <span id="publication">${date(d.generatedAt,d.timeZone,'full')}</span> · <a href="./data/current.json">${d.revision?tr('JSON manifest v3'):'JSON v2'}</a></p>
+  <details><summary>WeatherPrism ${__SKIN_VERSION__}</summary><p id="diagnostics">${esc(diagnostics())}</p>
+  ${navigator.clipboard?'<button id="copyReport">'+esc(tr('Copy diagnostics'))+'</button>':''}</details>
   <p>${tr('Retained span through selection')} · ${hours(recorded)} / ${hours(span)} · ${tr(d.preferences.publish_minutes===5?'Publication gaps':'Archive gaps')} ${num((span-recorded)/60)} min</p>
   <div class="scroll" tabindex="0"><table><thead><tr><th>${tr('Observation')}</th><th>${tr('Selected')}</th><th>${tr('Recent 6 h')}</th><th>${tr('Valid / retained')}</th><th>${tr('Last reported')}</th></tr></thead>
   <tbody>${rows}</tbody></table></div>
@@ -617,7 +639,14 @@ function render(){
   }else if(page==='archive'){
     w.innerHTML=archive()
     $('#archiveKey').onchange=e=>{metric=e.target.value;render();restoreSelect('archiveKey')}
-  }else if(page==='station') w.innerHTML=station()
+  }else if(page==='station'){
+    w.innerHTML=station()
+    const copy=$('#copyReport')
+    if(copy)copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(diagnostics());copy.textContent='✓ '+tr('Copy diagnostics')}
+      catch{copy.textContent=tr('Unavailable')}
+    }
+  }
   else {
     const visible=keys.filter(k=>d.sensors[k].section!=='Station')
     const more=matchMedia('(min-width:2100px), (min-width:1001px) and (max-width:1250px)').matches
@@ -912,8 +941,8 @@ $('.skip').onclick=e=>{
 }
 $('#cursor').oninput=e=>seek(+e.target.value,false,+e.target.value===d.times.length-1)
 $('#cursor').onchange=()=>{if(follow)refresh()}
-$('#previous').onclick=e=>seek(e.shiftKey?selected-1:advance(d.times,selected,-300))
-$('#next').onclick=e=>seek(e.shiftKey?selected+1:advance(d.times,selected,300))
+$('#previous').onclick=e=>seek(e.shiftKey?advance(d.times,selected,-300):selected-1)
+$('#next').onclick=e=>seek(e.shiftKey?advance(d.times,selected,300):selected+1)
 $('#latest').onclick=()=>{seek(d.times.length-1,false,true);refresh()}
 $('#play').onclick=()=>{
   if(playing)return stop()

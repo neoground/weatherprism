@@ -66,6 +66,10 @@ def inventory():
         raise ValueError("Incomplete package")
     if files[SKIN+"/LICENSE.txt"] != (ROOT/"LICENSE").read_bytes():
         raise ValueError("Invalid license")
+    notices = files[SKIN+"/NOTICES.txt"]
+    for required in (b"CC0 1.0 Universal", b"preact", b"SIL OPEN FONT LICENSE"):
+        if required not in notices:
+            raise ValueError(f"Missing notice: {required!r}")
     expected = {SKIN+"/scenery/"+f.relative_to(ROOT/"frontend/scenery").parts[0]+"/"+f.name: f.read_bytes()
                 for f in (ROOT/"frontend/scenery").rglob("*.webp")}
     if len(expected) != 46 or expected != {k:v for k,v in files.items() if k.endswith(".webp")}:
@@ -134,7 +138,7 @@ def rpm(files, build):
 Version: {NATIVE}
 Release: 1
 Summary: WeatherPrism static observation report for WeeWX
-License: MIT
+License: MIT AND CC0-1.0 AND OFL-1.1
 BuildArch: noarch
 Source0: {source.name}
 Requires: weewx >= 5.6.0, python3 >= 3.10, tzdata

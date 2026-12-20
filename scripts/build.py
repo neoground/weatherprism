@@ -1,9 +1,9 @@
-"""Assemble either the synthetic preview or the experimental extension."""
+"""Assemble either the synthetic preview or the WeeWX extension."""
 
 import base64
 import hashlib
 
-from release import EPOCH, ZIP
+from release import EPOCH, ZIP, VERSION
 import time
 import subprocess
 import shutil
@@ -74,6 +74,7 @@ def main():
                                           scene_mode=OPTIONS.get("scene_mode", "animated")),
                        generated=END+15, fields=fields,
                        convert=lambda row, key, unit: row[key], demo=True)
+    document.update(generatorVersion=VERSION, archiveIntervalSeconds=document["durations"][-1])
     document["sky"] = almanac(document["times"], document["timeZone"], 50.3, 8.9)
     document["ephemeris"] = ephemeris(document["times"][-1], 50.3, 8.9)
     zone = ZoneInfo(document["timeZone"])
@@ -90,6 +91,7 @@ def main():
     notices = [name + "\n" + (ROOT / "node_modules" / name / "LICENSE").read_text(encoding="utf8")
                for name in ("preact", "@fontsource/barlow")]
     notices.insert(0, "WeatherPrism\n" + (ROOT / "LICENSE").read_text(encoding="utf8"))
+    notices.append((ROOT / "ARTWORK.md").read_text(encoding="utf8"))
     (compiled / "NOTICES.txt").write_text("\n\n".join(notices), encoding="utf8")
     shutil.copyfile(ROOT/"LICENSE", compiled/"LICENSE.txt")
     shutil.copyfile(ROOT/"skin/API.txt", compiled/"API.txt")
@@ -126,6 +128,8 @@ def main():
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             payload = source.read_bytes()
+            if source.name == "__init__.py":
+                payload = payload.replace(b"VERSION = None", f"VERSION = {VERSION!r}".encode())
             if source.suffix not in (".png", ".webp") and source.name != "LICENSE.txt":
                 payload = payload.replace(b"\r\n", b"\n")
             archive.writestr(info, payload, compress_type=ZIP_DEFLATED)

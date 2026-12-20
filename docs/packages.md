@@ -4,7 +4,7 @@ For a new station start with [requirements and deployment](deployment.md). The d
 
 ## Versioning
 
-Use major.minor.patch in install.py. Each planned iteration advances the middle number and resets the patch number. Targeted fixes can increment the patch number. Native package revisions are separate.
+Use major.minor.patch in install.py. Targeted fixes can increment the patch number. Native package revisions are separate.
 
 ## Package timestamps
 
@@ -12,7 +12,7 @@ Each build uses its start time in UTC unless SOURCE_DATE_EPOCH is set to Unix se
 
 ## Standalone build
 
-One source of version identity in install.py. scripts/build.py creates the compiled extension ZIP. scripts/release.py calls that build and uses the ZIP inventory for both Linux package formats. The ZIP remains the installer for virtual environments and custom layouts. Native packages target the [standard WeeWX 5.6 package layout](https://weewx.com/docs/5.6/usersguide/where/) only. All three are local engineering builds. WeatherPrism code uses MIT. The skin includes NOTICES.txt with the project, Preact and Barlow license texts. No signing, package repository or automatic publication.
+One source of version identity in install.py. scripts/build.py creates the compiled extension ZIP. scripts/release.py calls that build and uses the ZIP inventory for both Linux package formats. The ZIP remains the installer for virtual environments and custom layouts. Native packages target the [standard WeeWX 5.6 package layout](https://weewx.com/docs/5.6/usersguide/where/) only. WeatherPrism code uses MIT. The skin includes NOTICES.txt with the project, Preact and Barlow license texts. No signing, package repository or automatic publication.
 
 A Debian build VM with Python 3.13, Node 26 and npm can run the entire build. Install Node separately if the system version is older. Run the following in a fresh checkout as a normal user.
 
@@ -36,13 +36,13 @@ python scripts/release.py --formats zip rpm
 python scripts/release.py
 ```
 
-The last two require rpmbuild. The default builds ZIP, DEB and binary RPM. SHA256SUMS covers the outputs of the latest successful invocation. Do not distribute older files from dist by wildcard. Linux package versions sort the prerelease before the stable version. The DEB contains a control archive and a shared gzipped payload. The RPM spec consumes that same payload.
+The last two require rpmbuild. The default builds ZIP, DEB and binary RPM. SHA256SUMS covers the outputs of the latest successful invocation. Do not distribute older files from dist by wildcard. The DEB contains a control archive and a shared gzipped payload. The RPM spec consumes that same payload.
 
 ## Testing the prepared artifacts without a development toolchain
 
 Use disposable clones of Debian and Fedora with an upstream package installation of WeeWX 5.6.0 and its simulator. Two virtual CPUs, 4 GB RAM and 15 GB free disk per VM are sufficient starting allocations for smoke testing. Use snapshots and isolated SQLite data. Enable no real station communications or external uploads. A full desktop or Docker installation is unnecessary.
 
-Extract the local kit to an empty directory on both VMs and enter it. Run `sha256sum -c SHA256SUMS` first. Debian:
+Copy the installers and SHA256SUMS to an empty directory on both VMs and enter it. Run `sha256sum -c SHA256SUMS` first. Debian:
 
 ```sh
 dpkg-deb --info ./*.deb
@@ -51,7 +51,7 @@ sudo apt install ./*.deb
 dpkg-query -L weewx-weatherprism
 ```
 
-Fedora can turn the supplied source payload and spec into the binary RPM without npm, pip or frontend compilation. Run rpmbuild unprivileged.
+On Fedora install the release RPM directly with dnf. To rebuild instead, copy the spec and source payload from a local rpm-source build and run the following commands without npm, pip or frontend compilation. Run rpmbuild unprivileged.
 
 ```sh
 sudo dnf install rpm-build
@@ -70,7 +70,7 @@ weectl report run WeatherPrism
 
 Verify index.html, sw.js and data/current.json and all referenced files. Check ownership and Fedora SELinux denials if generation fails. Restart the simulator service after configuration changes and check a subsequent scheduled interval. Test changes to skin.conf and weewx.conf across an upgrade and rollback on a snapshot. Debian conffiles and RPM config(noreplace) protect skin.conf. Remove the report stanza or disable it before removing a package. Verify archive preservation. Generated output is deliberately outside package ownership. Review it separately. The guard refuses unmanaged target directories, including possible residual files after removal. Inspect and back up those files before reinstalling.
 
-Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-0.32.0.zip`. Verify list, report generation and uninstall before testing another route.
+Keep **one installer per station**. Native packages refuse an existing extension directory without their marker. Do not run the ZIP installer over native files. Use a separate virtualenv and a disposable station for the ZIP CLI test with `weectl extension install ./weatherprism-1.1.0.zip`. Verify list, report generation and uninstall before testing another route.
 
 ## Application icons
 
@@ -80,9 +80,9 @@ After upgrading, regenerate the report and close all old tabs and installed app 
 
 ## Draft workflow and installer layout
 
-Use a reviewed commit with the iteration number in install.py. Run `bash scripts/packages.sh`, run `actionlint` and review dist/SHA256SUMS. The hosted workflow fixes SOURCE_DATE_EPOCH to the commit timestamp so repeat builds of that ref use identical archive headers. A second build must match the first. The read-only job saves the four verified files as the weatherprism-packages Actions artifact. Pull requests and manual dispatches stop there.
+Use a reviewed commit with the version in install.py. Run `bash scripts/packages.sh`, run `actionlint` and review dist/SHA256SUMS. The hosted workflow fixes SOURCE_DATE_EPOCH to the commit timestamp so repeat builds of that ref use identical archive headers. A second build must match the first. The read-only job saves the four verified files as the weatherprism-packages Actions artifact. Pull requests and manual dispatches stop there.
 
-Only an authorized push of the exact version tag (for example v0.32.0) can start the serialized write job. It checks out the reconciliation script, downloads the artifact and checks its exact versioned filenames and hashes before calling the [GitHub release API](https://docs.github.com/en/rest/releases/releases). It uses the job token to create an unpublished draft on the existing tag or complete one partial draft. Only the extension ZIP, DEB, binary RPM and SHA256SUMS are uploaded. Neither RPM build sources nor automatic source archives are installer assets. Existing draft text is preserved. Duplicate releases, a published release, renamed files, missing digests, unfinished uploads and checksum conflicts require maintainer review. Never replace a reviewed attachment automatically. For a transient failure rerun the failed job with the same artifact.
+Only an authorized push of the exact version tag (for example v1.1.0) can start the serialized write job. It checks out the reconciliation script, downloads the artifact and checks its exact versioned filenames and hashes before calling the [GitHub release API](https://docs.github.com/en/rest/releases/releases). It uses the job token to create an unpublished draft on the existing tag or complete one partial draft. Only the extension ZIP, DEB, binary RPM and SHA256SUMS are uploaded. Neither RPM build sources nor automatic source archives are installer assets. Existing draft text is preserved. Duplicate releases, a published release, renamed files, missing digests, unfinished uploads and checksum conflicts require maintainer review. Never replace a reviewed attachment automatically. For a transient failure rerun the failed job with the same artifact.
 
 Before publishing manually, compare all four draft attachments with the verified build, check the tag and release notes, record upgrade guidance, and review artwork rights, LICENSE.txt and NOTICES.txt. The Actions artifact is temporary and the draft is private until a maintainer publishes it. Local mock checks exercise the release logic without contacting GitHub.
 
@@ -94,3 +94,5 @@ All installers ship the unchanged project MIT LICENSE.txt separately from NOTICE
 2. Keep the existing binding and the explicit publication allowlist. Run an upgrade with the same package manager. Review .dpkg-dist or .rpmnew files. The new skin uses copy_once. CopyGenerator runs it on first invocation. Run weectl report run WeatherPrism as the service user after installing, restoring a deleted shell or changing assets. Plan an operator-controlled daemon restart to load changed Python modules. A retained copy_always setting is compatible and copies the listed assets every report.
 3. Check current.json and all referenced files before switching traffic. Keep one writer. To roll back, restore the previous package, matching configuration and site together. When archive semantics or sources changed, increment archive_revision and regenerate. Retire a report by disabling it before removal. Generated data, browser snapshots and remote copies require separate review.
 4. For NeoWX Material migration leave the original report active in a different directory. Map station identity, time zone, units and sensors explicitly. Compare dates, rain units, gaps and wind direction against known archive values. Reconfigure approved media independently. Old templates, analytics and MQTT settings do not migrate. Switch the public link only after checking the new report. Restore the old link for immediate rollback.
+
+The RPM license expression covers MIT software, CC0 artwork and the SIL Open Font License for Barlow. The Debian copyright file and the skin notices include [artwork scope](../ARTWORK.md).

@@ -265,7 +265,7 @@ async function run() {
       await page.waitForSelector('#scene img')
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
       await page.screenshot({path:'dist/'+label+'.png',fullPage:true})
-      if(!speed)assert.match(await page.innerText('.wind'),/No wind detected/)
+      if(!speed){assert.match(await page.innerText('.wind'),/Last reported/);assert.doesNotMatch(await page.innerText('.wind'),/No wind detected/)}
       if(label==='cold')assert.match(await page.innerText('.brief'),/Ice possible|Air below freezing/i)
       if(label==='wet')assert.match(await page.innerText('.brief'),/rain likely/i)
     }

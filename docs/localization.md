@@ -2,7 +2,7 @@
 
 ## Station setup
 
-Set defaults inside the existing [WeatherPrism] section of skin.conf. In weewx.conf the corresponding section is [StdReport] → [[WeatherPrism]] → [[[WeatherPrism]]]. Regenerate the report after a change. The following example gives a German interface with decimal commas, a 24-hour clock, Celsius, kilometres per hour, hPa, millimetres and metric distances.
+Set defaults inside the existing [WeatherPrism] section of skin.conf. In weewx.conf the corresponding section is [StdReport] → [[WeatherPrism]] → [[[WeatherPrism]]]. Regenerate the report after a change. The following example gives a German interface with decimal commas, a 24-hour clock, Celsius, kilometers per hour, hPa, millimeters and metric distances.
 
 ```ini
 [WeatherPrism]
@@ -92,4 +92,4 @@ Add one property to profiles in frontend/locale.ts, using exactly the six group 
 research: {temperature:'K', speed:'m/s', pressure:'kPa', rain:'mm', height:'m', distance:'km'}
 ```
 
-Add the preset name to the translation catalogues. The preference list reads the frontend registry. Also add the preset to the station `preset` allowlist in `bin/user/weatherprism/settings.py`, then rebuild and select `preset = research`. For a new physical dimension also declare the canonical kind and symbol in groups, conversion rules, settings label and station allowlist, and test its conversions and exports. A scalar that happens to carry a familiar unit stays untouched.
+Add the preset name to the translation catalogs. The preference list reads the frontend registry. Also add the preset to the station `preset` allowlist in `bin/user/weatherprism/settings.py`, then rebuild and select `preset = research`. For a new physical dimension also declare the canonical kind and symbol in groups, conversion rules, settings label and station allowlist, and test its conversions and exports. A scalar that happens to carry a familiar unit stays untouched.

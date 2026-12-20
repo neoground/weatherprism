@@ -192,3 +192,45 @@ export function fieldSeason(days:Day[]){
   return {thermal,rate,thermalDays,rateDays,longest,start,stop}
 }
 function daysFrom(iso:string,offset:number){return new Date(utc(iso)+offset*dayMs).toISOString().slice(0,10)}
+
+// Average earlier years by civil date before applying the same weights to both sides.
+export function matched(series:{y:string;days:Day[];expected:number}[],key:string,amount:boolean){
+  const focus=series.at(-1)!
+  const slots=new Map<string,{value:number;weight:number;sum:number;n:number}>()
+  function daily(day:Day){
+    const s=complete(day,key)
+    if(!s || !s.valid)return null
+    const v=amount?s.sum:s.weighted/s.valid
+    return Number.isFinite(v) && (!amount || v>=0)?v:null
+  }
+  for(const d of focus.days){
+    const value=daily(d)
+    if(value!==null)slots.set(d.date.slice(5),{value,weight:amount?1:d.length,sum:0,n:0})
+  }
+  const years:string[]=[]
+  for(const {y,days} of series){
+    if(y>=focus.y)continue
+    let used=false
+    for(const d of days){
+      const slot=slots.get(d.date.slice(5))
+      if(!slot)continue
+      const value=daily(d)
+      if(value===null)continue
+      slot.sum+=value
+      slot.n++
+      used=true
+    }
+    if(used)years.push(y)
+  }
+  let count=0,current=0,prior=0,seconds=0
+  for(const s of slots.values()){
+    if(!s.n)continue
+    current+=s.value*s.weight
+    prior+=s.sum/s.n*s.weight
+    seconds+=s.weight
+    count++
+  }
+  const divisor=amount?1:seconds
+  const enough=count>0 && count>=focus.expected*(amount ? .9 : .75)
+  return {count,years,current:enough?current/divisor:null,prior:enough?prior/divisor:null}
+}

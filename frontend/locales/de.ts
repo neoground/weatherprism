@@ -2,6 +2,12 @@ export default {
   name:'Deutsch',locale:'de-DE',
   directions:'N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW'.split(' '),
   messages:{
+    "Copy diagnostics": "Diagnose kopieren",
+    "Clear saved report": "Gespeicherten Bericht löschen",
+    "Click": "Klick",
+    "* Partial · Compare complete matching days only.": "* Unvollständig · Vergleich nur für gemeinsame vollständige Tage.",
+    "prior years": "Vorjahre",
+    "matching days": "passende Tage",
     "Usual peak": "Übliches Maximum",
   "Cooler and windier": "Kühler und windiger",
   "Cooler and more humid": "Kühler und feuchter",

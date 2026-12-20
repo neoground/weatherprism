@@ -44,3 +44,7 @@ assert.deepEqual(lightPeriods(sun,0,6),[
   {first:2,last:2,light:'daylight'},{first:4,last:4,light:'daylight'},
   {first:5,last:6,light:'daylight'}
 ])
+
+assert.equal(advance([0,300,600],2,-300),1)
+assert.equal(advance([0,60,180,210,1200],1,300),3)
+assert.equal(advance([0,60,180,210,1200],4,-300),3)

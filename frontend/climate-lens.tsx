@@ -1,6 +1,6 @@
 import {SeasonProfile} from './season-profile'
 import {useState} from 'preact/hooks'
-import {annualCycle,comparison,observedMean,indices,period,windowFor,type Day} from './climate'
+import {annualCycle,matched,comparison,observedMean,indices,period,windowFor,type Day} from './climate'
 import {date,directions,isoDay,measure,months,num,rainScale,sensorLabel,t as tr,threshold} from './locale'
 import './climate-lens.css'
 
@@ -74,12 +74,12 @@ export function ClimateLens({all,years,channel,sensor,zone,open,year,month,selec
   const focus=series.at(-1)!
   const {days,expected}=focus
   const stats=indices(days,balance,growth)
-  const previous=series.slice(0,-1).filter(s=>!s.partial&&s.value!==null)
-  const ref=previous.length?previous.reduce((a,r)=>a+r.value!,0)/previous.length:null
+  const match=matched(series,channel,amount)
+  const ref=match.prior
   const values=series.flatMap(s=>s.value===null?[]:[s.value])
   const low=Math.min(0,...values),high=Math.max(0,...values)
   const pos=(n:number)=>100*(n-low)/(high-low||1)+'%'
-  const delta=!focus.partial&&ref!==null&&focus.value!==null?focus.value-ref:null
+  const delta=ref!==null&&match.current!==null?match.current-ref:null
   const air=measure({kind:'temperature',unit:'°C',digits:1})
   const degree=(n:number)=>air.format(n,true)+' '+air.unit+'·d'
   const coverage=(n:number)=>num(n)+' / '+num(expected)+' '+tr('complete days')
@@ -106,11 +106,12 @@ export function ClimateLens({all,years,channel,sensor,zone,open,year,month,selec
     <section><h3>{sensorLabel(sensor)} · {amount?tr('Sum'):tr('Weighted mean')} ({chart.unit})</h3>
       <div class="yearBars">{[...series].reverse().map(s=><button aria-pressed={year===s.y} onClick={()=>choose(s.y)}>
         {s.y}<i>{s.value!==null&&<u style={{left:pos(Math.min(0,s.value)),width:posWidth(s.value,low,high)}}/>}
-        {ref!==null&&<em style={{left:pos(ref)}}/>}</i>
+        </i>
         <b>{s.value===null?'—':chart.format(s.value)+(s.partial?'*':'')}</b></button>)}</div>
-      <small>{tr('Prior mean')} · {num(previous.length)} {tr('complete periods')} · {ref===null?'—':chart.format(ref)+' '+chart.unit}</small>
+      <small>{num(match.count)} / {num(expected)} {tr('matching days')} · {num(match.years.length)} {tr('prior years')}</small>
+      {ref!==null && match.current!==null && <small>{tr('Selected')} {chart.format(match.current)} · {tr('Prior mean')} {chart.format(ref)} {chart.unit}</small>}
       <strong>{delta===null?tr('Comparison unavailable'):(delta>0&&chart.format(delta,true)!==chart.format(0,true)?'+':'')+chart.format(delta,true)+' '+chart.unit}</strong>
-      <small>{tr('* Partial values are excluded from comparisons.')}</small>
+      <small>{tr('* Partial · Compare complete matching days only.')}</small>
     </section>
     {!!stats.tempDays&&<section><h3>{tr('Thermal demand')}</h3><small>{coverage(stats.tempDays)}</small>
       <span>{tr('Heating')} <b>{degree(stats.heat)}</b></span>

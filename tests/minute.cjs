@@ -23,6 +23,16 @@ async function measure(){
   })
   await p.goto(url)
   await p.waitForSelector('.plot')
+  const cursor=async()=>Number(await p.inputValue('#cursor'))
+  const end=await cursor()
+  await p.click('#previous')
+  assert.equal(await cursor(),end-1)
+  await p.click('#previous',{modifiers:['Shift']})
+  assert.equal(await cursor(),end-6)
+  await p.press('#cursor','ArrowRight')
+  assert.equal(await cursor(),end-5)
+  await p.click('#next',{modifiers:['Shift']})
+  assert.equal(await cursor(),end)
   await p.click('[data-hours="168"]')
   console.log(await p.evaluate(()=>{
    const slider=document.querySelector('#cursor'),ms=[]

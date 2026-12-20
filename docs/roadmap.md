@@ -1,4 +1,5 @@
-# Remaining work before 1.0
+# Project direction
 
-- **Release candidate.** Freeze the candidate commit and release notes. Run the existing regression workflow and verify reproducibility using one timestamp. Record any differences from the operator-tested installations.
-- **Maintainer approval.** Approve the candidate before tagging. Review draft attachments against the approved checksums before publishing. See [package builds](packages.md).
+Keep static publication simple, preserve the meaning of historical data and maintain a fast interface on phones and unattended displays. Maintenance focuses on reproducible station issues, accessible instruments, translation quality and compatibility with WeeWX.
+
+[Propose a feature](https://github.com/neoground/weatherprism/issues/new/choose) with a station use case, expected behavior and, where useful, a small synthetic example.

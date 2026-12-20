@@ -1,4 +1,4 @@
-"""One bounded, atomic publication for an early station installation."""
+"""One bounded, atomic publication of recent station observations."""
 from .settings import preferences, invalid, LOG
 from .registry import TELEMETRY, definition
 from .publication import number

@@ -62,6 +62,8 @@ def run(root, archive):
         for season in ("winter", "snowy-winter", "spring", "summer", "autumn"):
             for light in ("day", "twilight", "night"):
                 assert (output/"scenery/robins-retreat"/f"rr-{place}-{season}-{light}.webp").read_bytes().startswith(b"RIFF")
+    assert manifest["generatorVersion"] == Path(archive).stem.removeprefix("weatherprism-")
+    assert manifest["archiveIntervalSeconds"] == 600
     assert manifest["sensors"]["txBatteryStatus"]["section"] == "Station"
     assert "batteryStatus5" not in manifest["order"]
     assert manifest["preferences"]["weewx_version"] == weewx.__version__

@@ -2,13 +2,17 @@
 
 ## Minute reports
 
-On Debian 13 AgentLab with Python 3.13, WeeWX 5.6.0 and SQLite, the 0.31.0 generator took 1.013 seconds for initial publication and 0.263 seconds for unchanged regeneration. Three consecutive updates took 267, 235 and 208 ms. The median was **235 ms**. Peak process memory reached 43.9 MiB. The unchanged report wrote one JSON file. Updates wrote three or four, totaling 122–195 KiB per update. A complete gzip transfer of the latest manifest and recent blocks was about 130 KiB, excluding the shell, history and artwork. [Raw measurements](evidence/sqlite-0.31.0.jsonl)
+On Debian 13 with Python 3.13, WeeWX 5.6.0 and SQLite, the 1.1.0 workload took 0.900 seconds for initial publication and 0.191 seconds for unchanged regeneration. Three consecutive updates took 199, 203 and 200 ms. Peak process memory reached about 44 MiB. Updates wrote three or four JSON files. [Raw measurements](evidence/sqlite-1.1.0.jsonl)
 
 The synthetic station has 16 days of one-minute intervals, ten channels, an extended almanac, a two-day outage and intermittent missing readings. Each append supplies only temperature. These measurements include local generation and exclude network transfer and time waiting for the WeeWX report thread.
 
+The 1.1.0 browser bundle was 508,314 bytes of JavaScript and 168,348 bytes of CSS before HTTP compression. On Chromium the synthetic refresh test performed 60 unchanged refreshes after startup without fetching another recent block or replacing workspace children. These are local results. Station media, history and network latency vary.
+
+The matched comparison walks the selected daily rows and earlier daily rows once, keeping a lookup of at most 366 dates. It requests no additional files. On Node.js 26 a 25-year synthetic series with one incomplete day per year took about 1.08 ms per comparison (median of 101 calls). This times the matching function alone.
+
 ## Larger workloads
 
-AgentLab, Debian 13 x86-64, Python 3.13.5, WeeWX 5.6.0 and SQLite 3.46.1. The [26 raw phase measurements](evidence/sqlite-0.22.0.jsonl) cover local generation on disposable stations. These are individual runs. The first profiles overlapped package building and browser checks, so CPU and elapsed times differ. Use these as workload examples rather than a version comparison or a Raspberry Pi prediction.
+Debian 13 x86-64, Python 3.13.5, WeeWX 5.6.0 and SQLite 3.46.1. The [26 raw phase measurements](evidence/sqlite-0.22.0.jsonl) cover local generation on disposable stations. These are individual runs. The first profiles overlapped package building and browser checks, so CPU and elapsed times differ. Use these as workload examples rather than a version comparison or a Raspberry Pi prediction.
 
 | Archive interval | Years | Channels | Initial s | Unchanged s | Append s | Append CPU s | Rebuild s | Peak MiB | Append written KiB | Recent gzip KiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -30,6 +34,8 @@ node tests/refresh.cjs
 ```
 
 The report now retains a projection of permitted historical inputs from the seven-day replay query until aggregation finishes. Earlier rows still come from the manager. Recent corrections and overlap handling remain active. Repeated conversions share up to 4096 entries per run. A process cache holds up to 12000 geometric positions keyed by timestamp and coordinates. Separate command-line invocations cannot reuse that cache. The daily format is unchanged from 0.20.0.
+
+Earlier [Linux runs](evidence/linux.jsonl) and [database comparisons](evidence/comparison.jsonl) include MariaDB. They document earlier workloads and do not qualify a current MariaDB deployment.
 
 ## Diagnosing delayed updates
 

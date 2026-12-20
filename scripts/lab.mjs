@@ -7,7 +7,9 @@ const [{output}]=await build({configFile:false,mode:'lab',build:{
   write:false,lib:{entry:'lab/main.js',name:'RetreatLab',formats:['iife']}
 }})
 const tags=assets.map(f=>`<meta id="${f.split(/[\\/]/).pop()}" content="data:image/webp;base64,${read(root+'/'+f).toString('base64')}">`).join('')
+const notices=['LICENSE','ARTWORK.md'].map(f=>read(f,'utf8')).join('\n\n')
 const html=read('lab/index.html','utf8').replace('<!--assets-->',()=>tags)
+ .replace('</html>',()=>'<details><summary>License and artwork</summary><pre>'+notices.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></details></html>')
  .replace('<!--script-->',()=>'<script>'+output[0].code+'</script>')
 mkdirSync('dist/preview',{recursive:true})
 writeFileSync('dist/preview/scenery-lab.html',html)

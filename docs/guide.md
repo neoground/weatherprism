@@ -1,6 +1,6 @@
-# WeatherPrism documentation source · 0.32.0
+# WeatherPrism manual · 1.1.0
 
-This is the reading order for the station manual and developer reference. Use the linked chapters for the current release. Keep versioned measurements with their fixtures and dates.
+Start with deployment for a new station or the reading guide to explore an existing one. For changes between versions see the [changelog](../CHANGELOG.md).
 
 | Audience | Chapter | What the reader can do |
 |---|---|---|
@@ -13,6 +13,8 @@ This is the reading order for the station manual and developer reference. Use th
 | Developer | [Static API](current.md) | Read the live manifest, recent blocks, daily summaries and optional astronomy |
 | Developer | [Scene authoring](scene-authoring.md) | Prepare a scenery package, inspect weather inputs and use the lab |
 | Maintainer | [Package builds](packages.md) and [performance](performance.md) | Rebuild release artifacts, reproduce measurements and diagnose slow updates |
+
+For contributors, see [development setup](../CONTRIBUTING.md), [maintenance](handoff.md), [project direction](roadmap.md), [artwork and branding](../ARTWORK.md) and [security](../SECURITY.md).
 
 ## System boundaries
 

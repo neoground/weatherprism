@@ -54,6 +54,19 @@ function extract(image,scene,scale){
   const ridge=Float32Array.from({length:w},(_,x)=>edge(ceiling,x/scale))
   const light=Float32Array.from({length:w*h},(_,i)=>pixels[i*4]*.25+pixels[i*4+1]*.6+pixels[i*4+2]*.15)
   const limit=scene.light==='night'?10:scene.light==='twilight'?24:33
+  // Exclude foliage and its antialiased fringe before reconstructing scanlines.
+  // Both the moving source and destination must be free of leaf colors.
+  const leaves=scene.protectLeaves?new Uint8Array(w*h):null
+  if(leaves){
+    const r=Math.ceil(2*scale)
+    for(let i=0;i<w*h;i++){
+      const red=pixels[i*4],green=pixels[i*4+1],blue=pixels[i*4+2]
+      if(blue>=green-4 && blue>=red-8 && blue>110)continue
+      const x=i%w,y=Math.floor(i/w)
+      for(let j=Math.max(0,y-r);j<=Math.min(h-1,y+r);j++)
+        leaves.fill(1,j*w+Math.max(0,x-r),j*w+Math.min(w,x+r+1))
+    }
+  }
   const rows=[]
   for(let y=0;y<h;y++){
     const lo=edge(left,y/scale),hi=edge(right,y/scale)
@@ -61,7 +74,7 @@ function extract(image,scene,scale){
     for(let x=0;x<w;x++){
       const i=y*w+x
       const clearance=Math.min(y/scale-top[x],x/scale-lo,hi-x/scale,ridge[x]-y/scale)
-      if(clearance<=0)continue
+      if(clearance<=0 || leaves?.[i])continue
       const l=light[i]
       let contrast=0
       for(const d of [1,3]){

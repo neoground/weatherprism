@@ -2,6 +2,12 @@ export default {
   name:'Português',locale:'pt-PT',
   directions:'N NNE NE ENE E ESE SE SSE S SSO SO OSO O ONO NO NNO'.split(' '),
   messages:{
+    "Copy diagnostics": "Copiar diagnóstico",
+    "Clear saved report": "Apagar relatório guardado",
+    "Click": "clique",
+    "* Partial · Compare complete matching days only.": "* Parcial · Comparam-se apenas dias completos em comum.",
+    "prior years": "anos anteriores",
+    "matching days": "dias em comum",
     "Usual peak": "Pico habitual",
     "Cooler and windier": "Mais fresco e ventoso",
     "Cooler and more humid": "Mais fresco e húmido",

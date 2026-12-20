@@ -2,7 +2,7 @@
 const base=new URL('./',location.href).href
 const bucket='weatherprism:recent:v3:'+base
 const key=new URL('data/last-complete.json',base).href
-export const hosted=['http:','https:'].includes(location.protocol)
+export const hosted=!document.getElementById('sample') && ['http:','https:'].includes(location.protocol)
 const available=hosted && isSecureContext && 'caches' in globalThis
 
 export async function saveRecent(report){
@@ -32,4 +32,9 @@ export function startWorker(install){
   window.addEventListener('appinstalled',()=>{install.hidden=true})
   navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
     .catch(()=>console.warn('WeatherPrism service worker unavailable'))
+}
+
+// Leave the worker shell and other deployments on this origin intact.
+export async function clearRecent(){
+  try{await caches.delete(bucket);return true}catch{return false}
 }

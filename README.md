@@ -1,46 +1,74 @@
-<img src="frontend/prism.svg" width="72" height="72" align="right" alt="">
+<img src="frontend/prism.svg" align="right" width="82" height="82" alt="">
 
 # WeatherPrism
 
 **Weather in all its dimensions.**
 
-WeatherPrism turns a [WeeWX](https://weewx.com/) station into a weather and climate website. See what’s happening outside, replay a passing shower, or ask how this month compares with years of observations from the same place.
+Watch a shower cross your station, rewind to the first drop, then see how the season compares with a decade of rain. WeatherPrism turns a [WeeWX](https://weewx.com/) archive into an interactive weather and climate application that you can host as static files.
 
-WeeWX keeps recording the weather. WeatherPrism publishes a self-contained website from its archive: a browser app, illustrated scenes, and a versioned JSON feed. The site needs no application server, account, or cloud service. It is an independent open-source project by [Neoground](https://neoground.com/) and the successor to [NeoWX Material](https://github.com/neoground/neowx-material).
+[**Explore the live station**](https://meteo.neoground.com/) · [Get WeatherPrism](https://github.com/neoground/weatherprism/releases/latest) · [Project website](https://neoground.com/projects/weatherprism) · [Documentation](https://neoground.com/docs/weatherprism) · [Station manual](docs/guide.md)
 
-[Quick start](#quick-start) · [Try the preview](#try-it-without-a-station) · [Build from source](#build-from-source) · [Documentation](#documentation)
+![An autumn afternoon at the synthetic Wetterau station. Temperature, wind direction, rain, a seven-day timeline and the previous 24 hours of readings in dark mode.](docs/assets/screenshots/overview.webp)
 
-![WeatherPrism’s dark overview, with an illustrated winter scene, replay controls, and station measurements.](docs/evidence/weatherprism-overview.webp)
+An independent open-source project by [Neoground](https://neoground.com/) and the successor to [NeoWX Material](https://github.com/neoground/neowx-material).
 
-*The built-in Wetterau preview uses synthetic observations. Robin’s Retreat illustrates the weather; it is not a webcam or a reconstruction of the sky.*
+The [live installation](https://meteo.neoground.com/) runs on a personal weather station with more than a decade of history and roughly 5.6 million archive records, according to its operator. The screenshots here use a **synthetic station** that you can [run locally](#try-it-locally).
 
-## Explore a station
+## From a glance to an individual reading
 
-| View | What you can do |
+<img src="docs/assets/screenshots/mobile.webp" align="right" width="216" alt="Light theme on a phone, with the station scene and compact instruments">
+
+**Overview** brings the instruments together. Read the wind direction against recent bearings, compare the gust with the sustained wind, or track the day’s rain. Open **Weather in context** to see the observations behind a weather signal. Optional weather postcards add a lighter note when conditions change.
+
+**Replay** follows the last seven days. Pick a day, step through adjacent observations, or play the weather forward. Open a chart to inspect individual values or share a link to a retained observation.
+
+**Make it yours.** Choose English, German, French, Spanish, Italian or Portuguese. Set regional formats independently and switch units by measurement family. Choose a light or dark theme, follow your device or reduce motion.
+
+On supported browsers, install the site as a PWA over HTTPS. The saved report keeps recent readings available through a connection loss. New readings, uncached history and external media still need a connection.
+
+<br clear="right">
+
+![Wind speed over a day, with a directional frequency rose and synchronized observation instruments.](docs/assets/screenshots/observations.webp)
+
+## What makes this year different?
+
+Compare the season so far with the same calendar dates in earlier years. Climate Explorer shows the days that match and the years behind the reference. An outage in March can leave a gap in March without costing you the rest of that year.
+
+![Climate Explorer showing temperature comparisons, thermal demand, rain and monthly wind roses.](docs/assets/screenshots/climate.webp)
+
+Follow a warm month back to its daily archive. Switch the grid between means and extremes, inspect wet spells, or compare heating and growing degree days. Coverage indicators distinguish a partial record from a complete total. [How the calculations work](docs/climate.md)
+
+![Monthly temperature grid with marked partial months and empty future months.](docs/assets/screenshots/climate-detail.webp)
+
+## The sky above the station
+
+With PyEphem, the almanac follows daylight through the year and brings together solar and lunar events, planetary paths and local viewing opportunities. Sky positions are calculated. Clouds and local obstructions can still hide an object.
+
+| Daylight and the Moon | Planetary paths |
 | --- | --- |
-| **Overview** | Read the latest instruments at a glance. Open **Weather in context** to see how measurements support signals like possible fog or recent rain. |
-| **Observations** | Scrub through the recent week, inspect individual readings, compare wind and gusts, and share a link to a retained observation. |
-| **Archive & Climate** | Explore rainfall calendars, wet and dry spells, seasonal profiles, and station records. Compare equivalent periods across years without treating missing readings as zero. |
-| **Almanac** | With astronomy enabled, follow daylight, twilight, lunar phases, seasonal events, and observing opportunities in station time. |
-| **Station** | Check data coverage, publication time, and telemetry the station has opted to publish. |
+| ![Solar journey, lunar phase and annual daylight curve](docs/assets/screenshots/almanac.webp) | ![Planetary elevations and the daily path of Jupiter](docs/assets/screenshots/almanac-detail.webp) |
 
-**Robin’s Retreat** is optional. Its cottage, meadow, and lakeside scenes respond to the selected observation. Open the illustration for a larger view, choose static art, or turn the scene off.
+## Step into Robin’s Retreat
 
-**Preferences** keep language, regional formatting, and units independent. The interface ships in English, German, French, Spanish, Portuguese, and Italian, with light and dark themes and a compact layout. On HTTPS or localhost, supported browsers can install the app and reopen cached recent observations after an online visit.
+Open the illustration to explore the same moment at a larger scale. Move the timeline from one afternoon into twilight. Wind, precipitation, fog and light shape the view across three landscapes and five seasonal appearances. The scenes interpret station data artistically. They are illustrations, not camera images.
+
+![Lakeside at twilight with the replay timeline and key measurements below the water.](docs/assets/screenshots/scene.webp)
+
+Choose animated, static or no scenery. Visitors can reduce motion within the station’s limit. Artists and developers can [build another scene](docs/scene-authoring.md) and reuse the original [CC0 artwork](ARTWORK.md).
 
 ## Quick start
 
-WeatherPrism is a **pre-1.0 engineering preview**. Use an existing [WeeWX 5.6.0](https://weewx.com/docs/5.6/) or newer installation; 5.6.0 is the tested baseline. Start on a simulator, disposable station, or parallel report.
+Use an existing [WeeWX 5.6.0](https://weewx.com/docs/5.6/) or newer installation. The tested baseline is 5.6.0. Start on a simulator, disposable station, or parallel report.
 
-**1. Download one installer** from the [latest published GitHub release](https://github.com/neoground/weatherprism/releases). If no artifacts are listed, [build from source](#build-from-source). Use the packaged assets, not GitHub’s automatically generated **Source code** downloads. If the release provides `SHA256SUMS`, check that your installer’s SHA-256 matches its entry.
+**1. Download one installer** from the [latest published GitHub release](https://github.com/neoground/weatherprism/releases/latest). Use the packaged assets, not GitHub’s automatically generated **Source code** downloads. If the release provides `SHA256SUMS`, check that your installer’s SHA-256 matches its entry.
 
-**2. Install using the route that matches your WeeWX installation.** Replace `X.Y.Z` with the downloaded version and run just one of these commands:
+**2. Install using the route that matches your WeeWX installation.** For 1.1.0 run one command from this table.
 
 | WeeWX installation | Command |
 | --- | --- |
-| Debian or Ubuntu, standard package layout | `sudo apt install ./weewx-weatherprism_X.Y.Z-1_all.deb` |
-| RPM-based Linux, standard package layout | `sudo dnf install ./weewx-weatherprism-X.Y.Z-1.noarch.rpm` |
-| Python virtual environment or custom layout | `weectl extension install ./weatherprism-X.Y.Z.zip` |
+| Debian or Ubuntu, standard package layout | `sudo apt install ./weewx-weatherprism_1.1.0-1_all.deb` |
+| RPM-based Linux, standard package layout | `sudo dnf install ./weewx-weatherprism-1.1.0-1.noarch.rpm` |
+| Python virtual environment or custom layout | `weectl extension install ./weatherprism-1.1.0.zip` |
 
 For the ZIP, run [`weectl extension`](https://weewx.com/docs/5.6/utilities/weectl-extension/) in your station’s WeeWX environment. The `weewx-weatherprism-*.tar.gz` produced by the RPM source build is an **RPM payload** with no WeeWX installer; do not pass it to `weectl`. See [supported layouts and upgrade notes](docs/packages.md).
 
@@ -52,19 +80,21 @@ For the ZIP, run [`weectl extension`](https://weewx.com/docs/5.6/utilities/weect
 
 **Publishing privately?** Hiding a chart does not remove its data from JSON. Review the [sensor and history allowlists](docs/configuration.md#historical-publication), protect private sites at the web server, and check old files and caches after changing publication settings. Optional astronomy uses PyEphem and can disclose approximate station location.
 
-## Try it without a station
+## How publication works
 
-[Build the preview](#build-from-source), then open `dist/WeatherPrism.html` in your browser. The single HTML file embeds a synthetic station from Germany’s Wetterau region and does not read a live station. Move the Overview slider through a shower. Then open Climate and select April 2024 to see how a three-day outage is represented.
-
-To try installation as a web app or offline caching, serve the modular preview and visit [localhost:8080](http://127.0.0.1:8080/):
-
-```sh
-python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview
+```text
+Station → WeeWX archive → WeatherPrism report → static files → browser
 ```
 
-## Build from source
+The Python extension runs inside WeeWX on the station. The skin publishes an application shell, a [JSON manifest](docs/current.md), recent observations and daily history. The browser requests historical files and scene assets as needed. Copy the output to a static web server or serve it locally. The web host needs no application runtime, database, external API or cloud account.
 
-The reference build environment on Linux uses **Python 3.13 and Node.js 26**. From a fresh checkout:
+- **Choose what to publish.** Set the report’s sensor list and separate historical allowlist. [Find available measurements](docs/observation-discovery.md), including custom fields and optional station telemetry.
+- **Adapt the site.** Configure station names, translated links, units, optional media and publication cadence in [station settings](docs/station-settings.md). Use [report overrides](examples/) to keep local choices across upgrades.
+- **Use the data elsewhere.** Export chart data as CSV or JSON, or consume the versioned static API. The Station view shows publication health, retained coverage and a compact diagnostic summary.
+
+## Try it locally
+
+With Python 3.13, Node.js 26 and npm on Linux, build a working synthetic station and scenery lab from the [repository](https://github.com/neoground/weatherprism).
 
 ```sh
 git clone https://github.com/neoground/weatherprism.git
@@ -74,48 +104,19 @@ python3 -m venv .venv
 python -m pip install -r requirements-linux313.lock
 npm ci --ignore-scripts
 python scripts/build.py
+npm run lab
 ```
 
-This creates both preview forms and the **WeeWX extension ZIP** in `dist/`. The extension does not include the synthetic archive.
+Open **dist/WeatherPrism.html** for the station or **dist/preview/scenery-lab.html** to try different weather and lighting. Each file embeds its assets. You can copy either HTML file alone to a website subdirectory. A host must allow embedded scripts and data URLs. Browser restrictions on local files can affect storage and downloads.
 
-For **ZIP, DEB, and RPM packages with checksums**, install the [native packaging prerequisites](docs/packages.md#standalone-build), then run:
+For service workers and offline testing, serve the modular site with `python -m http.server 8080 --bind 127.0.0.1 --directory dist/preview` and open [localhost](http://localhost:8080/). Keep demonstration files separate from real station output.
 
-```sh
-bash scripts/packages.sh
-```
+## Contribute
 
-That script builds and verifies the packages. To choose a subset, use `python scripts/release.py --formats zip deb` or see the [package guide](docs/packages.md) for all formats, reproducible builds, and upgrade testing.
+A useful contribution can be a hard-to-explain weather event, a clearer translation or a new landscape. Start with the [contribution guide](CONTRIBUTING.md), [manual](docs/guide.md) and [project direction](docs/roadmap.md). See the [security policy](SECURITY.md) for private reports and the [changelog](CHANGELOG.md) for release notes.
 
-## Documentation
+## License and acknowledgments
 
-See the [complete guide](docs/guide.md) for deployment requirements, the observation reference and a walkthrough of replay and climate comparisons.
+WeatherPrism code and documentation use the [MIT license](LICENSE). Neoground dedicates its applicable rights in the original scenery and mascot artwork under CC0 1.0. See [artwork and branding](ARTWORK.md) for scope and exclusions.
 
-| If you want to… | Start here |
-| --- | --- |
-| Configure a report, add sensors, or control what goes public | [Station configuration](docs/configuration.md), [station settings](docs/station-settings.md), and [example profiles](examples/) |
-| Choose units, languages, or translated sensor labels | [Language, numbers, and units](docs/localization.md) |
-| Understand a chart, weather signal, or climate comparison | [Weather methods](docs/conditions.md) and [climate calculations](docs/climate.md) |
-| Consume the JSON or understand how it is published | [Static data API and v3 reader contract](docs/current.md#reader-contract) |
-| Enable, tune, or author a scene | [Robin’s Retreat and the scenery lab](docs/scene-authoring.md) |
-| Build, upgrade, or troubleshoot an installation | [Packaging](docs/packages.md) and [performance and troubleshooting](docs/performance.md) |
-
-## Development and contributions
-
-The Python generator is in [`bin/user/weatherprism/`](bin/user/weatherprism/). The Preact and TypeScript/JavaScript app is in [`frontend/`](frontend/). [`fixtures/`](fixtures/) and [`tests/`](tests/) provide synthetic data and verification without using anyone’s station archive.
-
-After the build, run:
-
-```sh
-npm test
-python -m unittest discover -s tests -v
-```
-
-For browser checks and package verification, see the [maintainer handoff](docs/handoff.md) and [package workflow](.github/workflows/packages.yml). When [reporting an issue](https://github.com/neoground/weatherprism/issues), include your WeatherPrism and WeeWX versions, installation method, and a redacted reproducer. Keep private configuration and archives out of public reports.
-
-**For contributors and coding agents:** Read [`AGENTS.md`](AGENTS.md) and the [product and engineering specs](spec/) before changing implementation. Use the [current handoff](docs/handoff.md) and the top of the [roadmap](docs/roadmap.md) to understand the live baseline and priorities. Use disposable fixtures for installation and data checks.
-
-## License and scope
-
-WeatherPrism code is [MIT licensed](LICENSE). Bundled dependencies retain their own licenses, listed in the built `NOTICES.txt`. [Visual references and concept artwork](reference/README.md) are outside the code license.
-
-WeatherPrism is for observation and exploration. Estimates and illustrations are informational, not forecasts, official warnings, or aviation guidance.
+Thanks to the WeeWX community, the creators of PyEphem and Preact, and the Barlow type designers. Installed packages include third-party notices in NOTICES.txt.

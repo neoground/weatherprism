@@ -44,6 +44,25 @@ async function run(){
     assert.equal(polls,61)
     assert.equal(stats.changes,0)
     assert.equal(blocks,manifest.chunks.length)
+
+    await page.click('nav a[href="#station"]')
+    await page.click('.telemetry details summary')
+    const summary=await page.innerText('#diagnostics')
+    assert(summary.includes('Generator '+manifest.generatorVersion))
+    assert(summary.includes('JSON v3'))
+    assert(!summary.includes(manifest.station) && !summary.includes('127.0.0.1'))
+    await page.context().grantPermissions(['clipboard-write','clipboard-read'])
+    await page.click('#copyReport')
+    await page.waitForFunction(()=>document.querySelector('#copyReport').textContent.includes('✓'))
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),summary)
+
+    await page.evaluate(()=>caches.open('weatherprism:recent:v3:'+location.origin+'/neighbor/'))
+    await page.click('#settings')
+    await page.getByText('Clear saved report',{exact:true}).click()
+    await page.waitForFunction(()=>document.querySelector('#options').innerText.includes('✓'))
+    const remaining=await page.evaluate(()=>caches.keys())
+    assert(remaining.some(k=>k.endsWith('/neighbor/')))
+    assert(!remaining.includes('weatherprism:recent:v3:'+new URL(page.url()).origin+'/'))
   }finally{await browser.close()}
 }
 server.listen(0,'127.0.0.1',()=>run().finally(()=>server.close()))

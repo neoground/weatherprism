@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {recordEntries,fieldSeason,annualCycle,indices,comparison,observedMean,period,windowFor} from '../frontend/climate.ts'
+import {matched,recordEntries,fieldSeason,annualCycle,indices,comparison,observedMean,period,windowFor} from '../frontend/climate.ts'
 const day=(date,length,mean)=>({date,length,values:{
   outTemp:{valid:length,low:mean-4,high:mean+4,weighted:length*mean},
   rain:{valid:length,sum:10},rainRate:{valid:length,high:25,highAt:2}
@@ -50,3 +50,32 @@ import {standout} from '../frontend/climate.ts'
 const wetDates=[1,8,19].map((sum,i)=>({date:'2026-01-0'+(i+1),length:86400,values:{rain:{sum,valid:i===2?1800:86400}}}))
 assert.deepEqual(standout(wetDates,'rain'),{date:'2026-01-02',value:8})
 assert.equal(standout(wetDates.slice(1),'rain'),null)
+
+// Each year has a different outage. Daily references retain equal seasonal weights.
+const windows=['2022','2023','2024'].map((y,j)=>({y,expected:10,days:Array.from({length:10},(_,i)=>
+  day(y+'-01-'+String(i+1).padStart(2,'0'),86400,10*j+(i===0?90:0))).filter((_,i)=>i!==9-j)}))
+assert.deepEqual(matched(windows,'outTemp',false),{years:['2022','2023'],count:9,current:30,prior:15})
+assert.equal(matched(windows,'rain',true).prior,90)
+windows[2].days[0].values.rain.valid--
+assert.equal(matched(windows,'rain',true).prior,null)
+assert.equal(matched(windows.slice(0,1),'outTemp',false).prior,null)
+const leap=[{y:'2023',days:[day('2023-02-28',86400,4)],expected:1},
+ {y:'2024',days:[day('2024-02-28',86400,2),day('2024-02-29',86400,80)],expected:2}]
+assert.equal(matched(leap,'outTemp',false).count,1)
+assert.equal(matched(leap,'outTemp',false).current,null)
+
+// No complete calendar year. Only the leap year has February 29.
+// Use constant per-year values to check the asymmetric daily denominators.
+const archive=[2022,2023,2024].map((year,j)=>{
+ const expected=year===2024?366:365
+ const days=Array.from({length:expected},(_,i)=>
+   day(new Date(Date.UTC(year,0,1+i)).toISOString().slice(0,10),86400,10+j*2))
+ days[j].values.outTemp.valid-=60
+ days[j].values.rain.valid-=60
+ return {y:String(year),days,expected}
+})
+assert.deepEqual(matched(archive,'outTemp',false),{count:364,years:['2022','2023'],current:14,prior:11})
+assert.equal(matched(archive,'rain',true).current,3640)
+const elapsed=archive.map(({y,days})=>({y,...period(days,y,0,{date:'2024-01-31'})}))
+assert.equal(matched(elapsed,'outTemp',false).count,30)
+assert.equal(matched(elapsed,'rain',true).prior,300)
