@@ -1,5 +1,14 @@
 # WeatherPrism releases
 
+## 1.2.0 · In Development
+
+### Added
+
+- Polish language support (`pl-PL`), including translated interface
+  messages and regional formatting. Thanks to [@jkmikke](https://github.com/jkmikke)!
+- Extended Latin character support for the bundled Barlow fonts,
+  improving typography across additional European languages.
+
 ## 1.1.0 · First stable release
 
 WeatherPrism brings a week of interactive weather, years of climate history and the changing sky together in a static WeeWX site. The previous beta was 0.33.0. The v1.0.0 tag was a workflow test.
