@@ -11,6 +11,10 @@
 @font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2")}
 @font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:300;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-ext-300-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-ext-400-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-ext-500-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-ext-600-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 [data-theme=light]{color-scheme:light}
 [data-theme=dark]{color-scheme:dark;--level:80%}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--level:80%}}
@@ -195,6 +199,9 @@ dialog form>button:last-child{float:right;min-width:100px}
  .chartHead button{padding:0 5px}
  .chartHead{gap:0}
  #metric{max-width:43vw;font-size:.95rem}
+ :lang(pl) .chartHead{row-gap:6px}
+ :lang(pl) .chartHead label{max-width:100%}
+ :lang(pl) #metric{max-width:100%}
  #timeline{gap:4px;font-size:.9em}
  #latest{padding:0 .55em}
  #previous,#next,#play{min-width:30px}

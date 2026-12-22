@@ -3,6 +3,7 @@ import {readFileSync,readdirSync} from 'node:fs'
 import ts from 'typescript'
 import {configure,measure,num,t,sensorLabel,profiles,units,languages,exportScale,date,threshold,resolveLocale,resolveUnits,regionalPreset} from '../frontend/locale.ts'
 import {bearing} from '../frontend/weather.js'
+import pl from '../frontend/locales/pl.ts'
 
 const check=(actual,expected,tol=1e-8)=>assert.ok(Math.abs(actual-expected)<tol,actual+' vs '+expected)
 const input=(kind,unit,digits=1)=>({kind,unit,digits})
@@ -129,3 +130,21 @@ assert.equal(windLabel(windSeries,'windDir',2),'')
 assert.equal(windLabel(windSeries,'windDir',3),'N')
 assert.equal(bearing(-1),'')
 assert.equal(bearing(361),'')
+
+// Register the Polish pack the way the Vite entrypoint does in the browser.
+languages.pl=pl
+assert.equal(detect(['pl-PL']).catalog,pl)
+assert.equal(detect(['pl-PL']).region,'pl-PL')
+assert.equal(detect(['en-US'],'pl').region,'pl-PL')
+assert.equal(detect(['de-DE'],'de','pl-PL').territory,'PL')
+assert.equal(regionalPreset('PL'),'european')
+configure({language:'pl',region:'language',clock:'24',...profiles.european})
+assert.equal(t('Overview'),'Przegląd')
+assert.equal(t('Air temperature'),'Temperatura powietrza')
+assert.equal(t('In {days} days',{days:3}),'Za 3 dni')
+assert.equal(sensorLabel({label:'Auxiliary temperature 2'}),'Temperatura dodatkowa 2')
+assert.equal(sensorLabel({label:'Custom',labels:{pl:'Temperatura w ogrodzie'}}),'Temperatura w ogrodzie')
+assert.equal(num(13.6,1),'13,6')
+assert.equal(date(Date.UTC(2026,11,22,12,30)/1000,'Europe/Warsaw','clock'),'13:30')
+assert.equal(bearing(90),'E')
+console.log('Polish language, region, sensor labels, placeholders and clock checks passed')

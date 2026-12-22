@@ -22,7 +22,7 @@ The [live installation](https://meteo.neoground.com/) runs on a personal weather
 
 **Replay** follows the last seven days. Pick a day, step through adjacent observations, or play the weather forward. Open a chart to inspect individual values or share a link to a retained observation.
 
-**Make it yours.** Choose English, German, French, Spanish, Italian or Portuguese. Set regional formats independently and switch units by measurement family. Choose a light or dark theme, follow your device or reduce motion.
+**Make it yours.** Choose English, German, French, Spanish, Italian, Portuguese or Polish. Set regional formats independently and switch units by measurement family. Choose a light or dark theme, follow your device or reduce motion.
 
 On supported browsers, install the site as a PWA over HTTPS. The saved report keeps recent readings available through a connection loss. New readings, uncached history and external media still need a connection.
 

@@ -29,7 +29,7 @@ const groups:Record<string,[string,string]>={
   amount:['rain','mm'],depth:['rain','mm'],rate:['rain','mm/h'],height:['height','m'],distance:['distance','km']
 }
 export const units:Record<string,string[]>=Object.fromEntries(Object.entries(rules).map(([k,r])=>[k,Object.keys(r)]))
-export const regions=['language','browser','en-GB','en-US','de-DE','de-AT','de-CH','fr-FR','es-ES','es-MX','pt-PT','pt-BR','it-IT','nl-NL']
+export const regions=['language','browser','en-GB','en-US','de-DE','de-AT','de-CH','fr-FR','es-ES','es-MX','pt-PT','pt-BR','it-IT','nl-NL','pl-PL']
 let active=languages.en,region='en-GB',clock='24',settings:Settings=profiles.metric
 const numbers=new Map<string,Intl.NumberFormat>()
 const dates=new Map<string,Intl.DateTimeFormat>()

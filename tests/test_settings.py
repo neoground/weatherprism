@@ -62,7 +62,7 @@ class StationSettings(unittest.TestCase):
     def test_localized_station_defaults(self):
         for language, region in [
             ("fr", "fr-FR"), ("es", "es-ES"), ("es", "es-MX"),
-            ("pt", "pt-PT"), ("pt", "pt-BR"), ("it", "it-IT"),
+            ("pt", "pt-PT"), ("pt", "pt-BR"), ("it", "it-IT"), ("pl", "pl-PL"),
         ]:
             with self.subTest(language=language, region=region):
                 p = self.parse(language=language, region=region)
