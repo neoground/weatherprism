@@ -9,7 +9,7 @@ PAGES = "overview observations archive climate almanac station".split()
 CHOICES = {
     "theme": "auto light dark", "accent": "teal violet rose amber",
     "density": "experience compact", "clock": "12 24 auto",
-    "region": "language browser en-GB en-US de-DE de-AT de-CH fr-FR es-ES es-MX pt-PT pt-BR it-IT nl-NL",
+    "region": "language browser en-GB en-US de-DE de-AT de-CH fr-FR es-ES es-MX pt-PT pt-BR it-IT nl-NL pl-PL",
     "preset": "auto metric european us british marine aviation", "downloads": "display canonical",
     "temperature": "°C °F K", "speed": "m/s km/h mph kn", "rain": "mm in",
     "pressure": "hPa mbar kPa inHg mmHg", "height": "m ft", "distance": "km mi nmi",

@@ -158,7 +158,8 @@ async function test(){
   for(const [code,locale,packLocale,name,overview,preferences] of [
     ['es','es-MX','es-ES','Español','Resumen','Preferencias'],
     ['pt','pt-BR','pt-PT','Português','Visão geral','Preferências'],
-    ['it','it-CH','it-IT','Italiano','Panoramica','Preferenze']
+    ['it','it-CH','it-IT','Italiano','Panoramica','Preferenze'],
+    ['pl','pl-PL','pl-PL','Polski','Przegląd','Ustawienia']
   ]){
     const localized=await browser.newPage({locale,viewport:{width:390,height:844}})
     const pageErrors=[]
@@ -196,6 +197,7 @@ async function test(){
   for(const [tags,code,temp,speed,height] of [
     [['en-GB'],'en','°C','mph','m'],
     [['de-DE'],'de','°C','km/h','m'],
+    [['pl-PL'],'pl','°C','km/h','m'],
     [['ja-JP','es-ES','en-US'],'es','°C','km/h','m'],
     [['nl-NL'],'en','°C','km/h','m'],
     [['ja-JP'],'en','°C','m/s','m']
@@ -230,6 +232,11 @@ async function test(){
     await emptyPage.keyboard.press('Escape')
     assert.equal(await emptyPage.getAttribute('html','lang'),'it')
     assert.equal(await emptyPage.textContent('#status'),'Non sono disponibili osservazioni pubblicate.')
+    await emptyPage.click('#settings')
+    await emptyPage.selectOption('#pref-language','pl')
+    await emptyPage.keyboard.press('Escape')
+    assert.equal(await emptyPage.getAttribute('html','lang'),'pl')
+    assert.equal(await emptyPage.textContent('#status'),'Brak opublikowanych pomiarów.')
   }finally{await emptyPage.close()}
   assert.deepEqual(errors,[])
   console.log('Localized navigation, presets, geometry, overrides, persistence and language detection passed')
