@@ -12,7 +12,7 @@ Watch a shower cross your station, rewind to the first drop, then see how the se
 
 An independent open-source project by [Neoground](https://neoground.com/) and the successor to [NeoWX Material](https://github.com/neoground/neowx-material).
 
-The [live installation](https://meteo.neoground.com/) runs on a personal weather station with more than a decade of history and roughly 5.6 million archive records, according to its operator. The screenshots here use a **synthetic station** that you can [run locally](#try-it-locally).
+The [live installation](https://meteo.neoground.com/) runs on a personal weather station with more than a decade of history and roughly 5.6 million archive records. The screenshots here use a **synthetic station** that you can [run locally](#try-it-locally).
 
 ## From a glance to an individual reading
 
