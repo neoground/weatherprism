@@ -7,7 +7,7 @@ export default defineConfig({
   esbuild: {jsx: 'automatic', jsxImportSource: 'preact'},
   build: {
     outDir: 'dist/compiled',
-    target: 'es2022',
+    target: ['es2022','safari15.4'], cssTarget: 'safari15.4',
     lib: {entry: 'frontend/app.js', formats: ['es'], fileName: () => 'app.js', cssFileName: 'style'},
     rollupOptions: {output: {inlineDynamicImports: true}}
   }

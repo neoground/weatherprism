@@ -9,6 +9,12 @@
 - Extended Latin character support for the bundled Barlow fonts,
   improving typography across additional European languages.
 
+## 1.2.0 · Tablet compatibility and seasonal scenery
+
+- Add Polish localization contributed by jkmikke in [#1](https://github.com/neoground/weatherprism/pull/1).
+- Preserve readable themes, instruments and climate colors on older WebKit displays. Use static scenery and reduced motion for low-power kiosks.
+- Shade Robin independently of browser canvas filters. Add station-local Christmas lights, New Year’s Eve fireworks and lab controls for both.
+
 ## 1.1.0 · First stable release
 
 WeatherPrism brings a week of interactive weather, years of climate history and the changing sky together in a static WeeWX site. The previous beta was 0.33.0. The v1.0.0 tag was a workflow test.

@@ -33,7 +33,7 @@ export function recentSnow(d:Report,i:number){
 }
 
 type Options={wildlife?:boolean;packageId:string;mode:string;motion:boolean;timeZone:string;hemisphere:string}
-type Input=Options & {snowCover:boolean;lighting:number|null;timestamp:number;seed:number;conditions:ReturnType<typeof analyze>['conditions']}
+type Input=Options & {snowCover:boolean;lighting:number|null;timestamp:number;observedAt:number;seed:number;conditions:ReturnType<typeof analyze>['conditions']}
 
 // One retained renderer for the Overview and expanded view. Coalesce scrubbing
 // before computing the scene snapshot, including when a seek reverses direction.
@@ -63,7 +63,7 @@ export function sceneTimeline(render:(host:HTMLElement,input:Input|null)=>void){
       source=data
       if(key===committed && signature===next)return
       // Renderers can vary their layout every three hours without randomizing every frame.
-      render(host,{...options,snowCover,lighting,timestamp,seed:Math.floor(timestamp/10800),conditions})
+      render(host,{...options,snowCover,lighting,timestamp,observedAt:data.times[selected],seed:Math.floor(timestamp/10800),conditions})
       presentation=style
       committed=key
       signature=next

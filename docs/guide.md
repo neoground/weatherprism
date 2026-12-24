@@ -1,4 +1,4 @@
-# WeatherPrism manual · 1.1.0
+# WeatherPrism manual · 1.2.0
 
 Start with deployment for a new station or the reading guide to explore an existing one. For changes between versions see the [changelog](../CHANGELOG.md).
 

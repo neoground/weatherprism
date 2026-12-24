@@ -1,3 +1,4 @@
+import {celebrate,festivities} from './holidays.js'
 import {activity,paintWildlife} from './wildlife.js'
 import {windField} from './wind.js'
 import {prepareSurfaces} from './surfaces.js'
@@ -26,6 +27,7 @@ export function createRenderer(host,tools){
   const flow=windField()
   let perch,wildlife,visitStart=0
   let visible=false,frame=0,last=0,clock=0
+  let events
   function draw(){
     if(!ctx||!background||!canvas.width)return
     const start=tools?performance.now():0
@@ -38,6 +40,7 @@ export function createRenderer(host,tools){
     for(const paint of layers)if(!tools?.disabled.has(paint.kind))paint(ctx,t,air)
     if(!tools?.disabled.has("celestial"))skyLight(ctx,variant,input.conditions,air,t)
 
+    celebrate(ctx,variant,events,t,input.seed,animate)
     if(!tools?.disabled.has("mascot") && sheet && variant.anchors?.length){
       paintCharacter(ctx,characters[variant.mascot],sheet,perch,t+Math.abs(input.seed*7+6)%characters[variant.mascot].cycle,weather.night,tools?.pose)
     }
@@ -131,6 +134,7 @@ export function createRenderer(host,tools){
       spriteFile=sprite?file:null
       variant=scene
       input=next
+      events=festivities(next,scene)
       perch=scene.anchors?.length?scene.anchors[Math.abs(next.seed)%scene.anchors.length]:null
       weather=atmosphere(next.conditions,scene)
       wildlife=next.mode==='animated' && next.wildlife!==false && !tools?.disabled.has('wildlife')

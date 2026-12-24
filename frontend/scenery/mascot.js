@@ -2,6 +2,30 @@ import robin from './mascots/robin.json'
 export const characters={robin}
 const clamp=v=>Math.min(1,Math.max(0,v))
 
+// Grade once per atlas, independent of CanvasRenderingContext2D.filter support.
+// Alpha stays untouched, including translucent feather edges.
+const graded=new WeakMap()
+function litSprite(sheet,night){
+  if(!graded.has(sheet))graded.set(sheet,new Map())
+  const cache=graded.get(sheet)
+  if(cache.has(night))return cache.get(night)
+  const canvas=document.createElement('canvas')
+  canvas.width=sheet.naturalWidth
+  canvas.height=sheet.naturalHeight
+  const g=canvas.getContext('2d')
+  g.drawImage(sheet,0,0)
+  const frame=g.getImageData(0,0,canvas.width,canvas.height)
+  const p=frame.data
+  for(let i=0;i<p.length;i+=4){
+    if(!p[i+3])continue
+    const gray=.213*p[i]+.715*p[i+1]+.072*p[i+2]
+    for(let k=i;k<i+3;k++)p[k]=night?.43*(gray*.32+p[k]*.68):p[k]*.88
+  }
+  g.putImageData(frame,0,0)
+  cache.set(night,canvas)
+  return canvas
+}
+
 export function paintCharacter(ctx,definition,sheet,anchor,t,night,fixed){
   const {size,cycle,departure,flight,hops,pecks,poses}=definition
   const phase=fixed?6:t%cycle
@@ -45,9 +69,8 @@ export function paintCharacter(ctx,definition,sheet,anchor,t,night,fixed){
     ctx.scale(1,1+.018*Math.sin(t*4.4)-.08*bounce)
   }
   if(pose==='feed')ctx.scale(-1,1)
-  ctx.filter=night?'brightness(.43) saturate(.68)':'brightness(.88)'
   // Keep the feet under the same point when switching silhouettes.
   const pivot=pose==='stand'?.61:pose==='left'?.39:.5
-  ctx.drawImage(sheet,0,poses[pose]*size,size,size,-span*pivot,-span,span,span)
+  ctx.drawImage(litSprite(sheet,night),0,poses[pose]*size,size,size,-span*pivot,-span,span,span)
   ctx.restore()
 }

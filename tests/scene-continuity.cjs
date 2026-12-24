@@ -17,9 +17,11 @@ async function run(){
    return name==='data/current.json'?r.fulfill({json:data}):r.fulfill({path:'dist/preview/'+name})
   })
   await page.addInitScript(()=>{
+   const sprites=new WeakSet()
    const original=CanvasRenderingContext2D.prototype.drawImage
    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
-    if(image.src?.endsWith('/robin.webp')){
+    if(image.src?.endsWith('/robin.webp'))sprites.add(this.canvas)
+    if(sprites.has(image)){
      const {e,f}=this.getTransform()
      window.perch=[Math.round(560*e/this.canvas.width),Math.round(315*f/this.canvas.height)]
     }

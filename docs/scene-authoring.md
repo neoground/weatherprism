@@ -172,3 +172,13 @@ FPS counts canvas draws and draw time measures JavaScript submission costs, excl
 ## Protecting foliage in moving clouds
 
 For Summer Cottage daylight, `protectLeaves` in the lighting override guards green, warm and dark pixels within the sky banks and expands the exclusion by two scene units. The renderer reconstructs the source scanline between valid cloud samples and leaves the protected destination transparent. Inspect branches with just the cloud layer active before applying this daylight rule to another painting. A warm sunset might otherwise be mistaken for foliage.
+
+## Holiday effects
+
+Robin’s Retreat uses the selected observation (`observedAt` in Unix seconds) in the station’s time zone. The painting uses the coarser `timestamp` anchor. Visitors replaying other dates see the effects for those dates.
+
+- December 24–26 inclusive brings colored lights to twilight and night in both winter appearances. Each location defines `garlands` as arrays of start x/y, end x/y and midpoint sag on the scene grid.
+- On December 31 at night, small firework groups appear about every 14 seconds in any season. The sky polygon clips each burst. Set `burst` to center x/y and radius. These decorations are independent of measured lightning.
+- Static and reduced-motion scenes hold a still composition. No extra images are downloaded. The mascot’s day and night sprite sheets are shaded once on demand and reused without relying on canvas filter support.
+
+In the lab, enable **Christmas lights** or **New Year’s Eve fireworks** under Landscape to preview the effect on any date. The switches choose compatible lighting when enabled. Change location or snow cover to inspect individual variants. Both switches can be active together for inspection.

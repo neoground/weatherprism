@@ -62,13 +62,13 @@ Use an existing [WeeWX 5.6.0](https://weewx.com/docs/5.6/) or newer installation
 
 **1. Download one installer** from the [latest published GitHub release](https://github.com/neoground/weatherprism/releases/latest). Use the packaged assets, not GitHub’s automatically generated **Source code** downloads. If the release provides `SHA256SUMS`, check that your installer’s SHA-256 matches its entry.
 
-**2. Install using the route that matches your WeeWX installation.** For 1.1.0 run one command from this table.
+**2. Install using the route that matches your WeeWX installation.** For 1.2.0 run one command from this table.
 
 | WeeWX installation | Command |
 | --- | --- |
-| Debian or Ubuntu, standard package layout | `sudo apt install ./weewx-weatherprism_1.1.0-1_all.deb` |
-| RPM-based Linux, standard package layout | `sudo dnf install ./weewx-weatherprism-1.1.0-1.noarch.rpm` |
-| Python virtual environment or custom layout | `weectl extension install ./weatherprism-1.1.0.zip` |
+| Debian or Ubuntu, standard package layout | `sudo apt install ./weewx-weatherprism_1.2.0-1_all.deb` |
+| RPM-based Linux, standard package layout | `sudo dnf install ./weewx-weatherprism-1.2.0-1.noarch.rpm` |
+| Python virtual environment or custom layout | `weectl extension install ./weatherprism-1.2.0.zip` |
 
 For the ZIP, run [`weectl extension`](https://weewx.com/docs/5.6/utilities/weectl-extension/) in your station’s WeeWX environment. The `weewx-weatherprism-*.tar.gz` produced by the RPM source build is an **RPM payload** with no WeeWX installer; do not pass it to `weectl`. See [supported layouts and upgrade notes](docs/packages.md).
 

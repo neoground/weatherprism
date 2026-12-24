@@ -74,6 +74,7 @@ const bird=group('Robin',false)
 select(bird,'pose','Activity',['automatic','hidden',...Object.keys(characters.robin.poses)])
 select(bird,'anchor','Placement',['automatic','1','2','3'])
 range(bird,'seed','Scene seed',0,100)
+scene.insertAdjacentHTML('beforeend','<label>Christmas lights<input type="checkbox" id="christmas"></label><label>New Year’s Eve fireworks<input type="checkbox" id="fireworks"></label>')
 const fx=group('Effect layers',false)
 const layers={sky:'Cloud motion',water:'Water motion',grass:'Vegetation',feeder:'Feeder',tree:'Branches',celestial:'Celestial',grade:'Grading',mist:'Mist',rain:'Precipitation',lightning:'Lightning',smoke:'Smoke',windows:'Windows',drift:'Debris',mascot:'Robin',wildlife:'Wildlife'}
 fx.insertAdjacentHTML('beforeend','<div id="effects">'+Object.entries(layers).map(([id,name])=>`<label><input type="checkbox" checked id="fx-${id}">${name}</label>`).join('')+'</div>')
@@ -103,7 +104,7 @@ async function render(){
  if(rate && phase)conditions.precipitation.phase=phase
  conditions.season=$('season').value
  $('light').value=artLight(conditions.solarElevation)
- const input={packageId:pack.id,location:$('place').value,conditions,mode:paused?'static':'animated',timestamp:0,seed:n('seed')}
+ const input={packageId:pack.id,location:$('place').value,conditions,mode:paused?'static':'animated',timestamp:0,timeZone:'UTC',christmas:$('christmas').checked,fireworks:$('fireworks').checked,seed:n('seed')}
  const variant=resolveScene(input)
  $('status').textContent=[variant.asset.replace('.webp',''),variant.snowpack?'Snow cover':conditions.season===variant.appearance?'':'Winter fallback',conditions.fogPossible?'Fog possible':''].filter(Boolean).join(' · ')
  $('json').textContent=JSON.stringify(input,null,2)
@@ -147,6 +148,11 @@ for(const name in presets){
 }
 $('controls').oninput=e=>{
  const id=e.target.id
+ if((id==='christmas'||id==='fireworks') && e.target.checked){
+   if(id==='christmas' && !$('season').value.endsWith('winter'))$('season').value='winter'
+   if(id==='fireworks'||$('light').value==='daylight')$('sun').value=-22
+   selected=''
+ }
  if(id==='light')$('sun').value={daylight:24,twilight:-3,night:-22}[e.target.value]
  if(id==='type' && Number($('rate').value)===0 && ['rain','mixed','snow'].includes(e.target.value))$('rate').value=5
  if(id in defaults || ['type','light'].includes(id))selected=''

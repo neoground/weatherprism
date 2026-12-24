@@ -50,6 +50,7 @@ const ramps={
   humidity:[[0,45],[35,92],[55,170],[80,220],[100,263]],
   height:[[0,269],[500,241],[2000,201],[5000,163]]
 }
+const legacyColor=typeof CSS!=="undefined" && !CSS.supports("color","oklch(50% .15 180)")
 export function color(kind,v) {
   if(!finite(v)) return 'var(--muted)'
   let hue={pressure:281,soil:62,air:177,direction:213,technical:193}[kind] ?? 194
@@ -62,6 +63,7 @@ export function color(kind,v) {
       if(v>a) hue=x+(y-x)*Math.min(1,(v-a)/(b-a))
     }
   }
+  if(legacyColor)return `hsl(${hue-20},64%,var(--level))`
   return `oklch(var(--level) .15 ${hue})`
 }
 

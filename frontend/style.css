@@ -498,3 +498,45 @@ a.lunar{color:inherit;text-decoration:none}
 }
 @keyframes vane{0%,48%,100%{transform:rotate(0)}22%{transform:rotate(var(--lo))}73%{transform:rotate(var(--hi))}}
 .instrument>span:first-child,.brief small,.totals span{max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+
+/* WebKit before light-dark(). Keep automatic and explicit themes independent. */
+@supports not (color:light-dark(black,white)){
+ :root{
+  --paper:#edf2f3;--panel:#fcfdfc;--ink:#183448;--muted:#506878;--line:#d5dfe2;
+  --accent:#066961;--rose:#9e335f;--violet:#6043a2;--amber:#87520b;--gust:#a54a12;
+  --night:#c5d3eb;--twilight:#f4b599;--daylight:#f6dfad;--skyBand:#415994;
+  --dry:#e4ebe8;--drizzle:#86c7d7;--rain:#2887ba;--downpour:#5146a2
+ }
+ :root[data-theme=dark]{
+  --paper:#101d2a;--panel:#192b3a;--ink:#e1edf6;--muted:#afc3d1;--line:#304658;
+  --accent:#84ddd2;--rose:#ffaccd;--violet:#c6b5ff;--amber:#ffc57b;--gust:#ffb473;
+  --night:#384964;--twilight:#965c53;--daylight:#695537;--skyBand:#98baff;
+  --dry:#2c4148;--drizzle:#568992;--rain:#70c3ea;--downpour:#b6a7ff
+ }
+ @media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+   --paper:#101d2a;--panel:#192b3a;--ink:#e1edf6;--muted:#afc3d1;--line:#304658;
+   --accent:#84ddd2;--rose:#ffaccd;--violet:#c6b5ff;--amber:#ffc57b;--gust:#ffb473;
+   --night:#384964;--twilight:#965c53;--daylight:#695537;--skyBand:#98baff;
+   --dry:#2c4148;--drizzle:#568992;--rain:#70c3ea;--downpour:#b6a7ff
+  }
+ }
+ :root[data-accent=rose]{--accent:var(--rose)}
+ :root[data-accent=violet]{--accent:var(--violet)}
+ :root[data-accent=amber]{--accent:var(--amber)}
+ #lightRail .night{background:var(--night)}
+ #lightRail .twilight{background:var(--twilight)}
+ #lightRail .daylight{background:var(--daylight)}
+ .skyBand.night,.nightMark{fill:var(--skyBand)}
+ .nightNotes svg{color:var(--accent)}
+ #connection{border-inline-start:3px solid var(--gust)}
+ .wet0{background:var(--dry)}.wet1{background:var(--drizzle)}
+ .wet2{background:var(--rain)}.wet3{background:var(--downpour)}
+}
+@supports not (color:color-mix(in srgb,red,blue)){
+ :root{--tint:var(--paper)}
+ .heat button[style]{background:var(--panel);position:relative}
+ .heat button[style]::before{content:"";position:absolute;inset:0;background:var(--cell);opacity:.24;pointer-events:none}
+ .monthProfile button,.columns i.beyond,.wet4{background:var(--paper)}
+ #connection,.astroSoon .sunNote,.astroSoon .todayNote{background:var(--tint)}
+}

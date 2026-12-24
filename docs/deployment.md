@@ -30,7 +30,7 @@ weectl report run WeatherPrism
 
 ## Upgrade and recovery
 
-Back up weewx.conf, local skin changes and the previous installer. Upgrade using the same installer family. Compare preserved configuration with the new defaults, including .dpkg-dist or .rpmnew files. Restart WeeWX to load new Python code and copy the shell. Reload installed apps after updating. Versions 0.20.0 through 1.1.0 share the same historical identity.
+Back up weewx.conf, local skin changes and the previous installer. Upgrade using the same installer family. Compare preserved configuration with the new defaults, including .dpkg-dist or .rpmnew files. Restart WeeWX to load new Python code and copy the shell. Reload installed apps after updating. Versions 0.20.0 through 1.2.0 share the same historical identity.
 
 | Symptom | First check | Recovery |
 |---|---|---|
@@ -42,3 +42,11 @@ Back up weewx.conf, local skin changes and the previous installer. Upgrade using
 | Old interface or language | Compare app.js and current.json with the installed build | Refresh the shell and restore station defaults in Preferences. Check the URL prefix and service worker scope. |
 
 Disable the report before uninstalling. Follow [upgrade and rollback](packages.md#upgrade-and-rollback) for package-specific handling. Generated output survives package removal. After major publication changes provision a clean web directory, verify the new tree and retire old public copies and caches separately. Keep the station archive intact.
+
+## Older tablets and kiosks
+
+For older iPads, the compatibility target is Safari on iPadOS 15.4 or newer. This is a best-effort target, not a certified device minimum. The app relies on native dialogs, modern JavaScript and WebP. A browser without light-dark, color-mix or OKLCH uses basic theme colors, translucent heatmap cells and a hue-based chart scale. Advanced colors remain active where supported.
+
+On a low-power display choose **Static** scenery and **Reduced** motion in Preferences. Static scenery still responds to new observations. To cap the cost for every visitor set `scene_mode = static` under `[WeatherPrism]`. After an upgrade close existing tabs and reopen the station to allow the service worker to update. For a permanent display keep the operating system and browser security updates current.
+
+Run `BROWSER=webkit node tests/kiosk.cjs` after building the station and lab to exercise the fallback palette on current WebKit. The test substitutes unsupported color functions and checks both themes, preferences, timeline, compass and climate grid. It cannot reproduce a specific historical iPadOS build or its GPU.

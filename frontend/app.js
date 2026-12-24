@@ -792,9 +792,14 @@ function archiveRecovery(report){
   const original=report.archive
   return async()=>{
     if(!hosted || d!==report || d.archive!==original)return false
-    const response=await fetch('./data/current.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
-    if(!response.ok)return false
-    const latest=await response.json()
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),15000)
+    let latest
+    try{
+      const response=await fetch('./data/current.json',{cache:'no-store',signal:controller.signal})
+      if(!response.ok)return false
+      latest=await response.json()
+    }finally{clearTimeout(timer)}
     if(d!==report || d.archive!==original || latest.station!==d.station || latest.timeZone!==d.timeZone ||
        !latest.archive?.years || JSON.stringify(latest.archive.years)===JSON.stringify(original.years) ||
        JSON.stringify(latest.archive.sensors)!==JSON.stringify(original.sensors))return false

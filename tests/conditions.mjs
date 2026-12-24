@@ -186,3 +186,16 @@ const broken=report({rain:[0,0,.2]})
 broken.briefHistory=[{start:broken.times[0],stop:broken.times.at(-1),dryDays:8}]
 assert(!analyze(broken,1).facts.some(f=>f.type==='dryBreak'))
 assert(result(broken).facts.some(f=>f.type==='dryBreak'))
+
+import {festivities} from '../frontend/scenery/holidays.js'
+const holiday=(iso,appearance='winter',light='night')=>festivities({
+  timeZone:'Europe/Berlin',observedAt:Date.parse(iso)/1000,timestamp:0
+},{appearance,light})
+assert(!holiday('2026-12-23T22:59Z').lights)
+assert(holiday('2026-12-23T23:00Z','snowy-winter','twilight').lights)
+assert(holiday('2026-12-26T19:00Z').lights)
+assert(!holiday('2026-12-26T23:00Z').lights)
+assert(!holiday('2026-12-25T18:00Z','summer').lights)
+assert(!holiday('2026-12-25T12:00Z','winter','day').lights)
+assert(holiday('2026-12-31T22:59Z','summer').fireworks)
+assert(!holiday('2026-12-31T23:00Z').fireworks)
