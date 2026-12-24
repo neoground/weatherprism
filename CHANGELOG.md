@@ -1,17 +1,9 @@
 # WeatherPrism releases
 
-## 1.2.0 · In Development
-
-### Added
-
-- Polish language support (`pl-PL`), including translated interface
-  messages and regional formatting. Thanks to [@jkmikke](https://github.com/jkmikke)!
-- Extended Latin character support for the bundled Barlow fonts,
-  improving typography across additional European languages.
-
 ## 1.2.0 · Tablet compatibility and seasonal scenery
 
-- Add Polish localization contributed by jkmikke in [#1](https://github.com/neoground/weatherprism/pull/1).
+- Add Polish localization contributed by [@jkmikke](https://github.com/jkmikke) in [#1](https://github.com/neoground/weatherprism/pull/1).
+- Extended Latin character support for the bundled Barlow fonts
 - Preserve readable themes, instruments and climate colors on older WebKit displays. Use static scenery and reduced motion for low-power kiosks.
 - Shade Robin independently of browser canvas filters. Add station-local Christmas lights, New Year’s Eve fireworks and lab controls for both.
 
